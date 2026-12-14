@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
 
 export type ThemeMode = 'dark' | 'light' | 'system';
@@ -38,14 +39,14 @@ export const applyTheme = (isDark: boolean) => {
   // Update meta theme-color for browser tab and PWA chrome
   const metaThemeColor = document.querySelector('meta[name="theme-color"]');
   if (metaThemeColor) {
-    metaThemeColor.setAttribute('content', isDark ? '#020b00' : '#ffffff');
+    metaThemeColor.setAttribute('content', isDark ? '#060D06' : '#F4F6F0');
   }
 
   // Update native Capacitor status bar if running inside app wrapper
   try {
-    if ((window as any).__capacitor?.isNativePlatform?.()) {
+    if (Capacitor.isNativePlatform()) {
       StatusBar.setStyle({ style: isDark ? StatusBarStyle.Dark : StatusBarStyle.Light });
-      StatusBar.setBackgroundColor({ color: isDark ? '#020b00' : '#ffffff' });
+      StatusBar.setBackgroundColor({ color: isDark ? '#060D06' : '#F4F6F0' });
     }
   } catch {
     // Ignore native plugin errors in web environment
@@ -80,8 +81,8 @@ export const useThemeStore = create<ThemeState>()(
       },
 
       initTheme: () => {
-        const currentTheme = get().theme === 'system' ? 'dark' : get().theme;
-        const isDark = currentTheme === 'dark';
+        const currentTheme = get().theme;
+        const isDark = currentTheme === 'dark' || (currentTheme === 'system' && getSystemTheme());
         applyTheme(isDark);
         set({ theme: currentTheme, isDark });
 

@@ -19,7 +19,15 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: '/',
-    plugins: [inspectAttr(), react()],
+    server: {
+      port: 5174,
+      strictPort: true,
+    },
+    preview: {
+      port: 4174,
+      strictPort: true,
+    },
+    plugins: [mode === 'development' && inspectAttr(), react()].filter(Boolean),
     define: {
       'import.meta.env.VITE_API_URL': JSON.stringify(apiUrl),
     },
@@ -29,6 +37,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
+      sourcemap: false,
       chunkSizeWarningLimit: 600,
       rollupOptions: {
         output: {

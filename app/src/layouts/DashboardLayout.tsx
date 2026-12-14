@@ -26,7 +26,6 @@ import {
   Globe,
   Users,
   Store,
-  ShoppingBag,
   Heart,
   Music,
   Building2,
@@ -155,39 +154,28 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   ];
 
   const businessNavItems: NavItem[] = [
-    { path: '/dashboard/business', label: t('nav.dashboard') || 'Dashboard Overview', icon: LayoutDashboard, locked: false },
-    { path: '/dashboard/business/finance', label: 'Finance', icon: DollarSign, locked: false },
-    { path: '/dashboard/business/events', label: t('nav.events') || 'Events', icon: CalendarDays, locked: false },
-    { path: '/dashboard/business/gallery', label: 'Gallery & Media', icon: Images, locked: false },
-    { path: '/dashboard/business/ticket-orders', label: t('business.dashboard.ticketOrders') || 'Ticket Orders', icon: Ticket, locked: false },
-    { path: '/dashboard/business/promoters', label: t('nav.promoters') || 'Promoters', icon: Share2, locked: false },
-    { path: '/dashboard/business/staff', label: t('business.staff.title') || 'Staff', icon: Users, locked: false },
-    { path: '/dashboard/business/analytics', label: t('upgrade.analytics') || 'Analytics', icon: BarChart3, locked: true, feature: 'analytics' },
-    { path: '/dashboard/business/followers', label: t('nav.followers') || 'Followers', icon: Heart, locked: false },
-    { path: '/dashboard/business/payouts', label: t('upgrade.payouts') || 'Payouts', icon: Wallet, locked: true, feature: 'payouts' },
-    { path: '/dashboard/business/community', label: t('upgrade.communityPosts') || 'Community Posts', icon: MessageSquare, locked: true, feature: 'community_posts' },
-    { path: '/dashboard/business/profile', label: t('nav.profile') || 'Community Profile', icon: Store, locked: false },
-    { path: '/dashboard/business/tables', label: t('upgrade.tableReservations') || 'Table Reservations', icon: Wine, locked: true, feature: 'table_reservations' },
-    { path: '/subscriptions', label: t('nav.subscriptions') || 'Subscription', icon: Crown, locked: false },
+    { path: '/dashboard/business', label: t('nav.dashboard', 'Dashboard Overview'), icon: LayoutDashboard, locked: false },
+    { path: '/dashboard/business/finance', label: t('nav.finance', 'Finance'), icon: DollarSign, locked: false },
+    { path: '/dashboard/business/events', label: t('nav.events', 'Events'), icon: CalendarDays, locked: false },
+    { path: '/dashboard/business/gallery', label: t('business.gallery.navLabel', 'Gallery & Media'), icon: Images, locked: false },
+    { path: '/dashboard/business/ticket-orders', label: t('business.dashboard.ticketOrders', 'Ticket Orders'), icon: Ticket, locked: false },
+    { path: '/dashboard/business/promoters', label: t('nav.promoters', 'Promoters'), icon: Share2, locked: false },
+    { path: '/dashboard/business/staff', label: t('business.staff.title', 'Staff'), icon: Users, locked: false },
+    { path: '/dashboard/business/analytics', label: t('upgrade.analytics', 'Analytics'), icon: BarChart3, locked: true, feature: 'analytics' },
+    { path: '/dashboard/business/followers', label: t('nav.followers', 'Followers'), icon: Heart, locked: false },
+    { path: '/dashboard/business/payouts', label: t('upgrade.payouts', 'Payouts'), icon: Wallet, locked: true, feature: 'payouts' },
+    { path: '/dashboard/business/community', label: t('upgrade.communityPosts', 'Community Posts'), icon: MessageSquare, locked: true, feature: 'community_posts' },
+    { path: '/dashboard/business/profile', label: t('nav.profile', 'Community Profile'), icon: Store, locked: false },
+    { path: '/dashboard/business/tables', label: t('upgrade.tableReservations', 'Table Reservations'), icon: Wine, locked: true, feature: 'table_reservations' },
+    { path: '/subscriptions', label: t('nav.subscriptions', 'Subscription'), icon: Crown, locked: false },
   ];
 
   const businessFinanceNavItems: NavItem[] = [
-    { path: '/dashboard/business/finance', label: 'Finance Workspace', icon: DollarSign, locked: false },
-    { path: '/dashboard/business/ticket-orders', label: t('business.dashboard.ticketOrders') || 'Ticket Orders', icon: Ticket, locked: false },
-    { path: '/dashboard/business/tables', label: t('upgrade.tableReservations') || 'Table Reservations', icon: Wine, locked: false },
-    { path: '/dashboard/business/payouts', label: t('upgrade.payouts') || 'Payouts', icon: Wallet, locked: false },
-    { path: '/dashboard/business/analytics', label: t('upgrade.analytics') || 'Analytics', icon: BarChart3, locked: false },
-  ];
-
-  const vendorNavItems: NavItem[] = [
-    { path: '/dashboard/vendor', label: t('nav.dashboard') || 'Dashboard', icon: LayoutDashboard, locked: false },
-    { path: '/dashboard/vendor/products', label: t('vendor.myProducts') || 'My Products', icon: Store, locked: false },
-    { path: '/dashboard/vendor/orders', label: t('vendor.orders.navLabel') || 'Orders', icon: ShoppingBag, locked: false },
-    { path: '/dashboard/vendor/events', label: t('upgrade.eventBooths') || 'Event Booths', icon: CalendarDays, locked: true, feature: 'event_booths' },
-    { path: '/dashboard/vendor/earnings', label: t('upgrade.earnings') || 'Earnings', icon: Wallet, locked: true, feature: 'earnings' },
-    { path: '/dashboard/vendor/community', label: t('upgrade.communityPosts') || 'Community', icon: MessageSquare, locked: true, feature: 'community_posts' },
-    { path: '/dashboard/vendor/profile', label: t('nav.profile') || 'Profile', icon: User, locked: false },
-    { path: '/subscriptions', label: t('nav.subscriptions') || 'Subscription', icon: Crown, locked: false },
+    { path: '/dashboard/business/finance', label: t('business.finance.workspace', 'Finance Workspace'), icon: DollarSign, locked: false },
+    { path: '/dashboard/business/ticket-orders', label: t('business.dashboard.ticketOrders', 'Ticket Orders'), icon: Ticket, locked: false },
+    { path: '/dashboard/business/tables', label: t('upgrade.tableReservations', 'Table Reservations'), icon: Wine, locked: false },
+    { path: '/dashboard/business/payouts', label: t('upgrade.payouts', 'Payouts'), icon: Wallet, locked: false },
+    { path: '/dashboard/business/analytics', label: t('upgrade.analytics', 'Analytics'), icon: BarChart3, locked: false },
   ];
 
   const artistNavItems: NavItem[] = [
@@ -204,7 +192,6 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
     { path: '/admin', label: t('nav.dashboard') || 'Dashboard', icon: LayoutDashboard, locked: false },
     { path: '/admin/users', label: t('nav.users') || 'Users', icon: Users, locked: false },
     { path: '/admin/artists', label: t('nav.artists') || 'Artists', icon: Music, locked: false },
-    { path: '/admin/vendors', label: t('nav.vendors') || 'Vendors', icon: ShoppingBag, locked: false },
     { path: '/admin/businesses', label: t('nav.businesses') || 'Businesses', icon: Building2, locked: false },
     { path: '/admin/events', label: t('nav.events') || 'Events', icon: CalendarDays, locked: false },
     { path: '/admin/bookings', label: t('nav.bookings') || 'Bookings', icon: CalendarPlus, locked: false },
@@ -233,7 +220,6 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
       case 'organizer': return businessNavItems;
       case 'artist':
       case 'dj': return artistNavItems;
-      case 'vendor': return vendorNavItems;
       default: return userNavItems;
     }
   };
@@ -241,11 +227,10 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const navItems = getNavItems();
   const role = (profile?.role_type || profile?.role || '').toLowerCase();
   const portalName =
-    isFinanceStaff ? 'FINANCE PORTAL' :
-      (role === 'admin' || role === 'super_admin') ? 'ADMIN PORTAL' :
-        (role === 'business' || role === 'organizer') ? 'BUSINESS PORTAL' :
-          (role === 'artist' || role === 'dj') ? 'ARTIST PORTAL' :
-            role === 'vendor' ? 'VENDOR PORTAL' : 'USER PORTAL';
+    isFinanceStaff ? t('nav.portals.finance', 'FINANCE PORTAL') :
+      (role === 'admin' || role === 'super_admin') ? t('nav.portals.admin', 'ADMIN PORTAL') :
+        (role === 'business' || role === 'organizer') ? t('nav.portals.business', 'BUSINESS PORTAL') :
+          (role === 'artist' || role === 'dj') ? t('nav.portals.artist', 'ARTIST PORTAL') : t('nav.portals.user', 'USER PORTAL');
 
   const isActive = (path: string) => {
     if (path === '/admin') {
@@ -329,7 +314,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
         </div>
 
         {/* Subscription warning banner */}
-        {hasSubscription === false && !profile?.verification_badge && (role === 'business' || role === 'organizer' || role === 'vendor' || role === 'artist') && (
+        {hasSubscription === false && !profile?.verification_badge && (role === 'business' || role === 'organizer' || role === 'artist') && (
           <div className="px-4 pt-3 pb-1">
             <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-3 py-2">
               <p className="text-yellow-500 text-xs">
@@ -343,12 +328,12 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
         <div className="px-4 pt-3 pb-1">
           <Link
             to="/events"
-            className="flex items-center justify-between w-full px-3 py-2 rounded-lg bg-[#d3da0c]/15 hover:bg-[#d3da0c]/25 text-[#020b00] dark:text-[#d3da0c] border border-[#d3da0c]/30 text-xs font-semibold transition-all group"
-            title="Browse events, city guide, and buy tickets"
+            className="flex items-center justify-between w-full px-3 py-2 rounded-lg bg-[#d3da0c]/15 hover:bg-[#d3da0c]/25 text-[#020b00] dark:text-[#d3da0c] border border-[#233818]/25 dark:border-[#D4E600]/30 text-xs font-semibold transition-all group"
+            title={t('nav.explorePlatformTitle', 'Browse events, city guide, and buy tickets')}
           >
             <span className="flex items-center gap-2 truncate">
               <Globe className="w-4 h-4 text-[#020b00] dark:text-[#d3da0c]" />
-              <span className="truncate">Explore Platform</span>
+              <span className="truncate">{t('nav.explorePlatform', 'Explore Platform')}</span>
             </span>
             <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
           </Link>
@@ -439,7 +424,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
           className="absolute top-0 right-0 w-2 h-full cursor-col-resize hover:bg-[#d3da0c]/20 transition-colors z-10"
           onMouseDown={startResizing}
           onTouchStart={startResizing}
-          title="Drag to resize sidebar"
+          title={t('nav.resizeSidebar', 'Drag to resize sidebar')}
         />
       </aside>
 

@@ -146,11 +146,11 @@ const BusinessDashboard = () => {
 
   const handleUpdateEvent = async () => {
     if (!session?.access_token || !editingEvent) {
-      toast.error(t('business.dashboard.notAuthenticated'));
+      toast.error(t('business.dashboard.notAuthenticated', 'Not authenticated'));
       return;
     }
     if (!editEventForm.title.trim()) {
-      toast.error(t('business.dashboard.pleaseEnterEventTitle'));
+      toast.error(t('business.dashboard.pleaseEnterEventTitle', 'Please enter an event title'));
       return;
     }
     setIsUpdatingEvent(true);
@@ -171,16 +171,16 @@ const BusinessDashboard = () => {
         }),
       });
       if (response.ok) {
-        toast.success(t('business.dashboard.eventUpdated'));
+        toast.success(t('business.dashboard.eventUpdated', 'Event updated successfully!'));
         setEditingEvent(null);
         fetchMyEvents();
       } else {
         const error = await response.json();
-        toast.error(error.detail || t('business.dashboard.failedToUpdateEvent'));
+        toast.error(error.detail || t('business.dashboard.failedToUpdateEvent', 'Failed to update event'));
       }
     } catch (error) {
       console.error('Update event error:', error);
-      toast.error(t('business.dashboard.networkError'));
+      toast.error(t('business.dashboard.networkError', 'Network error. Please try again.'));
     } finally {
       setIsUpdatingEvent(false);
     }
@@ -188,10 +188,10 @@ const BusinessDashboard = () => {
 
   const handleDeleteEvent = async (eventId: string, eventTitle: string) => {
     if (!session?.access_token) {
-      toast.error(t('business.dashboard.notAuthenticated'));
+      toast.error(t('business.dashboard.notAuthenticated', 'Not authenticated'));
       return;
     }
-    const confirmed = window.confirm(t('business.dashboard.deleteConfirm', { title: eventTitle }));
+    const confirmed = window.confirm(t('business.dashboard.deleteConfirm', 'Are you sure you want to delete "{{title}}"? This action cannot be undone.', { title: eventTitle }));
     if (!confirmed) return;
     setIsDeletingEvent(true);
     try {
@@ -203,15 +203,15 @@ const BusinessDashboard = () => {
         },
       });
       if (response.ok) {
-        toast.success(t('business.dashboard.eventDeleted'));
+        toast.success(t('business.dashboard.eventDeleted', 'Event deleted successfully!'));
         fetchMyEvents();
       } else {
         const error = await response.json();
-        toast.error(error.detail || t('business.dashboard.failedToDeleteEvent'));
+        toast.error(error.detail || t('business.dashboard.failedToDeleteEvent', 'Failed to delete event'));
       }
     } catch (error) {
       console.error('Delete event error:', error);
-      toast.error(t('business.dashboard.networkError'));
+      toast.error(t('business.dashboard.networkError', 'Network error. Please try again.'));
     } finally {
       setIsDeletingEvent(false);
     }
@@ -259,12 +259,12 @@ const BusinessDashboard = () => {
         setRevenueUnlocked(true);
         setShowRevenueUnlock(false);
         setUnlockPassword('');
-        toast.success('Revenue unlocked');
+        toast.success(t('business.dashboard.revenueUnlocked', 'Revenue unlocked'));
       } else {
-        toast.error('Incorrect password');
+        toast.error(t('business.dashboard.incorrectPassword', 'Incorrect password'));
       }
     } catch {
-      toast.error('Verification failed');
+      toast.error(t('business.dashboard.verificationFailed', 'Verification failed'));
     } finally {
       setUnlockLoading(false);
     }
@@ -280,20 +280,20 @@ const BusinessDashboard = () => {
       });
       const data = await res.json();
       if (res.ok) {
-        toast.success(data.message || t('business.dashboard.approve'));
+        toast.success(data.message || t('business.dashboard.approve', 'Approve'));
         fetchTicketOrders();
       } else {
-        toast.error(data.detail || t('business.dashboard.failedToApprove'));
+        toast.error(data.detail || t('business.dashboard.failedToApprove', 'Failed to approve'));
       }
     } catch {
-      toast.error(t('business.dashboard.failedToApprove'));
+      toast.error(t('business.dashboard.failedToApprove', 'Failed to approve'));
     } finally {
       setProcessingOrderId(null);
     }
   };
 
   const handleRejectOrder = async (orderId: number) => {
-    const reason = prompt(t('business.dashboard.enterRejectionReason') || 'Enter rejection reason:');
+    const reason = prompt(t('business.dashboard.enterRejectionReason', 'Enter rejection reason:'));
     if (!reason) return;
     if (!session?.access_token) return;
     setProcessingOrderId(orderId);
@@ -307,13 +307,13 @@ const BusinessDashboard = () => {
       });
       const data = await res.json();
       if (res.ok) {
-        toast.success(data.message || t('business.dashboard.reject'));
+        toast.success(data.message || t('business.dashboard.reject', 'Reject'));
         fetchTicketOrders();
       } else {
-        toast.error(data.detail || t('business.dashboard.failedToReject'));
+        toast.error(data.detail || t('business.dashboard.failedToReject', 'Failed to reject'));
       }
     } catch {
-      toast.error(t('business.dashboard.failedToReject'));
+      toast.error(t('business.dashboard.failedToReject', 'Failed to reject'));
     } finally {
       setProcessingOrderId(null);
     }
@@ -355,32 +355,45 @@ const BusinessDashboard = () => {
   const totalAttendeesCount = (bizStats as any)?.total_attendees ?? (ticketsSoldCount > 0 ? ticketsSoldCount : 0);
 
   const displayedOrders = ticketOrders;
+  const profileInitials =
+    displayName
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w: string) => w[0]?.toUpperCase() || '')
+      .join('') || 'S';
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pb-28 lg:pb-12 transition-colors duration-200">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#060D06] dark:text-white pb-[calc(env(safe-area-inset-bottom,0px)+96px)] lg:pb-12 transition-colors duration-200">
       {/* Custom Mobile Top Bar matching Organizer Dashboard reference */}
-      <div className="sticky top-0 z-30 bg-white/95 dark:bg-[#020b00]/95 backdrop-blur-xl border-b border-black/8 dark:border-white/[0.06] safe-area-pt">
+      <div className="sticky top-0 z-30 bg-[#F4F6F0]/95 dark:bg-[#060D06]/95 backdrop-blur-xl border-b border-[rgba(6,13,6,0.08)] dark:border-[#D4E600]/[0.14] safe-area-pt">
         <div className="max-w-5xl mx-auto px-4 py-2.5 flex items-center justify-between">
           <Link to="/" className="flex items-center flex-shrink-0">
             <img
+              src="/logo-light.png"
+              alt="SOUND IT"
+              className="h-8 sm:h-9 w-auto object-contain block dark:hidden"
+            />
+            <img
               src="/logo-dark.png"
               alt="SOUND IT"
-              className="h-8 sm:h-9 w-auto object-contain"
+              className="h-8 sm:h-9 w-auto object-contain hidden dark:block"
             />
           </Link>
 
           <div className="flex items-center gap-2">
             <button
               onClick={() => navigate('/dashboard/business/events')}
-              aria-label="Search events"
-              className="w-9 h-9 rounded-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 flex items-center justify-center text-[#020b00] dark:text-gray-200"
+              aria-label={t('business.dashboard.searchEventsAria', 'Search events')}
+              className="w-9 h-9 rounded-full bg-white dark:bg-[#142014] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] flex items-center justify-center text-[#060D06] dark:text-[#D4DDD4]"
             >
               <Search className="w-4 h-4" />
             </button>
             <NotificationBell mobile />
             <button
               onClick={() => navigate('/dashboard/business/profile')}
-              className="w-9 h-9 rounded-full border-2 border-[#d3da0c] p-[1.5px] bg-[#020b00] overflow-hidden"
+              className="w-9 h-9 rounded-full border-[1.5px] border-[#060D06] dark:border-[#D4E600] p-[1.5px] bg-[#EBF0DC] dark:bg-[#142014] overflow-hidden flex items-center justify-center"
             >
               {profile?.avatar_url || (businessProfile as any)?.logo_url ? (
                 <img
@@ -388,15 +401,13 @@ const BusinessDashboard = () => {
                   alt={displayName}
                   className="w-full h-full rounded-full object-cover"
                   onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = '/default-avatar.png';
+                    (e.currentTarget as HTMLImageElement).style.display = 'none';
                   }}
                 />
               ) : (
-                <img
-                  src="/default-avatar.png"
-                  alt={displayName}
-                  className="w-full h-full rounded-full object-cover"
-                />
+                <span className="text-xs font-extrabold text-[#060D06] dark:text-[#D4E600]">
+                  {profileInitials}
+                </span>
               )}
             </button>
           </div>
@@ -411,29 +422,29 @@ const BusinessDashboard = () => {
         {/* Kicker + Role Switcher Pill */}
         <div>
           <div className="flex items-center justify-between gap-2 mb-1.5">
-            <span className="text-[0.6875rem] font-extrabold uppercase tracking-[0.14em] text-[#8a8f04] dark:text-[#d3da0c]">
-              ORGANIZER DASHBOARD
+            <span className="text-[0.6875rem] font-extrabold uppercase tracking-[0.14em] text-[#233818] dark:text-[#D4E600]">
+              {t('business.dashboard.kicker', 'ORGANIZER DASHBOARD')}
             </span>
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#d3da0c]/15 text-[#8a8f04] dark:text-[#d3da0c] border border-[#d3da0c]/30">
-              {businessVariant.label || 'Event Organizer'}
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#EBF0DC] text-[#233818] border border-[rgba(6,13,6,0.08)] dark:bg-[#142014] dark:text-[#D4E600] dark:border-[#D4E600]/30">
+              {businessVariant.label || t('business.dashboard.eventOrganizerFallback', 'Event Organizer')}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#020b00] dark:text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#060D06] dark:text-white tracking-tight">
               {displayName}
             </h1>
             {(profile?.is_verified || (businessProfile as any)?.is_verified) && (
               <VerificationBadge size="md" className="shrink-0" />
             )}
           </div>
-          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mt-0.5">
-            Create events, sell tickets and manage your team.
+          <p className="text-xs sm:text-sm text-[#4A554A] dark:text-[#9AA89A] mt-0.5">
+            {t('business.dashboard.headerSubtitle', 'Create events, sell tickets and manage your team.')}
           </p>
         </div>
 
         {/* Cover Banner Card with Edit Button */}
-        <div className="relative h-32 sm:h-44 rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 bg-[#0a1207] shadow-lg">
+        <div className="relative h-32 sm:h-44 rounded-2xl overflow-hidden border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] bg-[#0D160D] shadow-md">
           <img
             src={bannerImage}
             alt={displayName}
@@ -448,49 +459,49 @@ const BusinessDashboard = () => {
             className="absolute bottom-3 right-3 px-3.5 py-1.5 rounded-xl bg-black/75 hover:bg-black border border-white/15 text-white text-xs font-bold flex items-center gap-1.5 backdrop-blur-md transition-colors"
           >
             <Camera className="w-3.5 h-3.5 text-[#d3da0c]" />
-            <span>Edit</span>
+            <span>{t('common.edit', 'Edit')}</span>
           </button>
         </div>
 
-        {/* 4 Primary Action Tiles Row matching Reference Visual */}
+        {/* 4 Primary Action Tiles Row */}
         <div className="grid grid-cols-4 gap-2.5">
           <button
             onClick={() => navigate('/dashboard/business/create-event')}
-            className="col-span-1 rounded-2xl bg-[#d3da0c] hover:bg-[#e1e813] text-black p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 shadow-lg shadow-[#d3da0c]/20 active:scale-95 transition-all"
+            className="col-span-1 rounded-2xl bg-[#060D06] hover:opacity-90 text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 shadow-md dark:shadow-[#D4E600]/20 active:scale-95 transition-all"
           >
             <Plus className="w-5 h-5 stroke-[2.5]" />
             <span className="text-[0.6875rem] sm:text-xs font-extrabold leading-tight text-center">
-              Create Event
+              {t('business.dashboard.createEvent', 'Create Event')}
             </span>
           </button>
 
           <button
             onClick={() => navigate('/scan')}
-            className="col-span-1 rounded-2xl bg-neutral-100 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 hover:border-[#d3da0c]/40 p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-all"
+            className="col-span-1 rounded-2xl bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] hover:border-[#233818] dark:hover:border-[#D4E600]/40 p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-all shadow-xs dark:shadow-none"
           >
-            <ScanLine className="w-5 h-5 text-[#020b00] dark:text-white" />
-            <span className="text-[0.6875rem] sm:text-xs font-semibold text-[#020b00] dark:text-gray-200 leading-tight text-center">
-              Scan
+            <ScanLine className="w-5 h-5 text-[#060D06] dark:text-white" />
+            <span className="text-[0.6875rem] sm:text-xs font-semibold text-[#060D06] dark:text-[#D4DDD4] leading-tight text-center">
+              {t('business.dashboard.scan', 'Scan')}
             </span>
           </button>
 
           <button
             onClick={() => navigate('/dashboard/business/payouts')}
-            className="col-span-1 rounded-2xl bg-neutral-100 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 hover:border-[#d3da0c]/40 p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-all"
+            className="col-span-1 rounded-2xl bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] hover:border-[#233818] dark:hover:border-[#D4E600]/40 p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-all shadow-xs dark:shadow-none"
           >
-            <Wallet className="w-5 h-5 text-[#020b00] dark:text-white" />
-            <span className="text-[0.6875rem] sm:text-xs font-semibold text-[#020b00] dark:text-gray-200 leading-tight text-center">
-              Payouts
+            <Wallet className="w-5 h-5 text-[#060D06] dark:text-white" />
+            <span className="text-[0.6875rem] sm:text-xs font-semibold text-[#060D06] dark:text-[#D4DDD4] leading-tight text-center">
+              {t('business.dashboard.payouts', 'Payouts')}
             </span>
           </button>
 
           <button
             onClick={() => navigate('/dashboard/business/staff')}
-            className="col-span-1 rounded-2xl bg-neutral-100 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 hover:border-[#d3da0c]/40 p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-all"
+            className="col-span-1 rounded-2xl bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] hover:border-[#233818] dark:hover:border-[#D4E600]/40 p-3 sm:p-4 flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-all shadow-xs dark:shadow-none"
           >
-            <Users className="w-5 h-5 text-[#020b00] dark:text-white" />
-            <span className="text-[0.6875rem] sm:text-xs font-semibold text-[#020b00] dark:text-gray-200 leading-tight text-center">
-              Team
+            <Users className="w-5 h-5 text-[#060D06] dark:text-white" />
+            <span className="text-[0.6875rem] sm:text-xs font-semibold text-[#060D06] dark:text-[#D4DDD4] leading-tight text-center">
+              {t('business.dashboard.team', 'Team')}
             </span>
           </button>
         </div>
@@ -498,19 +509,19 @@ const BusinessDashboard = () => {
         {/* Overview 2x2 Metrics Grid */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-extrabold text-[#020b00] dark:text-white">Overview</h2>
+            <h2 className="text-lg font-extrabold text-[#060D06] dark:text-white">{t('business.dashboard.overview', 'Overview')}</h2>
             <div className="relative">
               <select
                 value={periodFilter}
                 onChange={(e) => setPeriodFilter(e.target.value as any)}
-                aria-label="Select overview period"
-                className="appearance-none bg-neutral-100 dark:bg-[#0d140a] border border-black/10 dark:border-white/15 rounded-full pl-3.5 pr-8 py-1.5 text-xs font-semibold text-[#020b00] dark:text-gray-200 focus:outline-none focus:border-[#d3da0c] cursor-pointer"
+                aria-label={t('business.dashboard.selectOverviewPeriodAria', 'Select overview period')}
+                className="appearance-none bg-[#EBF0DC] dark:bg-[#142014] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] rounded-full pl-3.5 pr-8 py-1.5 text-xs font-semibold text-[#233818] dark:text-[#D4DDD4] focus:outline-none focus:border-[#233818] dark:focus:border-[#D4E600] cursor-pointer"
               >
-                <option value="this_month">This Month</option>
-                <option value="this_week">This Week</option>
-                <option value="all_time">All Time</option>
+                <option value="this_month">{t('business.dashboard.periodThisMonth', 'This Month')}</option>
+                <option value="this_week">{t('business.dashboard.periodThisWeek', 'This Week')}</option>
+                <option value="all_time">{t('business.dashboard.periodAllTime', 'All Time')}</option>
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#233818] dark:text-[#9AA89A] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
 
@@ -518,39 +529,39 @@ const BusinessDashboard = () => {
             {/* Total Events */}
             <div
               onClick={() => navigate('/dashboard/business/events')}
-              className="rounded-2xl bg-neutral-50 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 p-4 flex flex-col justify-between gap-2.5 cursor-pointer hover:border-[#d3da0c]/40 transition-colors"
+              className="rounded-2xl bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] p-4 flex flex-col justify-between gap-2.5 cursor-pointer hover:border-[#233818] dark:hover:border-[#D4E600]/40 transition-colors shadow-xs dark:shadow-none"
             >
-              <Calendar className="w-5 h-5 text-[#8a8f04] dark:text-[#d3da0c]" />
+              <Calendar className="w-5 h-5 text-[#233818] dark:text-[#D4E600]" />
               <div>
-                <p className="text-2xl font-extrabold text-[#020b00] dark:text-white leading-tight">
-                  {statsLoading ? <Loader2 className="w-5 h-5 animate-spin text-[#d3da0c]" /> : totalEventsCount}
+                <p className="text-2xl font-extrabold text-[#060D06] dark:text-white leading-tight">
+                  {statsLoading ? <Loader2 className="w-5 h-5 animate-spin text-[#233818] dark:text-[#D4E600]" /> : totalEventsCount}
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Total Events</p>
+                <p className="text-xs text-[#4A554A] dark:text-[#9AA89A] mt-0.5">{t('business.dashboard.totalEvents', 'Total Events')}</p>
               </div>
             </div>
 
             {/* Tickets Sold */}
             <div
               onClick={() => navigate('/dashboard/business/ticket-orders')}
-              className="rounded-2xl bg-neutral-50 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 p-4 flex flex-col justify-between gap-2.5 cursor-pointer hover:border-[#d3da0c]/40 transition-colors"
+              className="rounded-2xl bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] p-4 flex flex-col justify-between gap-2.5 cursor-pointer hover:border-[#233818] dark:hover:border-[#D4E600]/40 transition-colors shadow-xs dark:shadow-none"
             >
-              <Ticket className="w-5 h-5 text-[#8a8f04] dark:text-[#d3da0c]" />
+              <Ticket className="w-5 h-5 text-[#233818] dark:text-[#D4E600]" />
               <div>
-                <p className="text-2xl font-extrabold text-[#020b00] dark:text-white leading-tight">
+                <p className="text-2xl font-extrabold text-[#060D06] dark:text-white leading-tight">
                   {statsLoading ? (
-                    <Loader2 className="w-5 h-5 animate-spin text-[#d3da0c]" />
+                    <Loader2 className="w-5 h-5 animate-spin text-[#233818] dark:text-[#D4E600]" />
                   ) : (
                     ticketsSoldCount.toLocaleString()
                   )}
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Tickets Sold</p>
+                <p className="text-xs text-[#4A554A] dark:text-[#9AA89A] mt-0.5">{t('business.dashboard.ticketsSold', 'Tickets Sold')}</p>
               </div>
             </div>
 
             {/* Total Revenue */}
-            <div className="rounded-2xl bg-neutral-50 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 p-4 flex flex-col justify-between gap-2.5">
+            <div className="rounded-2xl bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] p-4 flex flex-col justify-between gap-2.5 shadow-xs dark:shadow-none">
               <div className="flex items-center justify-between">
-                <Coins className="w-5 h-5 text-[#8a8f04] dark:text-[#d3da0c]" />
+                <Coins className="w-5 h-5 text-[#233818] dark:text-[#D4E600]" />
                 <button
                   onClick={() => {
                     if (revenueUnlocked) {
@@ -560,72 +571,72 @@ const BusinessDashboard = () => {
                       setShowRevenueUnlock(true);
                     }
                   }}
-                  className="text-[0.625rem] text-gray-400 hover:text-[#d3da0c] flex items-center gap-1"
-                  title={revenueUnlocked ? 'Hide revenue' : 'Unlock revenue'}
+                  className="text-[0.625rem] text-[#233818] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-[#D4E600] flex items-center gap-1"
+                  title={revenueUnlocked ? t('business.dashboard.hideRevenue', 'Hide revenue') : t('business.dashboard.unlockRevenue', 'Unlock revenue')}
                 >
-                  <Lock className="w-3 h-3" />
+                  <Lock className="w-3.5 h-3.5" />
                 </button>
               </div>
               <div>
                 {revenueUnlocked ? (
-                  <p className="text-2xl font-extrabold text-[#020b00] dark:text-white leading-tight">
+                  <p className="text-2xl font-extrabold text-[#060D06] dark:text-white leading-tight">
                     ¥{totalRevenueAmount.toLocaleString()}
                   </p>
                 ) : (
                   <button onClick={() => setShowRevenueUnlock(true)} className="text-left">
-                    <p className="text-2xl font-extrabold text-gray-400 tracking-widest leading-tight">
+                    <p className="text-2xl font-extrabold text-[#060D06]/60 dark:text-[#9AA89A] tracking-widest leading-tight">
                       ••••••
                     </p>
                   </button>
                 )}
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Total Revenue</p>
+                <p className="text-xs text-[#4A554A] dark:text-[#9AA89A] mt-0.5">{t('business.dashboard.totalRevenue', 'Total Revenue')}</p>
               </div>
             </div>
 
             {/* Attendees */}
             <div
               onClick={() => navigate('/dashboard/business/analytics')}
-              className="rounded-2xl bg-neutral-50 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 p-4 flex flex-col justify-between gap-2.5 cursor-pointer hover:border-[#d3da0c]/40 transition-colors"
+              className="rounded-2xl bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] p-4 flex flex-col justify-between gap-2.5 cursor-pointer hover:border-[#233818] dark:hover:border-[#D4E600]/40 transition-colors shadow-xs dark:shadow-none"
             >
-              <Users className="w-5 h-5 text-[#8a8f04] dark:text-[#d3da0c]" />
+              <Users className="w-5 h-5 text-[#233818] dark:text-[#D4E600]" />
               <div>
-                <p className="text-2xl font-extrabold text-[#020b00] dark:text-white leading-tight">
+                <p className="text-2xl font-extrabold text-[#060D06] dark:text-white leading-tight">
                   {totalAttendeesCount.toLocaleString()}
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Attendees</p>
+                <p className="text-xs text-[#4A554A] dark:text-[#9AA89A] mt-0.5">{t('business.dashboard.attendees', 'Attendees')}</p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Recent Ticket Orders Section matching Reference Visual */}
+        {/* Recent Ticket Orders Section */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-extrabold text-[#020b00] dark:text-white">
-              Recent Ticket Orders
+            <h2 className="text-lg font-extrabold text-[#060D06] dark:text-white">
+              {t('business.dashboard.recentTicketOrders', 'Recent Ticket Orders')}
             </h2>
             <Link
               to="/dashboard/business/ticket-orders"
-              className="inline-flex items-center gap-1 text-xs font-extrabold text-[#8a8f04] dark:text-[#d3da0c]"
+              className="inline-flex items-center gap-1 text-xs font-extrabold text-[#233818] dark:text-[#D4E600]"
             >
-              <span>View All</span>
+              <span>{t('common.viewAll', 'View All')}</span>
               <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="rounded-2xl bg-neutral-50 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 divide-y divide-black/8 dark:divide-white/10 overflow-hidden">
+          <div className="rounded-2xl bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] divide-y divide-[rgba(6,13,6,0.08)] dark:divide-[#D4E600]/[0.10] overflow-hidden shadow-xs dark:shadow-none">
             {ticketOrdersLoading ? (
               <div className="py-10 flex justify-center">
-                <Loader2 className="w-6 h-6 animate-spin text-[#d3da0c]" />
+                <Loader2 className="w-6 h-6 animate-spin text-[#233818] dark:text-[#D4E600]" />
               </div>
             ) : displayedOrders.length === 0 ? (
-              <div className="py-8 text-center text-xs text-gray-500 dark:text-gray-400">
-                No ticket orders yet.
+              <div className="py-8 text-center text-xs text-[#4A554A] dark:text-[#9AA89A]">
+                {t('business.dashboard.noOrdersYetShort', 'No ticket orders yet.')}
               </div>
             ) : (
               displayedOrders.slice(0, 5).map((order) => {
-                const customerName = order.payer_name || order.user?.name || 'Guest Attendee';
-                const usedCount = order.tickets?.filter((t) => t.is_used).length || 0;
+                const customerName = order.payer_name || order.user?.name || t('business.dashboard.guestAttendeeFallback', 'Guest Attendee');
+                const usedCount = order.tickets?.filter((tk) => tk.is_used).length || 0;
                 const totalCount = order.tickets?.length || order.quantity || 1;
                 const isCheckedIn =
                   order.status === 'used' || (usedCount > 0 && usedCount === totalCount);
@@ -634,42 +645,42 @@ const BusinessDashboard = () => {
                   <div
                     key={order.id}
                     onClick={() => navigate('/dashboard/business/ticket-orders')}
-                    className="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] cursor-pointer transition-colors"
+                    className="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-[#EBF0DC]/40 dark:hover:bg-[#142014]/50 cursor-pointer transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-full bg-neutral-200 dark:bg-white/10 flex items-center justify-center text-xs font-extrabold text-[#020b00] dark:text-gray-200 shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-[#EBF0DC] dark:bg-[#142014] flex items-center justify-center text-xs font-extrabold text-[#060D06] dark:text-[#D4E600] shrink-0">
                         {getInitials(customerName)}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-[#020b00] dark:text-white truncate">
+                        <p className="text-sm font-bold text-[#060D06] dark:text-white truncate">
                           {customerName}
                         </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                          {order.event?.title || 'Sound It Event'}
+                        <p className="text-xs text-[#4A554A] dark:text-[#9AA89A] truncate mt-0.5">
+                          {order.event?.title || t('business.dashboard.soundItEventFallback', 'Sound It Event')}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span className="text-sm font-extrabold text-[#020b00] dark:text-white">
+                      <span className="text-sm font-extrabold text-[#233818] dark:text-white">
                         ¥{order.payment_amount}
                       </span>
                       {isCheckedIn ? (
                         <span className="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                          Checked In
+                          {t('business.dashboard.checkedIn', 'Checked In')}
                         </span>
                       ) : order.status === 'approved' ? (
                         <span className="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                          Approved
+                          {t('business.dashboard.approved', 'Approved')}
                         </span>
                       ) : order.status === 'rejected' ? (
                         <span className="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-red-500/20 text-red-400 border border-red-500/30">
-                          Rejected
+                          {t('business.dashboard.rejected', 'Rejected')}
                         </span>
                       ) : (
                         <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                           <span className="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                            Pending
+                            {t('business.dashboard.pending', 'Pending')}
                           </span>
                           {session?.access_token && (
                             <>
@@ -677,7 +688,7 @@ const BusinessDashboard = () => {
                                 onClick={() => handleApproveOrder(order.id)}
                                 disabled={processingOrderId === order.id}
                                 className="w-6 h-6 rounded-md bg-emerald-500/20 text-emerald-400 flex items-center justify-center"
-                                title="Approve"
+                                title={t('business.dashboard.approve', 'Approve')}
                               >
                                 <Check className="w-3.5 h-3.5" />
                               </button>
@@ -685,7 +696,7 @@ const BusinessDashboard = () => {
                                 onClick={() => handleRejectOrder(order.id)}
                                 disabled={processingOrderId === order.id}
                                 className="w-6 h-6 rounded-md bg-red-500/20 text-red-400 flex items-center justify-center"
-                                title="Reject"
+                                title={t('business.dashboard.reject', 'Reject')}
                               >
                                 <X className="w-3.5 h-3.5" />
                               </button>
@@ -703,44 +714,44 @@ const BusinessDashboard = () => {
 
         {/* Additional Organizer Workspace Tools */}
         <section className="pt-2 space-y-3">
-          <h2 className="text-sm font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-            Workspace & Media Tools
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#233818] dark:text-[#9AA89A]">
+            {t('business.dashboard.workspaceMediaTools', 'Workspace & Media Tools')}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <button
               onClick={() => navigate('/dashboard/business/gallery')}
-              className="rounded-2xl bg-neutral-50 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 p-3.5 text-left hover:border-[#d3da0c]/40 transition-colors"
+              className="rounded-2xl bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] p-3.5 text-left hover:border-[#233818] dark:hover:border-[#D4E600]/40 transition-colors shadow-xs dark:shadow-none"
             >
-              <Images className="w-4 h-4 text-[#8a8f04] dark:text-[#d3da0c] mb-2" />
-              <p className="text-xs font-bold text-[#020b00] dark:text-white">Gallery & Media</p>
-              <p className="text-[0.625rem] text-gray-500 dark:text-gray-400 mt-0.5">Photos & cloud links</p>
+              <Images className="w-4 h-4 text-[#233818] dark:text-[#D4E600] mb-2" />
+              <p className="text-xs font-bold text-[#060D06] dark:text-white">{t('business.dashboard.galleryAndMedia', 'Gallery & Media')}</p>
+              <p className="text-[0.625rem] text-[#4A554A] dark:text-[#9AA89A] mt-0.5">{t('business.dashboard.galleryAndMediaDesc', 'Photos & cloud links')}</p>
             </button>
 
             <button
               onClick={() => navigate('/dashboard/business/promoters')}
-              className="rounded-2xl bg-neutral-50 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 p-3.5 text-left hover:border-[#d3da0c]/40 transition-colors"
+              className="rounded-2xl bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] p-3.5 text-left hover:border-[#233818] dark:hover:border-[#D4E600]/40 transition-colors shadow-xs dark:shadow-none"
             >
-              <Share2 className="w-4 h-4 text-[#8a8f04] dark:text-[#d3da0c] mb-2" />
-              <p className="text-xs font-bold text-[#020b00] dark:text-white">Promoters</p>
-              <p className="text-[0.625rem] text-gray-500 dark:text-gray-400 mt-0.5">Referral tracking</p>
+              <Share2 className="w-4 h-4 text-[#233818] dark:text-[#D4E600] mb-2" />
+              <p className="text-xs font-bold text-[#060D06] dark:text-white">{t('business.dashboard.promoters', 'Promoters')}</p>
+              <p className="text-[0.625rem] text-[#4A554A] dark:text-[#9AA89A] mt-0.5">{t('business.dashboard.referralTracking', 'Referral tracking')}</p>
             </button>
 
             <button
               onClick={() => navigate('/dashboard/business/analytics')}
-              className="rounded-2xl bg-neutral-50 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 p-3.5 text-left hover:border-[#d3da0c]/40 transition-colors"
+              className="rounded-2xl bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] p-3.5 text-left hover:border-[#233818] dark:hover:border-[#D4E600]/40 transition-colors shadow-xs dark:shadow-none"
             >
-              <BarChart3 className="w-4 h-4 text-[#8a8f04] dark:text-[#d3da0c] mb-2" />
-              <p className="text-xs font-bold text-[#020b00] dark:text-white">Analytics</p>
-              <p className="text-[0.625rem] text-gray-500 dark:text-gray-400 mt-0.5">Sales & insights</p>
+              <BarChart3 className="w-4 h-4 text-[#233818] dark:text-[#D4E600] mb-2" />
+              <p className="text-xs font-bold text-[#060D06] dark:text-white">{t('business.dashboard.analytics', 'Analytics')}</p>
+              <p className="text-[0.625rem] text-[#4A554A] dark:text-[#9AA89A] mt-0.5">{t('business.dashboard.salesAndInsights', 'Sales & insights')}</p>
             </button>
 
             <button
               onClick={() => setIsBroadcastOpen(true)}
-              className="rounded-2xl bg-neutral-50 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 p-3.5 text-left hover:border-[#d3da0c]/40 transition-colors"
+              className="rounded-2xl bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] p-3.5 text-left hover:border-[#233818] dark:hover:border-[#D4E600]/40 transition-colors shadow-xs dark:shadow-none"
             >
-              <Megaphone className="w-4 h-4 text-[#8a8f04] dark:text-[#d3da0c] mb-2" />
-              <p className="text-xs font-bold text-[#020b00] dark:text-white">Broadcast</p>
-              <p className="text-[0.625rem] text-gray-500 dark:text-gray-400 mt-0.5">Notify attendees</p>
+              <Megaphone className="w-4 h-4 text-[#233818] dark:text-[#D4E600] mb-2" />
+              <p className="text-xs font-bold text-[#060D06] dark:text-white">{t('business.dashboard.broadcast', 'Broadcast')}</p>
+              <p className="text-[0.625rem] text-[#4A554A] dark:text-[#9AA89A] mt-0.5">{t('business.dashboard.notifyAttendees', 'Notify attendees')}</p>
             </button>
           </div>
         </section>
@@ -759,7 +770,7 @@ const BusinessDashboard = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-[#020b00] dark:text-white">Unlock Revenue</h3>
+              <h3 className="text-lg font-bold text-[#020b00] dark:text-white">{t('business.dashboard.unlockRevenueTitle', 'Unlock Revenue')}</h3>
               <button
                 onClick={() => setShowRevenueUnlock(false)}
                 className="w-8 h-8 bg-black/5 dark:bg-white/10 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400"
@@ -768,13 +779,13 @@ const BusinessDashboard = () => {
               </button>
             </div>
             <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">
-              Enter your account password to view total revenue.
+              {t('business.dashboard.unlockRevenueDesc', 'Enter your account password to view total revenue.')}
             </p>
             <input
               type="password"
               value={unlockPassword}
               onChange={(e) => setUnlockPassword(e.target.value)}
-              placeholder="Enter password"
+              placeholder={t('business.dashboard.enterPasswordPlaceholder', 'Enter password')}
               className="w-full bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-[#020b00] dark:text-white text-sm focus:border-[#d3da0c] outline-none mb-4"
               onKeyDown={(e) => e.key === 'Enter' && handleUnlockRevenue()}
             />
@@ -785,10 +796,10 @@ const BusinessDashboard = () => {
             >
               {unlockLoading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" /> Verifying...
+                  <Loader2 className="w-4 h-4 animate-spin" /> {t('business.dashboard.verifying', 'Verifying...')}
                 </>
               ) : (
-                'Unlock'
+                t('business.dashboard.unlockButton', 'Unlock')
               )}
             </button>
           </motion.div>
@@ -805,7 +816,7 @@ const BusinessDashboard = () => {
           >
             <div className="flex items-center justify-between mb-5">
               <h3 className="text-lg font-bold text-[#020b00] dark:text-white">
-                {t('business.dashboard.editEventTitle')}
+                {t('business.dashboard.editEventTitle', 'Edit Event')}
               </h3>
               <button
                 onClick={() => setEditingEvent(null)}
@@ -817,7 +828,7 @@ const BusinessDashboard = () => {
             <div className="space-y-3">
               <div>
                 <label className="text-gray-600 dark:text-gray-400 text-xs mb-1.5 block font-medium">
-                  {t('business.dashboard.eventTitleLabel')}
+                  {t('business.dashboard.eventTitleLabel', 'Event Title *')}
                 </label>
                 <input
                   type="text"
@@ -828,7 +839,7 @@ const BusinessDashboard = () => {
               </div>
               <div>
                 <label className="text-gray-600 dark:text-gray-400 text-xs mb-1.5 block font-medium">
-                  {t('business.dashboard.descriptionLabel')}
+                  {t('business.dashboard.descriptionLabel', 'Description')}
                 </label>
                 <textarea
                   value={editEventForm.description}
@@ -844,7 +855,7 @@ const BusinessDashboard = () => {
                   onClick={() => setEditingEvent(null)}
                   className="flex-1 py-3 bg-neutral-100 dark:bg-white/10 text-[#020b00] dark:text-white text-sm font-semibold rounded-xl"
                 >
-                  {t('business.dashboard.cancel')}
+                  {t('business.dashboard.cancel', 'Cancel')}
                 </button>
                 <button
                   onClick={handleUpdateEvent}
@@ -853,10 +864,10 @@ const BusinessDashboard = () => {
                 >
                   {isUpdatingEvent ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" /> {t('business.dashboard.saving')}
+                      <Loader2 className="w-4 h-4 animate-spin" /> {t('business.dashboard.saving', 'Saving...')}
                     </>
                   ) : (
-                    t('business.dashboard.saveChanges')
+                    t('business.dashboard.saveChanges', 'Save Changes')
                   )}
                 </button>
               </div>
@@ -878,7 +889,7 @@ const BusinessDashboard = () => {
             >
               <X className="w-5 h-5" />
             </button>
-            <img src={selectedScreenshot} alt="Screenshot" className="w-full h-auto rounded-2xl" />
+            <img src={selectedScreenshot} alt={t('business.dashboard.screenshot', 'Screenshot')} className="w-full h-auto rounded-2xl" />
           </div>
         </div>
       )}
@@ -893,8 +904,8 @@ const BusinessDashboard = () => {
             className="bg-white p-6 rounded-2xl text-center max-w-xs w-full"
             onClick={(e) => e.stopPropagation()}
           >
-            <img src={selectedQr} alt="Ticket QR" className="w-full aspect-square mx-auto" />
-            <p className="text-black mt-3 font-semibold text-sm">Ticket QR Code</p>
+            <img src={selectedQr} alt={t('business.dashboard.ticketQrCode', 'Ticket QR Code')} className="w-full aspect-square mx-auto" />
+            <p className="text-black mt-3 font-semibold text-sm">{t('business.dashboard.ticketQrCode', 'Ticket QR Code')}</p>
           </div>
         </div>
       )}

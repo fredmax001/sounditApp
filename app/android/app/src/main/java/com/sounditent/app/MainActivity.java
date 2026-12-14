@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
         // This sets the status bar and navigation bar to transparent and handles
         // backward compatibility back to API 21.
         EdgeToEdge.enable(this);
+        registerPlugin(SoundItMediaPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Make status bar icons dark-on-light or light-on-dark based on content.

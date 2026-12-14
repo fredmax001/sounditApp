@@ -195,15 +195,15 @@ export default function RecapsManagement() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#020b00] p-4 md:p-6">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white p-4 md:p-6">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-3">
-            <Camera className="w-8 h-8 text-[#d3da0c]" />
+          <h1 className="text-2xl md:text-3xl font-bold text-[#020b00] dark:text-white flex items-center gap-3">
+            <Camera className="w-8 h-8 text-[#233818] dark:text-[#d3da0c]" />
             {t('organizer.recaps.title')}
           </h1>
-          <p className="text-gray-400 mt-1">
+          <p className="text-gray-600 dark:text-gray-400 mt-1">
             {t('organizer.recaps.subtitle', { max: MAX_PHOTOS })}
           </p>
         </div>
@@ -219,13 +219,13 @@ export default function RecapsManagement() {
       {/* Recaps Grid */}
       {isLoading ? (
         <div className="flex items-center justify-center py-20">
-          <div className="w-10 h-10 border-2 border-[#d3da0c] border-t-transparent rounded-full animate-spin" />
+          <div className="w-10 h-10 border-2 border-[#233818] dark:border-[#d3da0c] border-t-transparent rounded-full animate-spin" />
         </div>
       ) : myRecaps.length === 0 ? (
-        <div className="text-center py-20 bg-[#111] rounded-2xl border border-white/5">
-          <Camera className="w-16 h-16 text-gray-700 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-white mb-2">{t('organizer.recaps.noRecapsTitle')}</h3>
-          <p className="text-gray-400 max-w-md mx-auto mb-6">
+        <div className="text-center py-20 bg-neutral-50 dark:bg-[#111] rounded-2xl border border-black/10 dark:border-white/5">
+          <Camera className="w-16 h-16 text-gray-400 dark:text-gray-700 mx-auto mb-4" />
+          <h3 className="text-xl font-semibold text-[#020b00] dark:text-white mb-2">{t('organizer.recaps.noRecapsTitle')}</h3>
+          <p className="text-gray-600 dark:text-gray-400 max-w-md mx-auto mb-6">
             {t('organizer.recaps.noRecapsDesc')}
           </p>
           <button
@@ -243,7 +243,7 @@ export default function RecapsManagement() {
               key={recap.id}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-[#111] rounded-2xl overflow-hidden border border-white/5"
+              className="bg-white dark:bg-[#111] rounded-2xl overflow-hidden border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none"
             >
               {/* Photo Preview */}
               <div 
@@ -260,8 +260,8 @@ export default function RecapsManagement() {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-[#1a1a1a]">
-                    <Camera className="w-8 h-8 text-gray-600" />
+                  <div className="w-full h-full flex items-center justify-center bg-neutral-100 dark:bg-[#1a1a1a]">
+                    <Camera className="w-8 h-8 text-gray-400 dark:text-gray-600" />
                   </div>
                 )}
                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -279,12 +279,12 @@ export default function RecapsManagement() {
               {/* Info */}
               <div className="p-4">
                 <div className="flex items-start justify-between gap-2 mb-3">
-                  <h3 className="text-white font-semibold line-clamp-1">{recap.title}</h3>
+                  <h3 className="text-[#020b00] dark:text-white font-semibold line-clamp-1">{recap.title}</h3>
                   {getStatusBadge(recap.status)}
                 </div>
                 
                 {recap.description && (
-                  <p className="text-gray-400 text-sm line-clamp-2 mb-3">
+                  <p className="text-gray-600 dark:text-gray-400 text-sm line-clamp-2 mb-3">
                     {recap.description}
                   </p>
                 )}
@@ -306,7 +306,7 @@ export default function RecapsManagement() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => openEditModal(recap)}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-white/5 text-white rounded-lg hover:bg-white/10 transition-colors"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-black/5 dark:bg-white/5 text-[#020b00] dark:text-white rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
                   >
                     <Edit3 className="w-4 h-4" />
                     {t('organizer.recaps.edit')}
@@ -322,7 +322,7 @@ export default function RecapsManagement() {
                   )}
                   <button
                     onClick={() => handleDelete(recap.id)}
-                    className="px-4 py-2 bg-red-500/10 text-red-500 rounded-lg hover:bg-red-500/20 transition-colors"
+                    className="px-4 py-2 bg-red-500/10 text-red-600 dark:text-red-500 rounded-lg hover:bg-red-500/20 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -346,11 +346,11 @@ export default function RecapsManagement() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-[#111] rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-hidden"
+              className="bg-white dark:bg-[#111] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-hidden shadow-2xl"
             >
               {/* Modal Header */}
-              <div className="flex items-center justify-between p-6 border-b border-white/5">
-                <h2 className="text-xl font-bold text-white">
+              <div className="flex items-center justify-between p-6 border-b border-black/10 dark:border-white/5">
+                <h2 className="text-xl font-bold text-[#020b00] dark:text-white">
                   {editingRecap ? t('organizer.recaps.editRecapTitle') : t('organizer.recaps.createRecapTitle')}
                 </h2>
                 <button
@@ -359,9 +359,9 @@ export default function RecapsManagement() {
                     setEditingRecap(null);
                     resetForm();
                   }}
-                  className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center hover:bg-white/10 transition-colors"
+                  className="w-8 h-8 rounded-lg bg-black/5 dark:bg-white/5 flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
                 >
-                  <X className="w-5 h-5 text-white" />
+                  <X className="w-5 h-5 text-[#020b00] dark:text-white" />
                 </button>
               </div>
 
@@ -369,7 +369,7 @@ export default function RecapsManagement() {
               <div className="p-6 overflow-y-auto max-h-[calc(90dvh-200px)]">
                 {/* Title */}
                 <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-400 mb-2">
+                  <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">
                     {t('organizer.recaps.titleLabel')}
                   </label>
                   <input
@@ -377,13 +377,13 @@ export default function RecapsManagement() {
                     value={formData.title}
                     onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                     placeholder={t('organizer.recaps.titlePlaceholder')}
-                    className="w-full px-4 py-3 bg-[#1a1a1a] border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
+                    className="w-full px-4 py-3 bg-neutral-100 dark:bg-[#1a1a1a] border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
                   />
                 </div>
 
                 {/* Event Selection */}
                 <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-400 mb-2">
+                  <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">
                     {t('organizer.recaps.relatedEventLabel')}
                   </label>
                   <select
@@ -392,11 +392,11 @@ export default function RecapsManagement() {
                       ...prev, 
                       event_id: e.target.value ? parseInt(e.target.value) : undefined 
                     }))}
-                    className="w-full px-4 py-3 bg-[#1a1a1a] border border-white/10 rounded-xl text-white focus:outline-none focus:border-[#d3da0c]"
+                    className="w-full px-4 py-3 bg-neutral-100 dark:bg-[#1a1a1a] border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white focus:outline-none focus:border-[#d3da0c]"
                   >
-                    <option value="">{t('organizer.recaps.selectEventPlaceholder')}</option>
+                    <option value="" className="bg-white dark:bg-[#1a1a1a] text-[#020b00] dark:text-white">{t('organizer.recaps.selectEventPlaceholder')}</option>
                     {events.map((event) => (
-                      <option key={event.id} value={event.id}>
+                      <option key={event.id} value={event.id} className="bg-white dark:bg-[#1a1a1a] text-[#020b00] dark:text-white">
                         {event.title}
                       </option>
                     ))}
@@ -405,7 +405,7 @@ export default function RecapsManagement() {
 
                 {/* Description */}
                 <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-400 mb-2">
+                  <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">
                     {t('organizer.recaps.descriptionLabel')}
                   </label>
                   <textarea
@@ -413,24 +413,24 @@ export default function RecapsManagement() {
                     onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                     placeholder={t('organizer.recaps.descriptionPlaceholder')}
                     rows={3}
-                    className="w-full px-4 py-3 bg-[#1a1a1a] border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c] resize-none"
+                    className="w-full px-4 py-3 bg-neutral-100 dark:bg-[#1a1a1a] border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c] resize-none"
                   />
                 </div>
 
                 {/* Cloud Photo Album Link */}
                 <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-400 mb-2">
-                    Cloud Photo Album Link (Google Drive, Baidu, WeChat, iCloud, Dropbox)
+                  <label className="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">
+                    {t('organizer.recaps.cloudAlbumLabel', 'Cloud Photo Album Link (Google Drive, Baidu, WeChat, iCloud, Dropbox)')}
                   </label>
                   <input
                     type="url"
                     value={formData.photo_album_url || ''}
                     onChange={(e) => setFormData(prev => ({ ...prev, photo_album_url: e.target.value }))}
-                    placeholder="https://drive.google.com/... or cloud photo album link"
-                    className="w-full px-4 py-3 bg-[#1a1a1a] border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
+                    placeholder={t('organizer.recaps.cloudAlbumPlaceholder', 'https://drive.google.com/... or cloud photo album link')}
+                    className="w-full px-4 py-3 bg-neutral-100 dark:bg-[#1a1a1a] border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
                   />
                   <p className="text-gray-500 text-xs mt-1">
-                    Users can open this link directly to view and download high-resolution event photos.
+                    {t('organizer.recaps.cloudAlbumHint', 'Users can open this link directly to view and download high-resolution event photos.')}
                   </p>
                 </div>
 
@@ -445,25 +445,25 @@ export default function RecapsManagement() {
                 {/* Photos */}
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <label className="block text-sm font-medium text-gray-400">
-                      {t('organizer.recaps.photosLabel', { current: formData.photos.length, max: MAX_PHOTOS })}
+                    <label className="block text-sm font-medium text-gray-600 dark:text-gray-400">
+                      {t('organizer.recaps.photosLabel', 'Photos ({{current}}/{{max}})', { current: formData.photos.length, max: MAX_PHOTOS })}
                     </label>
                     <button
                       onClick={triggerFileSelect}
                       disabled={formData.photos.length >= MAX_PHOTOS || isUploadingPhoto}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#d3da0c]/10 text-[#d3da0c] rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#d3da0c]/20 transition-colors"
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 text-[#233818] dark:text-[#d3da0c] rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#d3da0c]/25 dark:hover:bg-[#d3da0c]/20 transition-colors"
                     >
                       <Upload className="w-4 h-4" />
-                      {isUploadingPhoto ? 'Uploading...' : t('organizer.recaps.addPhoto')}
+                      {isUploadingPhoto ? t('organizer.recaps.uploading', 'Uploading...') : t('organizer.recaps.addPhoto', 'Add Photo')}
                     </button>
                   </div>
 
                   {formData.photos.length === 0 ? (
                     <div 
                       onClick={triggerFileSelect}
-                      className="aspect-video bg-[#1a1a1a] border-2 border-dashed border-white/10 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-[#d3da0c]/50 transition-colors"
+                      className="aspect-video bg-neutral-100 dark:bg-[#1a1a1a] border-2 border-dashed border-black/15 dark:border-white/10 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-[#d3da0c]/50 transition-colors"
                     >
-                      <Camera className="w-12 h-12 text-gray-600 mb-2" />
+                      <Camera className="w-12 h-12 text-gray-400 dark:text-gray-600 mb-2" />
                       <span className="text-gray-500 text-sm">{t('organizer.recaps.addPhotosPrompt')}</span>
                     </div>
                   ) : (
@@ -487,7 +487,7 @@ export default function RecapsManagement() {
                         <button
                           onClick={triggerFileSelect}
                           disabled={isUploadingPhoto}
-                          className="aspect-square bg-[#1a1a1a] border-2 border-dashed border-white/10 rounded-xl flex items-center justify-center hover:border-[#d3da0c]/50 transition-colors disabled:opacity-50"
+                          className="aspect-square bg-neutral-100 dark:bg-[#1a1a1a] border-2 border-dashed border-black/15 dark:border-white/10 rounded-xl flex items-center justify-center hover:border-[#d3da0c]/50 transition-colors disabled:opacity-50"
                         >
                           <Plus className="w-6 h-6 text-gray-500" />
                         </button>
@@ -498,14 +498,14 @@ export default function RecapsManagement() {
               </div>
 
               {/* Modal Footer */}
-              <div className="flex items-center justify-end gap-3 p-6 border-t border-white/5">
+              <div className="flex items-center justify-end gap-3 p-6 border-t border-black/10 dark:border-white/5">
                 <button
                   onClick={() => {
                     setShowCreateModal(false);
                     setEditingRecap(null);
                     resetForm();
                   }}
-                  className="px-6 py-3 text-gray-400 hover:text-white transition-colors"
+                  className="px-6 py-3 text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white transition-colors"
                 >
                   {t('organizer.recaps.cancel')}
                 </button>

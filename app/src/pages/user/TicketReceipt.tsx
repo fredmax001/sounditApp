@@ -108,7 +108,7 @@ const TicketReceipt = () => {
     : [];
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pt-20 pb-24 transition-colors">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pt-20 pb-24 transition-colors">
       {/* Header */}
       <MobilePageHeader title={t('receipt.title', 'E-Receipt')} className="no-print" />
 

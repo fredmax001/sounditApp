@@ -6,13 +6,11 @@ import MobileBottomNav from '@/components/MobileBottomNav';
 import Footer from '@/components/Footer';
 import { useIsMobile } from '@/hooks/use-mobile';
 import MobilePageTransition from '@/components/MobilePageTransition';
-import { useAnalytics } from '@/hooks/useAnalytics';
 
 
 const MainLayout = () => {
   const isMobile = useIsMobile();
   const location = useLocation();
-  useAnalytics();
 
   // Pages that render their own top bar (full-screen / detail views)
   const isRecapsFeed = location.pathname === '/reels' || location.pathname === '/recaps';
@@ -26,7 +24,7 @@ const MainLayout = () => {
   const showFooter = !immersive;
 
   return (
-    <div className="min-h-dvh flex flex-col bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white relative overflow-x-clip transition-colors duration-200">
+    <div className="min-h-dvh flex flex-col bg-[#F4F6F0] dark:bg-[#060D06] text-[#060D06] dark:text-white relative overflow-x-clip transition-colors duration-200">
       {/* Global Background Effects */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         {/* Subtle Noise Texture */}
@@ -54,7 +52,7 @@ const MainLayout = () => {
           isMobile
             ? immersive
               ? 'pb-app-nav'
-              : 'pt-[var(--mobile-header-height,calc(3.25rem+max(0.5rem,env(safe-area-inset-top,0px))))] pb-4'
+              : 'pt-[var(--mobile-header-height,calc(3.25rem+max(0.5rem,env(safe-area-inset-top,0px))))] pb-[calc(6rem+env(safe-area-inset-bottom,0px))]'
             : isRecapsFeed
             ? ''
             : 'pt-24'

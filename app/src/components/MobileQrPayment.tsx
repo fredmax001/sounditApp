@@ -1,6 +1,11 @@
-import { useState, useEffect } from 'react';
-import { Smartphone, QrCode, Monitor, Check, Download } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Smartphone, QrCode, Monitor, Check, Download, ExternalLink, AlertTriangle, Loader2 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { Browser } from '@capacitor/browser';
+import { toast } from 'sonner';
 import { getMediaUrl } from '@/lib/appUrl';
+import { saveQrCodeToDevice } from '@/lib/downloadImage';
 
 interface MobileQrPaymentProps {
   amount?: number | null;
@@ -9,261 +14,372 @@ interface MobileQrPaymentProps {
   alipayQrUrl?: string | null;
   wechatPayUrl?: string | null;
   alipayPayUrl?: string | null;
+  yoopayLink?: string | null;
+  yoopayQrUrl?: string | null;
   paymentInstructions?: string | null;
   hideYoopay?: boolean;
-  /** Fired when the buyer taps a deep-link button to leave for Alipay/WeChat */
-  onDeepLinkTap?: (method: 'alipay' | 'wechat') => void;
+  /** Render redundant standalone amount/reference boxes below (hidden in compact modals whose header shows ¥amount) */
+  showAmountSummary?: boolean;
+  /** Fired when the buyer taps a deep-link button to leave for Alipay/WeChat/Yoopay */
+  onDeepLinkTap?: (method: 'alipay' | 'wechat' | 'yoopay') => void;
 }
 
 const YOOPAY_MOBILE_LINK = 'https://yoopay.cn/tc/603316601';
 const YOOPAY_QR_PATH = '/yoopay_qr.jpg';
 
-const MobileQrPayment = ({ amount, reference, wechatQrUrl, alipayQrUrl, wechatPayUrl, alipayPayUrl, paymentInstructions, hideYoopay = false, onDeepLinkTap }: MobileQrPaymentProps) => {
+const WeChatBrandIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="M9.5 4C5.36 4 2 6.82 2 10.3c0 1.98 1.09 3.74 2.8 4.9l-.7 2.1 2.45-1.23c.91.26 1.9.4 2.95.4.3 0 .6-.02.89-.05-.21-.58-.32-1.2-.32-1.85 0-3.22 3.01-5.83 6.72-5.83.28 0 .56.02.83.05C16.84 5.98 13.48 4 9.5 4zm-2.6 4.9a.95.95 0 1 1 0-1.9.95.95 0 0 1 0 1.9zm5.1 0a.95.95 0 1 1 0-1.9.95.95 0 0 1 0 1.9z" />
+    <path d="M16.79 10.1c-3.15 0-5.71 2.19-5.71 4.9 0 2.71 2.56 4.9 5.71 4.9.69 0 1.35-.11 1.97-.3l1.86.94-.52-1.58c1.19-.89 1.94-2.22 1.94-3.71 0-2.71-2.35-5.15-5.25-5.15zm-1.84 3.92a.76.76 0 1 1 0-1.52.76.76 0 0 1 0 1.52zm3.74 0a.76.76 0 1 1 0-1.52.76.76 0 0 1 0 1.52z" />
+  </svg>
+);
+
+const AlipayBrandIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="M19.5 3h-15A1.5 1.5 0 0 0 3 4.5v15A1.5 1.5 0 0 0 4.5 21h15a1.5 1.5 0 0 0 1.5-1.5v-15A1.5 1.5 0 0 0 19.5 3zm-1.6 13.68c-1.88-.68-3.68-1.42-4.63-1.85a10.2 10.2 0 0 1-4.88 2.45c-2.25 0-3.44-1.26-3.44-2.64 0-1.53 1.4-2.67 3.74-2.67 1.15 0 2.34.33 3.49.8.41-.82.73-1.72.93-2.64H7.6V9.1h3.58V7.66H6.7V6.64h4.48V5.1h1.5v1.54h4.52v1.02h-4.52V9.1h3.62v1.03h-1.63a11.3 11.3 0 0 1-1.15 3.1c1.38.62 3.16 1.37 4.78 1.9l-.4 1.55z" />
+  </svg>
+);
+
+const MobileQrPayment = ({
+  amount,
+  reference,
+  wechatQrUrl,
+  alipayQrUrl,
+  wechatPayUrl,
+  alipayPayUrl,
+  yoopayLink,
+  yoopayQrUrl: customYoopayQrUrl,
+  paymentInstructions,
+  hideYoopay = false,
+  showAmountSummary = true,
+  onDeepLinkTap,
+}: MobileQrPaymentProps) => {
+  const { t } = useTranslation();
   const [isMobile, setIsMobile] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<'wechat' | 'alipay'>('wechat');
+  const [activeTab, setActiveTab] = useState<'wechat' | 'alipay'>(() => (wechatQrUrl ? 'wechat' : 'alipay'));
+  const [showHelpTips, setShowHelpTips] = useState(false);
+  const [savingQr, setSavingQr] = useState(false);
+  const qrImgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
+    const check = () => setIsMobile(window.innerWidth < 768 || Capacitor.isNativePlatform());
     check();
     window.addEventListener('resize', check);
     return () => window.removeEventListener('resize', check);
   }, []);
 
-  // True when the page is opened inside the WeChat app's built-in browser
+  useEffect(() => {
+    setShowHelpTips(false);
+  }, [activeTab]);
+
+  // Keep selected tab synced with available QR codes
+  useEffect(() => {
+    if (activeTab === 'wechat' && !wechatQrUrl && alipayQrUrl) {
+      setActiveTab('alipay');
+    } else if (activeTab === 'alipay' && !alipayQrUrl && wechatQrUrl) {
+      setActiveTab('wechat');
+    }
+  }, [activeTab, wechatQrUrl, alipayQrUrl]);
+
   const isWechatWebview = /micromessenger/i.test(navigator.userAgent);
 
-  // Detect which app/environment the link was opened in, so the buyer gets
-  // exactly one correct instruction instead of generic text.
-  // Order matters: native app first (its UA may contain webview tokens).
-  type PayEnv = 'native' | 'wechat' | 'whatsapp' | 'rednote' | 'alipay' | 'pwa' | 'browser';
-  const detectPayEnv = (): PayEnv => {
-    const w = window as any;
-    if (w.Capacitor?.isNativePlatform?.() === true) return 'native';
-    const ua = navigator.userAgent;
-    if (/micromessenger/i.test(ua)) return 'wechat';
-    if (/whatsapp/i.test(ua)) return 'whatsapp';
-    if (/xiaohongshu|rednote/i.test(ua)) return 'rednote';
-    if (/alipay/i.test(ua)) return 'alipay';
-    if (w.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true) return 'pwa';
-    return 'browser';
-  };
-  const payEnv = detectPayEnv();
-
-  // One contextual instruction line, matched to the environment + payment tab
-  const contextualHint = (() => {
-    const isWeChatTab = activeTab === 'wechat';
-    if (isWeChatTab) {
-      switch (payEnv) {
-        case 'wechat':
-          return { zh: '下载二维码付款，完成后重新打开本页确认', en: 'Download the QR to pay, then reopen this page to confirm' };
-        case 'whatsapp':
-        case 'alipay':
-          return { zh: '保存二维码，打开微信「扫一扫」从相册识别付款', en: 'Save the QR, then pay in WeChat: + → Scan → album' };
-        case 'rednote':
-          return { zh: '长按保存二维码，在微信或支付宝中识别付款', en: 'Long-press to save the QR, then pay in WeChat or Alipay' };
-        default: // native app, PWA, plain browser
-          return { zh: '打开微信「扫一扫」识别二维码付款，完成后回到本页确认', en: 'Open WeChat → Scan to pay this QR, then come back to confirm' };
-      }
-    }
-    // Alipay tab
-    switch (payEnv) {
-      case 'alipay':
-        return { zh: '保存二维码，用支付宝「扫一扫」从相册识别付款', en: 'Save the QR, then pay in Alipay: Scan → album' };
-      case 'wechat':
-        // WeChat blocks every jump to Alipay — the fastest path is opening
-        // this page in the system browser, where the deep-link button works.
-        return { zh: '点右上角「···」→「在浏览器打开」，再点「Open Alipay to Pay」付款', en: 'Tap ⋯ top-right → Open in browser, then tap "Open Alipay to Pay"' };
-      case 'whatsapp':
-      case 'rednote':
-        return { zh: '保存二维码，打开支付宝「扫一扫」从相册识别付款', en: 'Save the QR, open Alipay → Scan → album to pay' };
-      default:
-        return { zh: '打开支付宝「扫一扫」识别二维码付款，完成后回到本页确认', en: 'Open Alipay → Scan to pay this QR, then come back to confirm' };
-    }
-  })();
-
-  // Use current origin so QR works in local dev, preview, and production
-  const yoopayQrUrl = getMediaUrl(YOOPAY_QR_PATH);
+  // Use provided Yoopay link/QR or canonical Sound It Yoopay defaults
+  const resolvedYoopayLink = yoopayLink || YOOPAY_MOBILE_LINK;
+  const yoopayQrUrl = getMediaUrl(customYoopayQrUrl || YOOPAY_QR_PATH);
   const hasOrganizerQr = !!wechatQrUrl || !!alipayQrUrl;
 
-  const handleDownloadQr = (url: string, filename: string) => {
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.target = '_blank';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleOpenYoopay = async (e?: React.MouseEvent) => {
+    onDeepLinkTap?.('yoopay');
+    if (Capacitor.isNativePlatform()) {
+      e?.preventDefault();
+      try {
+        await Browser.open({ url: resolvedYoopayLink });
+      } catch {
+        window.open(resolvedYoopayLink, '_blank', 'noopener,noreferrer');
+      }
+    }
   };
 
-  // If organizer has custom QRs, show those
+  const previewInWechat = (absUrl: string) => {
+    try {
+      const bridge = (window as any).WeixinJSBridge;
+      if (bridge && typeof bridge.invoke === 'function') {
+        bridge.invoke('imagePreview', { current: absUrl, urls: [absUrl] });
+        return true;
+      }
+    } catch {
+      /* ignore */
+    }
+    return false;
+  };
+
+  const handleSaveQR = async (rawUrl: string) => {
+    if (!rawUrl || savingQr) return;
+    setSavingQr(true);
+    onDeepLinkTap?.(activeTab);
+
+    try {
+      const outcome = await saveQrCodeToDevice(getMediaUrl(rawUrl), {
+        filename: 'soundit-payment-qr.png',
+        imgElement: qrImgRef.current,
+        quietZonePx: 24,
+        title: 'Sound It Payment QR',
+      });
+      if (outcome === 'wechat') {
+        toast.info(t('payment.wechatLongPressSaveHint', 'Long-press the QR code to scan or save'));
+      } else if (outcome === 'native') {
+        toast.success(t('payment.qrSavedToPhotos', 'QR code saved to Photos'));
+      } else if (outcome === 'share' || outcome === 'download') {
+        toast.success(t('payment.qrCodeSaved', 'QR code saved'));
+      }
+    } catch (err: any) {
+      if (String(err?.message || '') === 'PERMISSION_DENIED') {
+        toast.error(
+          t('payment.photosPermissionDenied', 'Please enable Photos permission in Settings to save the QR code.')
+        );
+      } else {
+        toast.error(
+          t('payment.qrSaveFailed', 'Could not save automatically — long-press the QR code or take a screenshot.')
+        );
+      }
+    } finally {
+      setSavingQr(false);
+    }
+  };
+
+  // Organizer WeChat / Alipay QR Flow
   if (hasOrganizerQr) {
     const currentQrUrl = activeTab === 'wechat' ? wechatQrUrl : alipayQrUrl;
     const hasCurrent = !!currentQrUrl;
     const hasOther = activeTab === 'wechat' ? !!alipayQrUrl : !!wechatQrUrl;
     const otherTab = activeTab === 'wechat' ? 'alipay' : 'wechat';
+    const providerShort =
+      activeTab === 'wechat'
+        ? t('payment.wechatAppShort', 'WeChat')
+        : t('payment.alipayAppShort', 'Alipay');
+
+    const wechatDeepLink = wechatPayUrl && wechatPayUrl.startsWith('weixin://') ? wechatPayUrl : 'weixin://';
+    const alipayScheme = alipayPayUrl
+      ? `alipayqr://platformapi/startapp?saId=10000007&qrcode=${encodeURIComponent(alipayPayUrl)}`
+      : 'alipays://platformapi/startapp?saId=10000007';
+    const alipayRenderUrl = alipayPayUrl
+      ? `https://render.alipay.com/p/s/i?scheme=${encodeURIComponent(alipayScheme)}`
+      : null;
 
     return (
-      <div className="space-y-4">
-        {/* Payment Instructions */}
+      <div className="space-y-3">
+        {/* Optional organizer note */}
         {paymentInstructions && (
-          <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4">
-            <p className="text-blue-400 text-sm leading-relaxed">{paymentInstructions}</p>
+          <div className="bg-[#EBF0DC] dark:bg-[#142014] border border-[#060D06]/10 dark:border-[#D4E600]/[0.18] rounded-[12px] px-3 py-2 text-center">
+            <p className="text-[#233818] dark:text-[#D4DDD4] text-[12px] leading-snug">{paymentInstructions}</p>
           </div>
         )}
 
-        {/* Tab Switcher */}
-        {(wechatQrUrl && alipayQrUrl) && (
-          <div className="flex gap-2">
+        {/* Segmented Payment Toggle */}
+        {wechatQrUrl && alipayQrUrl && (
+          <div className="w-full p-1 rounded-[12px] bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] grid grid-cols-2 gap-1">
             <button
+              type="button"
               onClick={() => setActiveTab('wechat')}
-              className={`flex-1 py-2 px-4 rounded-xl text-sm font-medium transition-colors ${
+              className={`py-2 px-3 rounded-[9px] text-[13px] flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
                 activeTab === 'wechat'
-                  ? 'bg-[#d3da0c] text-black'
-                  : 'bg-white/5 text-white hover:bg-white/10'
+                  ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] font-bold shadow-sm'
+                  : 'bg-transparent text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white font-medium'
               }`}
             >
-              WeChat Pay
+              <WeChatBrandIcon className="w-4 h-4 shrink-0" />
+              <span>{t('payment.wechatPay', 'WeChat Pay')}</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('alipay')}
-              className={`flex-1 py-2 px-4 rounded-xl text-sm font-medium transition-colors ${
+              className={`py-2 px-3 rounded-[9px] text-[13px] flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
                 activeTab === 'alipay'
-                  ? 'bg-[#d3da0c] text-black'
-                  : 'bg-white/5 text-white hover:bg-white/10'
+                  ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] font-bold shadow-sm'
+                  : 'bg-transparent text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white font-medium'
               }`}
             >
-              Alipay
+              <AlipayBrandIcon className="w-4 h-4 shrink-0" />
+              <span>{t('payment.alipay', 'Alipay')}</span>
             </button>
           </div>
         )}
 
-        {/* QR Display */}
+        {/* Compact Crisp White QR Card */}
         {hasCurrent ? (
-          <div className="space-y-3">
-            <div className="flex justify-center">
+          <>
+            <div className="w-[210px] mx-auto p-[14px] rounded-[18px] bg-white shadow-sm border border-black/10 dark:border-transparent flex flex-col items-center">
               <img
+                ref={qrImgRef}
                 src={getMediaUrl(currentQrUrl)}
-                alt={`${activeTab === 'wechat' ? 'WeChat' : 'Alipay'} QR`}
-                className="w-48 h-48 object-contain rounded-lg bg-white p-2"
+                alt={activeTab === 'wechat' ? t('payment.wechatPay', 'WeChat Pay') : t('payment.alipay', 'Alipay')}
+                className="w-[150px] h-[150px] object-contain rounded-lg select-none"
                 decoding="async"
                 onClick={() => {
-                  // Inside WeChat's webview, embedded images often don't offer
-                  // "识别图中二维码" on long-press. Opening WeChat's native image
-                  // viewer via WeixinJSBridge makes recognition reliable.
-                  if (!isWechatWebview) return;
-                  try {
-                    const abs = getMediaUrl(currentQrUrl);
-                    const bridge = (window as any).WeixinJSBridge;
-                    if (bridge && typeof bridge.invoke === 'function') {
-                      bridge.invoke('imagePreview', { current: abs, urls: [abs] });
-                    } else {
-                      window.open(abs, '_blank');
-                    }
-                  } catch { /* ignore */ }
+                  if (isWechatWebview) {
+                    previewInWechat(getMediaUrl(currentQrUrl));
+                  }
                 }}
               />
+              <div
+                className={`mt-2.5 px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-[11.5px] font-semibold whitespace-nowrap ${
+                  activeTab === 'wechat'
+                    ? 'bg-[#07C160]/12 text-[#059648]'
+                    : 'bg-[#1677FF]/12 text-[#1677FF]'
+                }`}
+              >
+                {activeTab === 'wechat' ? (
+                  <WeChatBrandIcon className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <AlipayBrandIcon className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>
+                  {activeTab === 'wechat'
+                    ? t('payment.wechatQrLabel', 'WeChat Pay')
+                    : t('payment.alipayQrLabel', 'Alipay Payment Code')}
+                </span>
+              </div>
             </div>
-            <button
-              onClick={() => { onDeepLinkTap?.(activeTab); handleDownloadQr(currentQrUrl!, `${activeTab}_qr_code.png`); }}
-              className="w-full flex items-center justify-center gap-2 py-2.5 bg-white/5 text-white rounded-xl hover:bg-white/10 transition-colors text-sm"
-            >
-              <Download className="w-4 h-4" />
-              Download QR Code to Pay
-            </button>
-          </div>
+
+            {/* Equal-Width Side-by-Side Actions: Save QR + Open App */}
+            <div className="grid grid-cols-2 gap-[10px]">
+              <button
+                type="button"
+                disabled={savingQr}
+                onClick={() => handleSaveQR(currentQrUrl!)}
+                className="h-[42px] px-3 rounded-[12px] bg-[#F4F6F0] dark:bg-[#142014] border border-black/15 dark:border-[#D4E600]/[0.18] text-[#060D06] dark:text-white hover:bg-[#EBF0DC] dark:hover:bg-[#1a291a] disabled:opacity-60 transition-colors text-[13px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap"
+              >
+                {savingQr ? (
+                  <>
+                    <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+                    <span>{t('payment.savingQr', 'Saving...')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4 shrink-0" />
+                    <span>{t('payment.saveQr', 'Save QR')}</span>
+                  </>
+                )}
+              </button>
+
+              {activeTab === 'wechat' ? (
+                <a
+                  href={wechatDeepLink}
+                  onClick={(e) => {
+                    onDeepLinkTap?.('wechat');
+                    if (isWechatWebview) {
+                      e.preventDefault();
+                      setShowHelpTips(true);
+                    }
+                  }}
+                  className="h-[42px] px-3 rounded-[12px] bg-[#07C160] hover:bg-[#06a854] text-white transition-colors text-[13px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm"
+                >
+                  <ExternalLink className="w-4 h-4 shrink-0" />
+                  <span>{t('payment.openWechat', 'Open WeChat')}</span>
+                </a>
+              ) : (
+                <a
+                  href={alipayScheme}
+                  onClick={(e) => {
+                    onDeepLinkTap?.('alipay');
+                    if (isWechatWebview) {
+                      e.preventDefault();
+                      setShowHelpTips(true);
+                    }
+                  }}
+                  className="h-[42px] px-3 rounded-[12px] bg-[#1677FF] hover:bg-[#0e63d8] text-white transition-colors text-[13px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm"
+                >
+                  <ExternalLink className="w-4 h-4 shrink-0" />
+                  <span>{t('payment.openAlipay', 'Open Alipay')}</span>
+                </a>
+              )}
+            </div>
+
+            {/* Centered Underlined Help Link */}
+            <div className="pt-0.5 text-center">
+              <button
+                type="button"
+                onClick={() => setShowHelpTips((prev) => !prev)}
+                className="text-[12.5px] text-[#4A554A] dark:text-[#9AA89A] underline underline-offset-4 hover:text-[#060D06] dark:hover:text-white transition-colors"
+              >
+                {activeTab === 'wechat'
+                  ? t('payment.wechatNotOpening', 'App not opening? View tips')
+                  : t('payment.alipayNotOpening', 'Alipay not opening? Tap here')}
+              </button>
+
+              {showHelpTips && (
+                <div className="mt-2 rounded-[12px] p-2.5 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-left text-[11.5px] leading-relaxed text-[#4A554A] dark:text-[#D4DDD4] space-y-1">
+                  <p>{t('payment.helpTipLine1', '1. Tap "Save QR" (or long-press the QR) to save it to Photos.')}</p>
+                  <p>{t('payment.helpTipLine2', '2. Open WeChat / Alipay -> Scan -> pick the QR from your album.')}</p>
+                  {activeTab === 'alipay' && alipayRenderUrl && !isWechatWebview && (
+                    <a
+                      href={alipayRenderUrl}
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[#1677FF] dark:text-[#60A5FA] font-semibold underline underline-offset-2 pt-0.5"
+                    >
+                      <span>{t('payment.helpTryWebLink', 'Try Alipay web redirect')}</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Unified Single-Language 2-Step Notice */}
+            <div className="rounded-[14px] p-3 bg-[#EBF0DC] dark:bg-[#D4E600]/[0.08] border border-[#233818]/20 dark:border-[#D4E600]/[0.28] flex items-start gap-2.5 text-left">
+              <AlertTriangle className="w-4 h-4 text-[#233818] dark:text-[#D4E600] shrink-0 mt-0.5" />
+              <div className="space-y-1 text-[12px] leading-[1.42] text-[#060D06] dark:text-[#D4DDD4]">
+                <p>
+                  {amount !== undefined && amount !== null
+                    ? t('payment.step1Notice', '1. Pay ¥{{amount}} in {{provider}} & save a screenshot of your receipt.', {
+                        amount,
+                        provider: providerShort,
+                      })
+                    : t('payment.step1NoticeNoAmount', '1. Pay in {{provider}} & save a screenshot of your receipt.', {
+                        provider: providerShort,
+                      })}
+                </p>
+                <p>
+                  {t(
+                    'payment.step2Notice',
+                    '2. Tap below to upload it — organizers verify screenshots manually before issuing tickets.'
+                  )}
+                </p>
+              </div>
+            </div>
+          </>
         ) : (
-          <div className="text-center py-4">
-            <p className="text-gray-400 text-sm">
-              {activeTab === 'wechat' ? 'WeChat QR not uploaded' : 'Alipay QR not uploaded'}
+          <div className="text-center py-6 space-y-2">
+            <p className="text-[#4A554A] dark:text-[#9AA89A] text-sm">
+              {activeTab === 'wechat'
+                ? t('payment.wechatQrMissing', 'WeChat QR not uploaded')
+                : t('payment.alipayQrMissing', 'Alipay QR not uploaded')}
             </p>
             {hasOther && (
               <button
+                type="button"
                 onClick={() => setActiveTab(otherTab)}
-                className="text-[#d3da0c] text-sm mt-2 hover:underline"
+                className="text-[#233818] dark:text-[#D4E600] text-sm font-semibold hover:underline"
               >
-                Switch to {otherTab === 'wechat' ? 'WeChat Pay' : 'Alipay'}
+                {otherTab === 'wechat'
+                  ? t('payment.switchToWechat', 'Switch to WeChat Pay')
+                  : t('payment.switchToAlipay', 'Switch to Alipay')}
               </button>
             )}
           </div>
         )}
 
-        {/* Mobile deep-link: jump straight into the payment app */}
-        {isMobile && hasCurrent && (() => {
-          const payUrl = activeTab === 'wechat' ? wechatPayUrl : alipayPayUrl;
-          if (!payUrl) return null;
-
-          if (activeTab === 'alipay') {
-            // Inside WeChat: BOTH the alipayqr:// scheme AND render.alipay.com
-            // are blocked by WeChat ("open in browser" error page) — no button
-            // can jump to Alipay from here. The single contextual hint below
-            // (save QR → Alipay Scan → album) is the only working path.
-            if (payEnv === 'wechat') return null;
-            const scheme = `alipayqr://platformapi/startapp?saId=10000007&qrcode=${encodeURIComponent(payUrl)}`;
-            const renderUrl = `https://render.alipay.com/p/s/i?scheme=${encodeURIComponent(scheme)}`;
-            return (
-              <div className="space-y-2">
-                <a
-                  href={scheme}
-                  onClick={() => onDeepLinkTap?.('alipay')}
-                  className="w-full flex items-center justify-center gap-2 py-3 bg-[#1677FF] text-white rounded-xl hover:bg-[#0e63d8] transition-colors text-sm font-semibold"
-                >
-                  <Smartphone className="w-4 h-4" />
-                  Open Alipay to Pay ¥{amount ?? ''}
-                </a>
-                <a
-                  href={renderUrl}
-                  rel="noopener noreferrer"
-                  className="w-full flex items-center justify-center gap-2 py-2.5 bg-white/5 text-white rounded-xl hover:bg-white/10 transition-colors text-sm"
-                >
-                  Alipay not opening? Tap here
-                </a>
-              </div>
-            );
-          }
-
-          // WeChat tab — no auto deep-link from webviews (WeChat blocks it),
-          // the contextual hint below explains what to do.
-          if (isWechatWebview) return null;
-
-          return (
-            <div className="space-y-2">
-              <a
-                href="weixin://"
-                onClick={() => onDeepLinkTap?.('wechat')}
-                className="w-full flex items-center justify-center gap-2 py-3 bg-[#07C160] text-white rounded-xl hover:bg-[#06a854] transition-colors text-sm font-semibold"
-              >
-                <Smartphone className="w-4 h-4" />
-                Open WeChat to Pay
-              </a>
-            </div>
-          );
-        })()}
-
-        {/* ONE contextual instruction, matched to the app the link was opened in */}
-        {hasCurrent && (
-          <div className={`rounded-xl p-3 text-center border ${
-            activeTab === 'wechat'
-              ? 'bg-[#07C160]/10 border-[#07C160]/30'
-              : 'bg-[#1677FF]/10 border-[#1677FF]/30'
-          }`}>
-            <p className={`text-xs font-medium ${activeTab === 'wechat' ? 'text-[#07C160]' : 'text-[#4d9bff]'}`}>{contextualHint.zh}</p>
-            <p className="text-gray-400 text-[0.6875rem] mt-0.5">{contextualHint.en}</p>
-          </div>
-        )}
-
-        {/* Organizer uploaded custom QR - Yoopay is hidden */}
-
-        {amount !== undefined && amount !== null && (
-          <div className="p-3 bg-white/5 rounded-xl flex items-center justify-between">
-            <span className="text-white/60 text-sm">Amount to Pay</span>
-            <span className="text-xl font-bold text-[#d3da0c]">¥{amount}</span>
+        {showAmountSummary && amount !== undefined && amount !== null && (
+          <div className="p-3 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl flex items-center justify-between">
+            <span className="text-[#4A554A] dark:text-[#D4DDD4] text-sm">{t('payment.amountToPay', 'Amount to Pay')}</span>
+            <span className="text-lg font-bold text-[#233818] dark:text-[#D4E600]">¥{amount}</span>
           </div>
         )}
 
         {reference && (
-          <div className="p-3 bg-white/5 rounded-xl">
-            <span className="text-white/60 text-sm block">Payment Reference</span>
-            <span className="text-white font-mono text-sm">{reference}</span>
+          <div className="p-3 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl flex items-center justify-between gap-2">
+            <span className="text-[#4A554A] dark:text-[#9AA89A] text-xs">{t('payment.paymentReference', 'Payment Reference')}</span>
+            <span className="text-[#060D06] dark:text-white font-mono text-xs">{reference}</span>
           </div>
         )}
       </div>
@@ -273,131 +389,139 @@ const MobileQrPayment = ({ amount, reference, wechatQrUrl, alipayQrUrl, wechatPa
   // When hideYoopay is true and no organizer QR, show a message
   if (hideYoopay) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         {paymentInstructions && (
-          <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4">
-            <p className="text-blue-400 text-sm leading-relaxed">{paymentInstructions}</p>
+          <div className="bg-[#EBF0DC] dark:bg-[#142014] border border-[#060D06]/10 dark:border-[#D4E600]/[0.18] rounded-xl p-3">
+            <p className="text-[#233818] dark:text-[#D4DDD4] text-xs leading-relaxed">{paymentInstructions}</p>
           </div>
         )}
         <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 text-center">
-          <p className="text-red-400 text-sm">
-            The organizer has not uploaded payment QR codes yet. Please contact the organizer directly for payment instructions.
+          <p className="text-red-600 dark:text-red-400 text-sm">
+            {t('payment.organizerQrMissing', 'The organizer has not uploaded payment QR codes yet. Please contact the organizer directly for payment instructions.')}
           </p>
         </div>
-        {amount !== undefined && amount !== null && (
-          <div className="p-3 bg-white/5 rounded-xl flex items-center justify-between">
-            <span className="text-white/60 text-sm">Amount to Pay</span>
-            <span className="text-xl font-bold text-[#d3da0c]">¥{amount}</span>
+        {showAmountSummary && amount !== undefined && amount !== null && (
+          <div className="p-3 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl flex items-center justify-between">
+            <span className="text-[#4A554A] dark:text-[#D4DDD4] text-sm">{t('payment.amountToPay', 'Amount to Pay')}</span>
+            <span className="text-lg font-bold text-[#233818] dark:text-[#D4E600]">¥{amount}</span>
           </div>
         )}
       </div>
     );
   }
 
-  // Fallback: YOOPAY (original behavior when no organizer QR and hideYoopay is false)
+  // Fallback: YOOPAY (when no organizer QR and hideYoopay is false)
   const qrUrl = yoopayQrUrl;
 
-  // Desktop view: large QR code for phone scanning
   if (!isMobile) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <a
-            href={YOOPAY_MOBILE_LINK}
+            href={resolvedYoopayLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex flex-col items-center justify-center gap-2 p-4 bg-white/5 rounded-xl hover:bg-white/10 transition-colors"
+            onClick={() => onDeepLinkTap?.('yoopay')}
+            className="flex flex-col items-center justify-center gap-2 p-3.5 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl hover:bg-[#EBF0DC] dark:hover:bg-[#1a291a] transition-colors"
           >
-            <Smartphone className="w-6 h-6 text-[#d3da0c]" />
-            <span className="text-white text-sm font-medium">Mobile Pay</span>
+            <Smartphone className="w-5 h-5 text-[#233818] dark:text-[#D4E600]" />
+            <span className="text-[#060D06] dark:text-white text-sm font-medium">{t('payment.mobilePay', 'Mobile Pay')}</span>
           </a>
-          <div className="flex flex-col items-center justify-center gap-2 p-4 bg-white/5 rounded-xl">
-            <QrCode className="w-6 h-6 text-[#d3da0c]" />
-            <span className="text-white text-sm font-medium">Scan QR</span>
+          <div className="flex flex-col items-center justify-center gap-2 p-3.5 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl">
+            <QrCode className="w-5 h-5 text-[#233818] dark:text-[#D4E600]" />
+            <span className="text-[#060D06] dark:text-white text-sm font-medium">{t('payment.scanQr', 'Scan QR')}</span>
           </div>
         </div>
 
-        <div className="flex justify-center">
+        <div className="w-[210px] mx-auto p-[14px] rounded-[18px] bg-white shadow-sm border border-black/10 dark:border-transparent flex justify-center">
           <img
             src={getMediaUrl(qrUrl)}
             alt="YOOPAY QR"
-            className="w-48 h-48 object-contain rounded-lg bg-white p-2"
+            className="w-[152px] h-[152px] object-contain rounded-lg"
             loading="lazy"
             decoding="async"
             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
           />
         </div>
 
-        <div className="bg-white/5 rounded-xl p-4 flex items-start gap-3">
-          <Monitor className="w-4 h-4 text-[#d3da0c] shrink-0 mt-0.5" />
-          <p className="text-gray-400 text-xs leading-relaxed">
-            On desktop, scan the QR code above with your phone's WeChat or Alipay app to complete payment. After paying, click "I Have Paid" to upload your screenshot.
+        <div className="bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl p-3 flex items-start gap-2.5">
+          <Monitor className="w-4 h-4 text-[#233818] dark:text-[#D4E600] shrink-0 mt-0.5" />
+          <p className="text-[#4A554A] dark:text-[#D4DDD4] text-xs leading-relaxed">
+            {t('payment.desktopQrInstruction', 'On desktop, scan the QR code above with your phone\'s WeChat or Alipay app to complete payment. After paying, click "I Have Paid" to upload your screenshot.')}
           </p>
         </div>
 
-        <div className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-xl space-y-1">
-          <p className="text-yellow-400 text-xs flex items-start gap-2">
-            <Check className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-            1. Scan the QR code or click Mobile Pay
+        <div className="rounded-[14px] p-3 bg-[#EBF0DC] dark:bg-[#D4E600]/[0.08] border border-[#233818]/20 dark:border-[#D4E600]/[0.28] space-y-1">
+          <p className="text-[#233818] dark:text-[#D4DDD4] text-xs flex items-start gap-2">
+            <Check className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600] shrink-0 mt-0.5" />
+            {t('payment.desktopStep1', '1. Scan the QR code or click Mobile Pay')}
           </p>
-          <p className="text-yellow-400 text-xs flex items-start gap-2">
-            <Check className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-            2. Complete the YOOPAY payment
+          <p className="text-[#233818] dark:text-[#D4DDD4] text-xs flex items-start gap-2">
+            <Check className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600] shrink-0 mt-0.5" />
+            {t('payment.desktopStep2', '2. Complete the YOOPAY payment')}
           </p>
-          <p className="text-yellow-400 text-xs flex items-start gap-2">
-            <Check className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-            3. Upload your payment screenshot for verification
+          <p className="text-[#233818] dark:text-[#D4DDD4] text-xs flex items-start gap-2">
+            <Check className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600] shrink-0 mt-0.5" />
+            {t('payment.desktopStep3', '3. Click "I Have Paid" and upload your payment screenshot')}
           </p>
         </div>
+
+        {showAmountSummary && amount !== undefined && amount !== null && (
+          <div className="p-3 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl flex items-center justify-between">
+            <span className="text-[#4A554A] dark:text-[#D4DDD4] text-sm">{t('payment.amountToPay', 'Amount to Pay')}</span>
+            <span className="text-lg font-bold text-[#233818] dark:text-[#D4E600]">¥{amount}</span>
+          </div>
+        )}
+
+        {reference && (
+          <div className="p-3 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl flex items-center justify-between gap-2">
+            <span className="text-[#4A554A] dark:text-[#9AA89A] text-xs">{t('payment.paymentReference', 'Payment Reference')}</span>
+            <span className="text-[#060D06] dark:text-white font-mono text-xs">{reference}</span>
+          </div>
+        )}
       </div>
     );
   }
 
-  // Mobile fallback: YOOPAY link only (no QR image)
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <a
-        href={YOOPAY_MOBILE_LINK}
+        href={resolvedYoopayLink}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center justify-center gap-3 p-5 bg-[#d3da0c] rounded-xl hover:bg-[#bbc10b] transition-colors"
+        onClick={handleOpenYoopay}
+        className="flex items-center justify-center gap-2.5 h-[46px] bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] rounded-full hover:opacity-90 transition-all font-bold text-sm shadow-sm"
       >
-        <Smartphone className="w-6 h-6 text-black" />
-        <span className="text-black font-semibold">Open YOOPAY to Pay</span>
+        <ExternalLink className="w-4 h-4" />
+        <span>{t('payment.openYoopayToPay', 'Open YOOPAY to Pay')}</span>
       </a>
 
-      <div className="bg-white/5 rounded-xl p-4">
-        <p className="text-gray-400 text-xs leading-relaxed">
-          Tap the button above to open YOOPAY and complete your payment. After paying, click "I Have Paid" to upload your screenshot.
+      <div className="rounded-[14px] p-3 bg-[#EBF0DC] dark:bg-[#D4E600]/[0.08] border border-[#233818]/20 dark:border-[#D4E600]/[0.28] space-y-1">
+        <p className="text-[#233818] dark:text-[#D4DDD4] text-xs flex items-start gap-2">
+          <Check className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600] shrink-0 mt-0.5" />
+          {t('payment.mobileStep1', '1. Tap Open YOOPAY to Pay')}
+        </p>
+        <p className="text-[#233818] dark:text-[#D4DDD4] text-xs flex items-start gap-2">
+          <Check className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600] shrink-0 mt-0.5" />
+          {t('payment.mobileStep2', '2. Complete the YOOPAY payment')}
+        </p>
+        <p className="text-[#233818] dark:text-[#D4DDD4] text-xs flex items-start gap-2">
+          <Check className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600] shrink-0 mt-0.5" />
+          {t('payment.mobileStep3', '3. Come back, click "I Have Paid", and upload screenshot')}
         </p>
       </div>
 
-      <div className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-xl space-y-1">
-        <p className="text-yellow-400 text-xs flex items-start gap-2">
-          <Check className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-          1. Tap Open YOOPAY to Pay
-        </p>
-        <p className="text-yellow-400 text-xs flex items-start gap-2">
-          <Check className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-          2. Complete the YOOPAY payment
-        </p>
-        <p className="text-yellow-400 text-xs flex items-start gap-2">
-          <Check className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-          3. Click "I Have Paid" and upload screenshot
-        </p>
-      </div>
-
-      {amount !== undefined && amount !== null && (
-        <div className="p-3 bg-white/5 rounded-xl flex items-center justify-between">
-          <span className="text-white/60 text-sm">Amount to Pay</span>
-          <span className="text-xl font-bold text-[#d3da0c]">¥{amount}</span>
+      {showAmountSummary && amount !== undefined && amount !== null && (
+        <div className="p-3 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl flex items-center justify-between">
+          <span className="text-[#4A554A] dark:text-[#D4DDD4] text-sm">{t('payment.amountToPay', 'Amount to Pay')}</span>
+          <span className="text-lg font-bold text-[#233818] dark:text-[#D4E600]">¥{amount}</span>
         </div>
       )}
 
       {reference && (
-        <div className="p-3 bg-white/5 rounded-xl">
-          <span className="text-white/60 text-sm block">Payment Reference</span>
-          <span className="text-white font-mono text-sm">{reference}</span>
+        <div className="p-3 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl flex items-center justify-between gap-2">
+          <span className="text-[#4A554A] dark:text-[#9AA89A] text-xs">{t('payment.paymentReference', 'Payment Reference')}</span>
+          <span className="text-[#060D06] dark:text-white font-mono text-xs">{reference}</span>
         </div>
       )}
     </div>

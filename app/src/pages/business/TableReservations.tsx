@@ -783,7 +783,7 @@ export default function BusinessTableReservations() {
 
                         {/* Upgrade request workflow (spec §7) */}
                         {order.upgrade_request && order.upgrade_status && order.upgrade_status !== 'none' && (
-                          <div className={`rounded-xl p-4 border ${order.upgrade_status === 'approved' ? 'bg-[#d3da0c]/10 border-[#d3da0c]/30' : order.upgrade_status === 'declined' ? 'bg-red-500/10 border-red-500/30' : 'bg-amber-500/10 border-amber-500/30'}`}>
+                          <div className={`rounded-xl p-4 border ${order.upgrade_status === 'approved' ? 'bg-[#d3da0c]/10 border-[#233818]/25 dark:border-[#D4E600]/30' : order.upgrade_status === 'declined' ? 'bg-red-500/10 border-red-500/30' : 'bg-amber-500/10 border-amber-500/30'}`}>
                             <p className={`text-sm font-semibold mb-2 ${order.upgrade_status === 'approved' ? 'text-[#020b00] dark:text-[#d3da0c]' : order.upgrade_status === 'declined' ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'}`}>
                               {order.upgrade_status === 'approved' ? t('tables.upgradeApproved', 'Upgrade approved')
                                 : order.upgrade_status === 'declined' ? t('tables.upgradeDeclined', 'Upgrade declined')
@@ -798,10 +798,10 @@ export default function BusinessTableReservations() {
                                 <input type="number" placeholder={t('tables.finalPrice', 'Final price ¥')} id={`final-${order.id}`}
                                   className="w-28 bg-neutral-50 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white text-xs rounded-lg px-2 py-2" />
                                 <select id={`payst-${order.id}`} className="bg-neutral-50 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white text-xs rounded-lg px-2 py-2">
-                                  <option value="pending">pending</option>
-                                  <option value="paid_online">paid_online</option>
-                                  <option value="at_venue">at_venue</option>
-                                  <option value="waived">waived</option>
+                                  <option value="pending">{t('business.tableReservations.upgradePaymentPending', 'Pending')}</option>
+                                  <option value="paid_online">{t('business.tableReservations.upgradePaymentPaidOnline', 'Paid Online')}</option>
+                                  <option value="at_venue">{t('business.tableReservations.upgradePaymentAtVenue', 'At Venue')}</option>
+                                  <option value="waived">{t('business.tableReservations.upgradePaymentWaived', 'Waived')}</option>
                                 </select>
                                 <button onClick={() => resolveUpgrade(order.id, 'approve')} disabled={processingOrder === order.id}
                                   className="px-3 py-2 rounded-lg bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black text-xs font-bold hover:opacity-90 disabled:opacity-50">
@@ -822,7 +822,7 @@ export default function BusinessTableReservations() {
                             <p className="text-gray-600 dark:text-white/60 text-xs font-semibold uppercase tracking-wide mb-2">{t('tables.guestTickets', 'Guest tickets')}</p>
                             <div className="grid grid-cols-2 gap-2">
                               {order.tickets!.map((tk, idx) => (
-                                <div key={tk.id} className="bg-white dark:bg-[#020b00] border border-black/5 dark:border-transparent rounded-lg px-2.5 py-2">
+                                <div key={tk.id} className="bg-[#F4F6F0] dark:bg-[#060D06] border border-black/5 dark:border-transparent rounded-lg px-2.5 py-2">
                                   <p className="text-[0.625rem] text-gray-500">{order.guest_names?.[idx] || `Guest ${idx + 1}`}</p>
                                   <p className="text-[0.6875rem] text-[#020b00] dark:text-white font-mono truncate">{tk.ticket_number}</p>
                                 </div>
@@ -866,7 +866,7 @@ export default function BusinessTableReservations() {
                               type="button"
                               onClick={() => handleDownloadPdf(order.id)}
                               disabled={downloadingPdf === order.id}
-                              className="flex items-center gap-2 px-4 py-2 bg-black/5 dark:bg-[#d3da0c]/15 text-[#020b00] dark:text-[#d3da0c] border border-black/10 dark:border-[#d3da0c]/30 rounded-xl hover:bg-black/10 dark:hover:bg-[#d3da0c]/25 transition-colors text-sm font-medium disabled:opacity-50"
+                              className="flex items-center gap-2 px-4 py-2 bg-black/5 dark:bg-[#d3da0c]/15 text-[#020b00] dark:text-[#d3da0c] border border-black/10 dark:border-[#233818]/25 dark:border-[#D4E600]/30 rounded-xl hover:bg-black/10 dark:hover:bg-[#d3da0c]/25 transition-colors text-sm font-medium disabled:opacity-50"
                             >
                               {downloadingPdf === order.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
                               {t('tables.downloadOrderPdf', 'Download Booking PDF')}
@@ -1471,9 +1471,9 @@ export default function BusinessTableReservations() {
 
               <div className="bg-white rounded-xl p-6 mb-6 border border-black/10 dark:border-transparent">
                 {selectedQrOrder.ticket_qr ? (
-                  <img src={selectedQrOrder.ticket_qr} alt="Ticket QR" className="w-full h-auto" />
+                  <img src={selectedQrOrder.ticket_qr} alt={t('business.tableReservations.ticketQr', 'Ticket QR')} className="w-full h-auto" />
                 ) : (
-                  <div className="text-center text-black">No QR available</div>
+                  <div className="text-center text-black">{t('business.tableReservations.noQrAvailable', 'No QR available')}</div>
                 )}
               </div>
               <div className="text-center">

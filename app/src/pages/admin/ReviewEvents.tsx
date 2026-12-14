@@ -221,7 +221,7 @@ const ReviewEvents = () => {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <AdminPageHeader chip="Management" title={t('admin.reviewEvents.title')} subtitle={t('admin.reviewEvents.subtitle')} />
+                <AdminPageHeader chip={t('admin.reviewEvents.chipManagement', 'Management')} title={t('admin.reviewEvents.title')} subtitle={t('admin.reviewEvents.subtitle')} />
                 <div className="flex items-center gap-3">
                     <div className="px-4 py-2 bg-blue-500/10 border border-blue-500/20 rounded-xl flex items-center gap-2">
                         <TrendingUp className="w-4 h-4 text-blue-500 dark:text-blue-400" />
@@ -377,7 +377,7 @@ const ReviewEvents = () => {
                                             onClick={() => handleRejectEvent(event.id)}
                                             disabled={actionLoading === `reject-${event.id}` || event.status === 'rejected'}
                                             className="p-3 bg-red-500/10 text-red-500 rounded-xl hover:bg-red-500/20 transition-colors disabled:opacity-50"
-                                            title="Reject Event"
+                                            title={t('admin.reviewEvents.rejectEventTitle', 'Reject Event')}
                                         >
                                             {actionLoading === `reject-${event.id}` ? (
                                                 <Loader2 className="w-5 h-5 animate-spin" />

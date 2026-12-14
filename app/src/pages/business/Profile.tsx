@@ -172,11 +172,11 @@ const Profile = () => {
 
     const validFiles = rawFiles.filter(file => {
       if (!file.type.startsWith('image/')) {
-        toast.error(`${file.name}: ${t('business.profile.pleaseUploadValidImage')}`);
+        toast.error(`${file.name}: ${t('business.profile.pleaseUploadValidImage', 'Please upload a valid image')}`);
         return false;
       }
       if (file.size > 15 * 1024 * 1024) {
-        toast.error(`${file.name}: Image exceeds 15MB limit`);
+        toast.error(t('business.profile.imageSize15MbNamed', '{{name}}: Image exceeds 15MB limit', { name: file.name }));
         return false;
       }
       return true;
@@ -187,13 +187,13 @@ const Profile = () => {
     const currentCount = businessProfile?.gallery_images?.length || 0;
     const remainingSlots = Math.max(0, maxGallerySlots - currentCount);
     if (remainingSlots === 0) {
-      toast.error(`Gallery reached maximum limit of ${maxGallerySlots} photos.`);
+      toast.error(t('business.profile.galleryMaxLimit', 'Gallery reached maximum limit of {{max}} photos.', { max: maxGallerySlots }));
       return;
     }
 
     const filesToUpload = validFiles.slice(0, remainingSlots);
     if (filesToUpload.length < validFiles.length) {
-      toast.info(`Uploading first ${remainingSlots} photo(s) to stay within the ${maxGallerySlots} limit.`);
+      toast.info(t('business.profile.uploadingFirstSlots', 'Uploading first {{count}} photo(s) to stay within the {{max}} limit.', { count: remainingSlots, max: maxGallerySlots }));
     }
 
     setIsUploading(true);
@@ -218,7 +218,7 @@ const Profile = () => {
         });
 
         if (!uploadRes.ok) {
-          throw new Error(`Failed to upload ${file.name}`);
+          throw new Error(t('business.profile.failedToUploadNamedFile', 'Failed to upload {{name}}', { name: file.name }));
         }
         const data = await uploadRes.json();
         if (data.url) uploadedUrls.push(data.url);
@@ -244,13 +244,17 @@ const Profile = () => {
         if (updateRes.ok) {
           const updated = await updateRes.json();
           useAuthStore.setState({ businessProfile: updated });
-          toast.success(`Added ${uploadedUrls.length} photo${uploadedUrls.length > 1 ? 's' : ''} to gallery!`);
+          toast.success(
+            uploadedUrls.length === 1
+              ? t('business.profile.addedPhotosToGallerySingle', 'Added {{count}} photo to gallery!', { count: uploadedUrls.length })
+              : t('business.profile.addedPhotosToGalleryPlural', 'Added {{count}} photos to gallery!', { count: uploadedUrls.length })
+          );
         } else {
-          throw new Error('Failed to save gallery changes');
+          throw new Error(t('business.profile.failedToSaveGalleryChanges', 'Failed to save gallery changes'));
         }
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('business.profile.failedToUploadPhoto'));
+      toast.error(error instanceof Error ? error.message : t('business.profile.failedToUploadPhoto', 'Failed to upload photo'));
     } finally {
       setIsUploading(false);
       setUploadProgress(null);
@@ -280,7 +284,7 @@ const Profile = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to remove image');
+        throw new Error(t('business.profile.failedToRemoveImage', 'Failed to remove image'));
       }
 
       const updated = await response.json();
@@ -571,11 +575,11 @@ const Profile = () => {
         <div className="flex items-center justify-between mb-2">
           <h4 className="text-lg font-semibold text-[#020b00] dark:text-white flex items-center gap-2">
             <Cloud className="w-5 h-5 text-[#d3da0c]" />
-            <span>Cloud Photo Album & External Link</span>
+            <span>{t('business.profile.cloudAlbumTitle', 'Cloud Photo Album & External Link')}</span>
           </h4>
         </div>
         <p className="text-gray-500 dark:text-gray-400 text-xs mb-3">
-          Connect your Google Cloud bucket, Google Drive folder, Baidu Netdisk, iCloud, or Dropbox album. Visitors and attendees can open this link from your public profile and event pages to view & download high-resolution event media.
+          {t('business.profile.cloudAlbumDesc', 'Connect your Google Cloud bucket, Google Drive folder, Baidu Netdisk, iCloud, or Dropbox album. Visitors and attendees can open this link from your public profile and event pages to view & download high-resolution event media.')}
         </p>
 
         <div className="flex flex-col sm:flex-row gap-2">
@@ -583,7 +587,7 @@ const Profile = () => {
             type="url"
             value={profileData.photoAlbumUrl || ''}
             onChange={(e) => setProfileData(prev => ({ ...prev, photoAlbumUrl: e.target.value }))}
-            placeholder="https://drive.google.com/... or https://storage.googleapis.com/..."
+            placeholder={t('business.profile.cloudAlbumPlaceholder', 'https://drive.google.com/... or https://storage.googleapis.com/...')}
             className="flex-1 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-3 py-2 text-[#020b00] dark:text-white text-sm focus:outline-none focus:border-[#d3da0c]"
           />
           <div className="flex items-center gap-2">
@@ -595,7 +599,7 @@ const Profile = () => {
                 className="px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs text-gray-700 dark:text-gray-300 font-medium flex items-center gap-1 hover:text-[#d3da0c] transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span>Test Link</span>
+                <span>{t('business.profile.testLink', 'Test Link')}</span>
               </a>
             )}
             <button
@@ -604,7 +608,7 @@ const Profile = () => {
               disabled={isSaving}
               className="px-4 py-2 rounded-xl bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black text-xs font-bold shadow-sm active:scale-95 transition-transform disabled:opacity-50"
             >
-              {isSaving ? 'Saving...' : 'Save Link'}
+              {isSaving ? t('business.profile.saving', 'Saving...') : t('business.profile.saveLink', 'Save Link')}
             </button>
           </div>
         </div>
@@ -614,16 +618,16 @@ const Profile = () => {
       <div className="bg-white dark:bg-[#111111] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h4 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('business.profile.eventPhotos')}</h4>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Upload multiple photos from your device (JPG, PNG, WebP up to 15MB each).</p>
+            <h4 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('business.profile.eventPhotos', 'Event Photos')}</h4>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{t('business.profile.uploadMultiplePhotosHint', 'Upload multiple photos from your device (JPG, PNG, WebP up to 15MB each).')}</p>
           </div>
           <span className="text-gray-500 dark:text-gray-400 text-sm font-medium">{galleryImages.length} / {maxGallerySlots}</span>
         </div>
 
         {uploadProgress && (
-          <div className="mb-4 p-3 rounded-xl bg-[#d3da0c]/10 border border-[#d3da0c]/30 flex items-center gap-2 text-xs text-[#020b00] dark:text-white">
+          <div className="mb-4 p-3 rounded-xl bg-[#d3da0c]/10 border border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center gap-2 text-xs text-[#020b00] dark:text-white">
             <Loader2 className="w-4 h-4 animate-spin text-[#d3da0c]" />
-            <span>Uploading photo {uploadProgress.current} of {uploadProgress.total}...</span>
+            <span>{t('business.profile.uploadingPhotoProgress', 'Uploading photo {{current}} of {{total}}...', { current: uploadProgress.current, total: uploadProgress.total })}</span>
           </div>
         )}
 
@@ -642,13 +646,13 @@ const Profile = () => {
             <div key={index} className="aspect-square rounded-xl overflow-hidden border border-black/10 dark:border-white/10 relative group">
               <img
                 src={imageUrl}
-                alt={t('business.profile.galleryImageAlt', { number: index + 1 })}
+                alt={t('business.profile.galleryImageAlt', 'Gallery photo {{number}}', { number: index + 1 })}
                 className="w-full h-full object-cover"
               />
               <button
                 onClick={() => handleRemoveGalleryImage(index)}
                 className="absolute top-2 right-2 w-8 h-8 bg-red-500/80 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                title="Remove photo"
+                title={t('business.profile.removePhoto', 'Remove photo')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -667,7 +671,7 @@ const Profile = () => {
               ) : (
                 <>
                   <Plus className="w-7 h-7 text-gray-400 dark:text-gray-600" />
-                  <span className="text-[0.6875rem] text-gray-500 mt-1 font-medium">Upload Photos</span>
+                  <span className="text-[0.6875rem] text-gray-500 mt-1 font-medium">{t('business.profile.uploadPhotos', 'Upload Photos')}</span>
                 </>
               )}
             </button>
@@ -675,7 +679,7 @@ const Profile = () => {
         </div>
 
         <p className="text-gray-500 dark:text-gray-400 text-xs mt-3">
-          Select one or multiple photos to upload simultaneously. These photos appear on your public organizer profile.
+          {t('business.profile.selectPhotosHint', 'Select one or multiple photos to upload simultaneously. These photos appear on your public organizer profile.')}
         </p>
       </div>
 

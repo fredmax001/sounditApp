@@ -10,10 +10,10 @@ const config: CapacitorConfig = {
     contentInset: 'never',
     allowsLinkPreview: false,
     scrollEnabled: true,
-    backgroundColor: '#020b00',
+    backgroundColor: '#060D06',
   },
   android: {
-    backgroundColor: '#020b00',
+    backgroundColor: '#060D06',
     allowMixedContent: false,
     captureInput: true,
     webContentsDebuggingEnabled: false,

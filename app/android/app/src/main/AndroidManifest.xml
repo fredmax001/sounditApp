@@ -4,11 +4,25 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" android:maxSdkVersion="33" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- Android 11+ Package Visibility for External Social Share Apps -->
+    <queries>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="whatsapp" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="weixin" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="twitter" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="instagram" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="tiktok" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="xhsdiscover" /></intent>
+        <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="smsto" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="sms" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
+    </queries>
 
     <application
         android:allowBackup="true"

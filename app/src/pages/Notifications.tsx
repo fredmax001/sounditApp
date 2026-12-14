@@ -5,7 +5,8 @@
  * Delete / Clear all (with confirmation), Deep links, Live sync, Inline alerts & Intelligent empty states.
  */
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from 'sonner';
@@ -81,19 +82,21 @@ interface StaffInvitation {
   id: number;
   business_id: number;
   business_name: string;
+  email?: string;
   role: string;
   status: string;
+  requires_pin?: boolean;
   created_at: string;
 }
 
 const FILTER_TABS = [
-  { id: 'all', label: 'All' },
-  { id: 'unread', label: 'Unread' },
-  { id: 'social', label: 'Social' },
-  { id: 'messages', label: 'Messages' },
-  { id: 'events', label: 'Events' },
-  { id: 'business', label: 'Business' },
-  { id: 'system', label: 'System' },
+  { id: 'all', labelKey: 'common.all', fallback: 'All' },
+  { id: 'unread', labelKey: 'notifications.unreadTab', fallback: 'Unread' },
+  { id: 'social', labelKey: 'notifications.socialTab', fallback: 'Social' },
+  { id: 'messages', labelKey: 'nav.messages', fallback: 'Messages' },
+  { id: 'events', labelKey: 'nav.events', fallback: 'Events' },
+  { id: 'business', labelKey: 'cityGuide.business', fallback: 'Business' },
+  { id: 'system', labelKey: 'notifications.systemTab', fallback: 'System' },
 ];
 
 const formatRelativeTime = (isoDate: string): string => {
@@ -138,8 +141,10 @@ const resolveDeepLink = (notif: NotificationItem): string => {
 };
 
 const Notifications = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const { session, isAuthenticated } = useAuthStore();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { session, profile, isAuthenticated, loginWithEmail } = useAuthStore();
   const [activeFilter, setActiveFilter] = useState('all');
   const [groupEnabled, setGroupEnabled] = useState(true);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
@@ -152,6 +157,17 @@ const Notifications = () => {
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<number | null>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [verifyInvite, setVerifyInvite] = useState<{
+    id: number;
+    business_name: string;
+    role: string;
+    mode: 'accept' | 'switch';
+    requires_pin: boolean;
+  } | null>(null);
+  const [verifyEmail, setVerifyEmail] = useState('');
+  const [verifyPin, setVerifyPin] = useState('');
+  const [verifyError, setVerifyError] = useState('');
+  const [verifyingAccess, setVerifyingAccess] = useState(false);
 
   const fetchNotifications = useCallback(
     async (nextOffset = 0, append = false) => {
@@ -208,6 +224,16 @@ const Notifications = () => {
     },
     [session?.access_token, activeFilter]
   );
+
+  useEffect(() => {
+    if (!isAuthenticated && searchParams.get('staff_invite')) {
+      toast.info('Please sign in to accept your team invitation.');
+      navigate('/login', {
+        replace: true,
+        state: { from: `/notifications?${searchParams.toString()}` },
+      });
+    }
+  }, [isAuthenticated, searchParams, navigate]);
 
   useEffect(() => {
     fetchNotifications(0, false);
@@ -281,9 +307,78 @@ const Notifications = () => {
     window.dispatchEvent(new Event('notifications-updated'));
   };
 
+  const openStaffAccessModal = useCallback((opts: {
+    id: number;
+    business_name: string;
+    role: string;
+    email?: string;
+    mode: 'accept' | 'switch';
+    requires_pin: boolean;
+  }) => {
+    setVerifyInvite({
+      id: opts.id,
+      business_name: opts.business_name,
+      role: opts.role,
+      mode: opts.mode,
+      requires_pin: opts.requires_pin,
+    });
+    setVerifyEmail(opts.email || profile?.email || '');
+    setVerifyPin('');
+    setVerifyError('');
+  }, [profile?.email]);
+
+  useEffect(() => {
+    const inviteParam = searchParams.get('staff_invite');
+    if (!inviteParam || invitations.length === 0) return;
+    const targetId = Number(inviteParam);
+    const match = invitations.find((i) => i.id === targetId);
+    if (match) {
+      openStaffAccessModal({
+        id: match.id,
+        business_name: match.business_name,
+        role: match.role,
+        email: match.email,
+        mode: 'accept',
+        requires_pin: Boolean(match.requires_pin),
+      });
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('staff_invite');
+        return next;
+      }, { replace: true });
+    }
+  }, [searchParams, invitations, openStaffAccessModal, setSearchParams]);
+
   const handleOpenNotification = async (notif: NotificationItem) => {
     if (!notif.is_read) {
       markReadSilently([notif.id]).catch(() => {});
+    }
+    const ntype = (notif.type || '').toLowerCase();
+    if (ntype === 'staff_invitation' || ntype === 'staff_invite') {
+      const staffId = Number(notif.data?.staff_id || notif.entity_id || 0);
+      if (staffId) {
+        const pendingMatch = invitations.find((inv) => inv.id === staffId);
+        if (pendingMatch) {
+          openStaffAccessModal({
+            id: pendingMatch.id,
+            business_name: pendingMatch.business_name,
+            role: pendingMatch.role,
+            email: pendingMatch.email,
+            mode: 'accept',
+            requires_pin: Boolean(pendingMatch.requires_pin),
+          });
+          return;
+        }
+        openStaffAccessModal({
+          id: staffId,
+          business_name: String(notif.data?.business_name || 'Organizer'),
+          role: String(notif.data?.role || 'Staff'),
+          email: profile?.email,
+          mode: 'switch',
+          requires_pin: notif.data?.requires_pin !== false,
+        });
+        return;
+      }
     }
     navigate(resolveDeepLink(notif));
   };
@@ -343,23 +438,66 @@ const Notifications = () => {
     }
   };
 
-  const handleAcceptInvite = async (invitationId: number) => {
+  const completeAcceptInvitation = async (invitationId: number, mode: 'accept' | 'switch', emailVal?: string, pinVal?: string) => {
     if (!session?.access_token) return;
+    setVerifyingAccess(true);
     setActionId(invitationId);
+    setVerifyError('');
     try {
-      const res = await fetch(`${API_BASE_URL}/business/staff/invitations/${invitationId}/accept`, {
+      const endpoint = mode === 'accept'
+        ? `${API_BASE_URL}/business/staff/invitations/${invitationId}/accept`
+        : `${API_BASE_URL}/business/staff/switch/${invitationId}`;
+      const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${session.access_token}` },
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: (emailVal || '').trim() || undefined,
+          password: (pinVal || '').trim() || undefined,
+        }),
       });
-      if (!res.ok) throw new Error('Failed');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const errMsg = data?.error?.message || data?.detail || 'Invalid email or Access PIN / Password';
+        setVerifyError(errMsg);
+        toast.error(errMsg);
+        return;
+      }
       setInvitations((prev) => prev.filter((i) => i.id !== invitationId));
+      setVerifyInvite(null);
       window.dispatchEvent(new Event('notifications-updated'));
-      toast.success('Staff invitation accepted');
+      if (data?.access_token && data?.user) {
+        await loginWithEmail(emailVal || data.user.email || '', pinVal || '', data);
+        toast.success('Access verified! Opening workspace...');
+        navigate(data.redirect_url || '/dashboard/business/finance');
+      } else {
+        toast.success('Staff invitation accepted');
+      }
     } catch {
+      setVerifyError('Network error while verifying invitation');
       toast.error('Failed to accept invitation');
     } finally {
+      setVerifyingAccess(false);
       setActionId(null);
     }
+  };
+
+  const handleAcceptInvite = async (invite: StaffInvitation) => {
+    if (invite.requires_pin) {
+      openStaffAccessModal({
+        id: invite.id,
+        business_name: invite.business_name,
+        role: invite.role,
+        email: invite.email,
+        mode: 'accept',
+        requires_pin: true,
+      });
+      return;
+    }
+    await completeAcceptInvitation(invite.id, 'accept', invite.email || profile?.email);
   };
 
   const handleRejectInvite = async (invitationId: number) => {
@@ -399,82 +537,82 @@ const Notifications = () => {
     }
     if (t.includes('message') || t.includes('comment') || t.includes('reply') || t.includes('mention')) {
       return (
-        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#d3da0c]/30 flex items-center justify-center shrink-0">
-          <MessageCircle className="w-5 h-5 text-[#d3da0c]" />
+        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center shrink-0">
+          <MessageCircle className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
         </div>
       );
     }
     if (t.includes('repost') || t.includes('share')) {
       return (
-        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#d3da0c]/30 flex items-center justify-center shrink-0">
-          <Repeat2 className="w-5 h-5 text-[#d3da0c]" />
+        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center shrink-0">
+          <Repeat2 className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
         </div>
       );
     }
     if (t.includes('follow')) {
       return (
-        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#d3da0c]/30 flex items-center justify-center shrink-0">
-          <UserPlus className="w-5 h-5 text-[#d3da0c]" />
+        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center shrink-0">
+          <UserPlus className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
         </div>
       );
     }
     if (t.includes('point')) {
       return (
-        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#d3da0c]/30 flex items-center justify-center shrink-0">
-          <Coins className="w-5 h-5 text-[#d3da0c]" />
+        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center shrink-0">
+          <Coins className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
         </div>
       );
     }
     if (t.includes('verif')) {
       return (
-        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#d3da0c]/30 flex items-center justify-center shrink-0">
-          <ShieldCheck className="w-5 h-5 text-[#d3da0c]" />
+        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center shrink-0">
+          <ShieldCheck className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
         </div>
       );
     }
     if (t.includes('ticket')) {
       return (
-        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#d3da0c]/30 flex items-center justify-center shrink-0">
-          <Ticket className="w-5 h-5 text-[#d3da0c]" />
+        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center shrink-0">
+          <Ticket className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
         </div>
       );
     }
     if (t.includes('booking') || t.includes('business') || t.includes('enquiry') || t.includes('payout')) {
       return (
         <div className="w-11 h-11 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
-          <Briefcase className="w-5 h-5 text-emerald-400" />
+          <Briefcase className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
         </div>
       );
     }
     if (t.includes('event')) {
       return (
-        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#d3da0c]/30 flex items-center justify-center shrink-0">
-          <Calendar className="w-5 h-5 text-[#d3da0c]" />
+        <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center shrink-0">
+          <Calendar className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
         </div>
       );
     }
     return (
-      <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#d3da0c]/30 flex items-center justify-center shrink-0">
-        <Megaphone className="w-5 h-5 text-[#d3da0c]" />
+      <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center shrink-0">
+        <Megaphone className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
       </div>
     );
   };
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020B00] text-[#020b00] dark:text-white pb-28 transition-colors duration-200">
+    <div className="min-h-dvh flex-1 flex flex-col bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white transition-colors duration-200">
       {/* Sticky Top Header */}
-      <div className="sticky top-0 z-30 bg-white/95 dark:bg-[#020B00]/95 backdrop-blur-xl border-b border-black/10 dark:border-white/10 safe-area-pt">
+      <div className="sticky top-0 z-30 bg-white/95 dark:bg-[#060D06]/95 backdrop-blur-xl border-b border-black/10 dark:border-[#D4E600]/[0.14] safe-area-pt">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => navigate(-1)}
-              className="w-9 h-9 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center text-[#020b00] dark:text-white transition-colors shrink-0"
+              className="w-9 h-9 rounded-full bg-black/5 dark:bg-[#142014] hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center text-[#020b00] dark:text-white transition-colors shrink-0"
               aria-label="Back"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-lg font-extrabold tracking-tight truncate">Notifications</h1>
+              <h1 className="text-lg font-extrabold tracking-tight truncate">{t('notifications.title', 'Notifications')}</h1>
               {unreadTotal > 0 && (
                 <span className="px-2 py-0.5 rounded-full bg-[#d3da0c] text-black text-[0.6875rem] font-extrabold shrink-0">
                   {unreadTotal > 99 ? '99+' : unreadTotal}
@@ -486,36 +624,36 @@ const Notifications = () => {
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               onClick={() => setGroupEnabled((v) => !v)}
-              title={groupEnabled ? 'Grouped view active' : 'Switch to grouped view'}
+              title={groupEnabled ? t('notifications.groupedViewActive', 'Grouped view active') : t('notifications.switchToGrouped', 'Switch to grouped view')}
               className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
                 groupEnabled
-                  ? 'bg-[#d3da0c]/20 text-[#8a8f04] dark:text-[#d3da0c] border border-[#d3da0c]/40'
-                  : 'bg-black/5 dark:bg-white/5 text-gray-600 dark:text-gray-300'
+                  ? 'bg-[#d3da0c]/20 text-[#233818] dark:text-[#d3da0c] border border-[#d3da0c]/40'
+                  : 'bg-black/5 dark:bg-[#142014] text-gray-600 dark:text-gray-300'
               }`}
-              aria-label="Toggle grouped notifications"
+              aria-label={t('notifications.toggleGrouped', 'Toggle grouped notifications')}
             >
               <Layers className="w-4 h-4" />
             </button>
             <button
               onClick={handleMarkAllRead}
-              title="Mark all as read"
-              className="w-9 h-9 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-[#8a8f04] dark:hover:text-[#d3da0c] transition-colors"
+              title={t('notifications.markAllRead', 'Mark all as read')}
+              className="w-9 h-9 rounded-full bg-black/5 dark:bg-[#142014] hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-[#233818] dark:hover:text-[#d3da0c] transition-colors"
             >
               <CheckCheck className="w-4 h-4" />
             </button>
             {notifications.length > 0 && (
               <button
                 onClick={() => setShowClearConfirm(true)}
-                title="Clear all notifications"
-                className="w-9 h-9 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                title={t('notifications.clearAll', 'Clear all notifications')}
+                className="w-9 h-9 rounded-full bg-black/5 dark:bg-[#142014] hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-red-500 dark:hover:text-red-400 transition-colors"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
             )}
             <button
               onClick={() => navigate('/settings/notifications')}
-              title="Notification Settings"
-              className="w-9 h-9 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors"
+              title={t('notifications.settings', 'Notification Settings')}
+              className="w-9 h-9 rounded-full bg-black/5 dark:bg-[#142014] hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors"
             >
               <Settings className="w-4 h-4" />
             </button>
@@ -533,10 +671,10 @@ const Notifications = () => {
                 className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
                   active
                     ? 'bg-[#d3da0c] text-black shadow-sm shadow-[#d3da0c]/30'
-                    : 'bg-neutral-100 dark:bg-white/5 text-gray-700 dark:text-gray-300 border border-black/10 dark:border-white/10 hover:bg-neutral-200 dark:hover:bg-white/10'
+                    : 'bg-neutral-100 dark:bg-[#142014] text-gray-700 dark:text-gray-300 border border-black/10 dark:border-[#D4E600]/[0.14] hover:bg-neutral-200 dark:hover:bg-white/10'
                 }`}
               >
-                {tab.label}
+                {t(tab.labelKey, tab.fallback)}
               </button>
             );
           })}
@@ -544,48 +682,47 @@ const Notifications = () => {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-2xl mx-auto px-4 pt-3 space-y-3">
+      <div className="flex-1 flex flex-col max-w-2xl w-full mx-auto px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+104px)] space-y-3">
         {/* Pattern #5: Platform-aware Inline Push Status Alert */}
         {isAuthenticated && <InlineNotificationAlert compact />}
 
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center gap-3">
-            <Loader2 className="w-7 h-7 text-[#d3da0c] animate-spin" />
-            <p className="text-xs text-gray-500 dark:text-gray-400">Loading notifications...</p>
+            <Loader2 className="w-7 h-7 text-[#233818] dark:text-[#d3da0c] animate-spin" />
+            <p className="text-xs text-gray-500 dark:text-gray-400">{t('notifications.loading', 'Loading notifications...')}</p>
           </div>
         ) : invitations.length === 0 && groupedList.length === 0 ? (
           <IntelligentEmptyState
             icon={Bell}
-            title={activeFilter === 'unread' ? 'You are all caught up' : 'No notifications yet'}
+            title={activeFilter === 'unread' ? t('notifications.allCaughtUp', 'You are all caught up') : t('notifications.empty', 'No notifications yet')}
             description={
               activeFilter === 'unread'
-                ? 'Every notification in your inbox has been read.'
-                : 'Updates on events, tickets, messages, social interactions, bookings, and account security will appear here.'
+                ? t('notifications.allReadDesc', 'Every notification in your inbox has been read.')
+                : t('notifications.emptyDesc', 'Updates on events, tickets, messages, social interactions, bookings, and account security will appear here.')
             }
-            primaryLabel={activeFilter !== 'all' ? 'View All Notifications' : 'Explore Events'}
+            primaryLabel={activeFilter !== 'all' ? t('notifications.viewAll', 'View All Notifications') : t('home.join.exploreEvents', 'Explore Events')}
             onPrimaryClick={() =>
               activeFilter !== 'all' ? setActiveFilter('all') : navigate('/events')
             }
-            secondaryLabel="Notification Preferences"
+            secondaryLabel={t('notifications.preferences', 'Notification Preferences')}
             onSecondaryClick={() => navigate('/settings/notifications')}
           />
         ) : (
-          <div className="divide-y divide-black/[0.08] dark:divide-white/[0.08]">
+          <div className="flex-1 flex flex-col divide-y divide-black/[0.08] dark:divide-white/[0.08]">
             {/* Pending Staff Invitations */}
             {invitations.map((invite) => (
               <div key={`invite-${invite.id}`} className="py-4 flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#d3da0c]/30 flex items-center justify-center shrink-0">
-                  <UserCheck className="w-5 h-5 text-[#8a8f04] dark:text-[#d3da0c]" />
+                <div className="w-11 h-11 rounded-full bg-[#d3da0c]/15 border border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center shrink-0">
+                  <UserCheck className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-[#020b00] dark:text-white">Team Invitation</p>
+                  <p className="text-sm font-bold text-[#020b00] dark:text-white">{t('notifications.teamInvitation', 'Team Invitation')}</p>
                   <p className="text-xs text-gray-600 dark:text-gray-300 mt-0.5">
-                    {invite.business_name} invited you to join as{' '}
-                    <span className="text-[#8a8f04] dark:text-[#d3da0c] font-semibold">{invite.role}</span>
+                    {t('notifications.invitedBy', { business: invite.business_name, role: invite.role, defaultValue: `${invite.business_name} invited you to join as ${invite.role}` })}
                   </p>
                   <div className="flex items-center gap-2 mt-3">
                     <button
-                      onClick={() => handleAcceptInvite(invite.id)}
+                      onClick={() => handleAcceptInvite(invite)}
                       disabled={actionId === invite.id}
                       className="px-4 py-1.5 rounded-full bg-[#d3da0c] text-black text-xs font-bold flex items-center gap-1.5"
                     >
@@ -594,15 +731,15 @@ const Notifications = () => {
                       ) : (
                         <Check className="w-3.5 h-3.5" />
                       )}
-                      Accept
+                      {invite.requires_pin ? t('notifications.acceptEnterPin', 'Accept & Enter PIN') : t('common.accept', 'Accept')}
                     </button>
                     <button
                       onClick={() => handleRejectInvite(invite.id)}
                       disabled={actionId === invite.id}
-                      className="px-4 py-1.5 rounded-full bg-black/10 dark:bg-white/10 text-[#020b00] dark:text-white text-xs font-semibold flex items-center gap-1.5"
+                      className="px-4 py-1.5 rounded-full bg-black/10 dark:bg-[#142014] text-[#020b00] dark:text-white text-xs font-semibold flex items-center gap-1.5"
                     >
                       <X className="w-3.5 h-3.5" />
-                      Decline
+                      {t('common.decline', 'Decline')}
                     </button>
                   </div>
                 </div>
@@ -651,7 +788,7 @@ const Notifications = () => {
                           {cleanTitle}
                         </p>
                         {isGrouped && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#d3da0c]/20 border border-[#d3da0c]/40 text-[#8a8f04] dark:text-[#d3da0c] text-[0.625rem] font-extrabold shrink-0">
+                          <span className="px-2 py-0.5 rounded-full bg-[#d3da0c]/20 border border-[#d3da0c]/40 text-[#233818] dark:text-[#d3da0c] text-[0.625rem] font-extrabold shrink-0">
                             {group.items.length} updates
                           </span>
                         )}
@@ -671,7 +808,7 @@ const Notifications = () => {
 
                     <div className="flex items-center gap-2 shrink-0">
                       {thumbUrl && (
-                        <div className="w-14 h-12 rounded-xl overflow-hidden bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10">
+                        <div className="w-14 h-12 rounded-xl overflow-hidden bg-black/5 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14]">
                           <img
                             src={thumbUrl}
                             alt=""
@@ -705,7 +842,7 @@ const Notifications = () => {
                         <div
                           key={child.id}
                           onClick={() => handleOpenNotification(child)}
-                          className="p-3 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] border border-black/8 dark:border-white/10 flex items-center justify-between gap-2 cursor-pointer hover:border-[#d3da0c]/40"
+                          className="p-3 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] border border-black/8 dark:border-[#D4E600]/[0.14] flex items-center justify-between gap-2 cursor-pointer hover:border-[#d3da0c]/40"
                         >
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-bold text-[#020b00] dark:text-white truncate">
@@ -737,16 +874,141 @@ const Notifications = () => {
                   type="button"
                   disabled={loadingMore}
                   onClick={() => fetchNotifications(offset, true)}
-                  className="px-[1.5em] py-[0.65em] rounded-full bg-black/5 dark:bg-white/10 border border-black/10 dark:border-white/15 text-xs font-bold text-[#020b00] dark:text-white hover:border-[#d3da0c]/50 flex items-center gap-2 disabled:opacity-50"
+                  className="px-[1.5em] py-[0.65em] rounded-full bg-black/5 dark:bg-[#142014] border border-black/10 dark:border-white/15 text-xs font-bold text-[#020b00] dark:text-white hover:border-[#d3da0c]/50 flex items-center gap-2 disabled:opacity-50"
                 >
-                  {loadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#d3da0c]" />}
-                  Load More Notifications
+                  {loadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#233818] dark:text-[#d3da0c]" />}
+                  {t('notifications.loadMore', 'Load More Notifications')}
                 </button>
+              </div>
+            )}
+
+            {/* Sparse-State Footer when list has 1–4 items */}
+            {notifications.length > 0 && notifications.length < 5 && (
+              <div className="flex-1 flex flex-col items-center justify-center text-center py-10 !border-t-0">
+                <div className="w-11 h-11 rounded-full bg-black/[0.04] dark:bg-[#0D160D] border border-black/[0.06] dark:border-[#D4E600]/[0.14] flex items-center justify-center mb-3">
+                  <Bell className="w-5 h-5 text-gray-400 dark:text-[#4B5563]" />
+                </div>
+                <p className="text-[15px] font-semibold text-[#020b00] dark:text-white">
+                  {t('notifications.allCaughtUp', "You're all caught up")}
+                </p>
+                <p className="text-[13px] text-gray-500 dark:text-[#9AA89A] max-w-[260px] mx-auto mt-1 leading-relaxed">
+                  {t(
+                    'notifications.caughtUpSubtitle',
+                    'New event alerts, artist drops, and city updates will appear here.'
+                  )}
+                </p>
               </div>
             )}
           </div>
         )}
       </div>
+
+      {/* Staff Invitation Verification Modal (Email + Organizer Access PIN / Password) */}
+      <AnimatePresence>
+        {verifyInvite && (
+          <motion.div
+            data-modal-open="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[90] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => !verifyingAccess && setVerifyInvite(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm bg-white dark:bg-[#0c1609] border border-black/10 dark:border-white/15 rounded-2xl p-5 text-[#020b00] dark:text-white shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div className="min-w-0">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#d3da0c]/15 text-[#233818] dark:text-[#d3da0c] border border-[#233818]/25 dark:border-[#D4E600]/30 text-[0.625rem] font-bold uppercase tracking-wider mb-2">
+                    {verifyInvite.role} Access
+                  </span>
+                  <h3 className="text-base font-bold text-[#020b00] dark:text-white leading-snug">
+                    {verifyInvite.mode === 'accept' ? 'Accept & Verify Staff Access' : `Open ${verifyInvite.role} Workspace`}
+                  </h3>
+                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                    {verifyInvite.business_name} invited you. Enter your email and the Access PIN / Password provided by the organizer.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => !verifyingAccess && setVerifyInvite(null)}
+                  className="p-1 text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white rounded-lg"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  completeAcceptInvitation(verifyInvite.id, verifyInvite.mode, verifyEmail, verifyPin);
+                }}
+                className="space-y-3"
+              >
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Your Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={verifyEmail}
+                    onChange={(e) => setVerifyEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    required
+                    className="w-full px-3 py-2.5 rounded-xl bg-neutral-100 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-xs text-[#020b00] dark:text-white placeholder-gray-500 focus:border-[#020b00] dark:focus:border-[#d3da0c] focus:outline-none"
+                  />
+                </div>
+
+                {verifyInvite.requires_pin && (
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Organizer Access PIN / Password
+                    </label>
+                    <input
+                      type="password"
+                      value={verifyPin}
+                      onChange={(e) => setVerifyPin(e.target.value)}
+                      placeholder="Enter PIN or password from organizer"
+                      required
+                      autoFocus
+                      className="w-full px-3 py-2.5 rounded-xl bg-neutral-100 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-xs text-[#020b00] dark:text-white placeholder-gray-500 focus:border-[#020b00] dark:focus:border-[#d3da0c] focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                {verifyError && (
+                  <p className="text-xs text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">
+                    {verifyError}
+                  </p>
+                )}
+
+                <div className="flex items-center gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    disabled={verifyingAccess}
+                    onClick={() => setVerifyInvite(null)}
+                    className="flex-1 py-2.5 rounded-full bg-neutral-100 dark:bg-[#142014] text-xs font-bold text-[#020b00] dark:text-white hover:bg-neutral-200 dark:hover:bg-white/15"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={verifyingAccess}
+                    className="flex-1 py-2.5 rounded-full bg-[#d3da0c] text-black text-xs font-extrabold flex items-center justify-center gap-1.5"
+                  >
+                    {verifyingAccess && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    Verify & Open
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Clear All Confirmation Modal (Pattern #6) */}
       <AnimatePresence>
@@ -756,7 +1018,7 @@ const Notifications = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-[80] bg-black/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={() => setShowClearConfirm(false)}
           >
             <motion.div
@@ -764,16 +1026,16 @@ const Notifications = () => {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.92, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm bg-[#0c1609] border border-white/15 rounded-2xl p-5 text-white shadow-2xl"
+              className="w-full max-w-sm bg-white dark:bg-[#0c1609] border border-black/10 dark:border-white/15 rounded-2xl p-5 text-[#020b00] dark:text-white shadow-2xl"
             >
               <h3 className="text-base font-bold">Clear All Notifications?</h3>
-              <p className="text-xs text-gray-400 mt-1.5">
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1.5">
                 This will permanently remove all notifications from your inbox.
               </p>
               <div className="flex items-center gap-3 mt-5">
                 <button
                   onClick={() => setShowClearConfirm(false)}
-                  className="flex-1 py-2.5 rounded-full bg-white/10 text-xs font-bold text-white"
+                  className="flex-1 py-2.5 rounded-full bg-neutral-100 dark:bg-[#142014] text-xs font-bold text-[#020b00] dark:text-white hover:bg-neutral-200 dark:hover:bg-white/15"
                 >
                   Cancel
                 </button>

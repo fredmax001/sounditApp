@@ -11,7 +11,7 @@ from models import (
     SubscriptionStatus, SubscriptionPlan, UserRole, SubscriptionPlanConfig,
     ArtistProfile, BusinessProfile, OrganizerProfile, VendorProfile
 )
-from subscription_config import get_plan_price, get_plan_features
+from subscription_config import get_plan_price, get_plan_yearly_price, get_plan_features
 
 
 def _aware(dt):
@@ -311,19 +311,17 @@ class SubscriptionService:
                 SubscriptionPlanConfig.billing_period == billing_period,
                 SubscriptionPlanConfig.is_active == True
             ).first()
-            if not cfg and billing_period != "monthly":
-                cfg = db.query(SubscriptionPlanConfig).filter(
-                    SubscriptionPlanConfig.role == role,
-                    SubscriptionPlanConfig.plan_type == plan_type,
-                    SubscriptionPlanConfig.is_active == True
-                ).first()
             if cfg:
                 price = cfg.price
                 duration_days = cfg.duration_days
         except Exception:
             price = None
         if price is None:
-            price = get_plan_price(role.value, plan_type.value)
+            price = (
+                get_plan_yearly_price(role.value, plan_type.value)
+                if billing_period == "yearly"
+                else get_plan_price(role.value, plan_type.value)
+            )
         if duration_days is None:
             duration_days = 365 if billing_period == "yearly" else 30
 

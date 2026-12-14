@@ -85,7 +85,7 @@ const Followers = () => {
                         ...(data.artists || []).map((a: FollowedItem & { stage_name?: string }) => ({
                             id: a.id,
                             user_id: a.user_id,
-                            name: a.stage_name || a.name || 'Artist',
+                            name: a.stage_name || a.name || t('user.followers.artistFallback', 'Artist'),
                             type: 'artist' as const,
                             slug: a.slug,
                             avatar_url: a.avatar_url,
@@ -98,12 +98,12 @@ const Followers = () => {
                         ...(data.organizers || []).map((o: FollowedItem & { organization_name?: string }) => ({
                             id: o.id,
                             user_id: o.user_id,
-                            name: o.organization_name || o.name || 'Venue / Business',
+                            name: o.organization_name || o.name || t('user.followers.venueBusinessFallback', 'Venue / Business'),
                             type: 'organizer' as const,
                             slug: o.slug,
                             avatar_url: o.logo_url || o.avatar_url,
                             city: o.city,
-                            genre: 'Venue & Events',
+                            genre: t('user.followers.venueEventsFallback', 'Venue & Events'),
                             followers_count: o.followers_count ?? 0,
                             is_verified: o.is_verified ?? false,
                             is_following: true,
@@ -111,12 +111,12 @@ const Followers = () => {
                         ...(data.vendors || []).map((v: FollowedItem & { business_name?: string }) => ({
                             id: v.id,
                             user_id: v.user_id,
-                            name: v.business_name || v.name || 'Vendor',
+                            name: v.business_name || v.name || t('user.followers.vendorFallback', 'Vendor'),
                             type: 'vendor' as const,
                             slug: v.slug,
                             avatar_url: v.logo_url || v.avatar_url,
                             city: v.city,
-                            genre: v.vendor_type || 'Merchant',
+                            genre: v.vendor_type || t('user.followers.merchantFallback', 'Merchant'),
                             followers_count: v.followers_count ?? 0,
                             is_verified: v.is_verified ?? false,
                             is_following: true,
@@ -140,7 +140,7 @@ const Followers = () => {
                         const list = Array.isArray(fallbackData) ? fallbackData : (fallbackData.followers || []);
                         return list.map((f: { id?: number | string; name?: string; first_name?: string; last_name?: string; joinedDate?: string }) => ({
                             id: Number(f.id || 0),
-                            name: f.name || `${f.first_name || ''} ${f.last_name || ''}`.trim() || 'Supporter',
+                            name: f.name || `${f.first_name || ''} ${f.last_name || ''}`.trim() || t('user.followers.supporterFallback', 'Supporter'),
                             type: 'user' as const,
                             joinedDate: f.joinedDate,
                             is_following: false,
@@ -172,7 +172,7 @@ const Followers = () => {
             setSuggested(suggestedList);
         } catch (error) {
             console.error('Failed to fetch social network data:', error);
-            toast.error(t('user.followers.failedToLoadFollowersData') || 'Failed to load network data');
+            toast.error(t('user.followers.failedToLoadFollowersData', 'Failed to load network data'));
         } finally {
             setIsLoading(false);
         }
@@ -185,7 +185,7 @@ const Followers = () => {
     // Handle Unfollow
     const handleUnfollow = async (item: FollowedItem) => {
         if (!session?.access_token) {
-            toast.error(t('user.followers.loginToUnfollow') || 'Please log in');
+            toast.error(t('user.followers.loginToUnfollow', 'You must be logged in to unfollow users'));
             return;
         }
 
@@ -214,12 +214,12 @@ const Followers = () => {
             });
 
             if (res.ok) {
-                toast.success(t('user.followers.unfollowed') || `Unfollowed ${item.name}`);
+                toast.success(t('user.followers.unfollowedName', 'Unfollowed {{name}}', { name: item.name }));
             } else {
                 throw new Error('Failed to unfollow');
             }
         } catch {
-            toast.error(t('user.followers.failedToUnfollowUser') || 'Failed to unfollow');
+            toast.error(t('user.followers.failedToUnfollowUser', 'Failed to unfollow user'));
             fetchSocialData(); // Rollback on failure
         } finally {
             setActionLoadingId(null);
@@ -229,7 +229,7 @@ const Followers = () => {
     // Handle Follow
     const handleFollow = async (item: FollowedItem) => {
         if (!session?.access_token) {
-            toast.info('Please log in to follow creators');
+            toast.info(t('user.followers.loginToFollowCreators', 'Please log in to follow creators'));
             navigate('/login');
             return;
         }
@@ -261,13 +261,13 @@ const Followers = () => {
             });
 
             if (res.ok) {
-                toast.success(`Following ${item.name}`);
+                toast.success(t('user.followers.followingName', 'Following {{name}}', { name: item.name }));
             } else {
                 const err = await res.json();
-                throw new Error(err.detail || 'Failed to follow');
+                throw new Error(err.detail || t('user.followers.failedToFollowUser', 'Failed to follow user'));
             }
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'Failed to follow');
+            toast.error(error instanceof Error ? error.message : t('user.followers.failedToFollowUser', 'Failed to follow user'));
             fetchSocialData(); // Rollback
         } finally {
             setActionLoadingId(null);
@@ -312,26 +312,26 @@ const Followers = () => {
         switch (type) {
             case 'artist':
                 return (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-bold bg-[#d3da0c]/15 text-[#020b00] dark:text-[#d3da0c] border border-[#d3da0c]/30">
-                        DJ / Artist
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-bold bg-[#d3da0c]/15 text-[#020b00] dark:text-[#d3da0c] border border-[#233818]/25 dark:border-[#D4E600]/30">
+                        {t('user.followers.badgeArtist', 'DJ / Artist')}
                     </span>
                 );
             case 'organizer':
                 return (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-bold bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30">
-                        <Building2 className="w-2.5 h-2.5 text-blue-400" /> Business / Venue
+                        <Building2 className="w-2.5 h-2.5 text-blue-400" /> {t('user.followers.badgeOrganizer', 'Business / Venue')}
                     </span>
                 );
             case 'vendor':
                 return (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-bold bg-pink-500/15 text-pink-600 dark:text-pink-400 border border-pink-500/30">
-                        <Store className="w-2.5 h-2.5 text-pink-400" /> Merchant / Vendor
+                        <Store className="w-2.5 h-2.5 text-pink-400" /> {t('user.followers.badgeVendor', 'Merchant / Vendor')}
                     </span>
                 );
             default:
                 return (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-bold bg-neutral-200 dark:bg-white/10 text-gray-700 dark:text-gray-300">
-                        <Users className="w-2.5 h-2.5" /> Community
+                        <Users className="w-2.5 h-2.5" /> {t('user.followers.community', 'Community')}
                     </span>
                 );
         }
@@ -342,14 +342,14 @@ const Followers = () => {
             {/* Header */}
             <MobilePageHeader
               wide
-              title="Social"
-              accent="Network"
+              title={t('user.followers.social', 'SOCIAL')}
+              accent={t('user.followers.network', 'NETWORK')}
               right={
                 <div className="relative w-36 sm:w-64">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <input
                     type="text"
-                    placeholder="Search connections..."
+                    placeholder={t('user.followers.searchConnections', 'Search connections...')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-[#020b00] dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]"
@@ -366,7 +366,7 @@ const Followers = () => {
               }
             >
               <p className="text-gray-500 dark:text-gray-400 text-xs sm:block hidden -mt-1 mb-1">
-                Connect with verified DJs, venues, organizers, and merchants across China.
+                {t('user.followers.headerDesc', 'Connect with verified DJs, venues, organizers, and merchants across China.')}
               </p>
             </MobilePageHeader>
 
@@ -376,7 +376,7 @@ const Followers = () => {
                     <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-sm flex items-center gap-3">
                         <ShieldCheck className="w-5 h-5 shrink-0" />
                         <span>
-                            <strong>Administrator Account:</strong> Admin accounts are kept private and cannot follow other accounts or be listed publicly.
+                            <strong>{t('user.followers.adminNoticeTitle', 'Administrator Account:')}</strong> {t('user.followers.adminNoticeDesc', 'Admin accounts are kept private and cannot follow other accounts or be listed publicly.')}
                         </span>
                     </div>
                 )}
@@ -392,13 +392,13 @@ const Followers = () => {
                         }`}
                     >
                         <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Following</span>
+                            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('user.followers.followingLabel', 'Following')}</span>
                             <UserCheckIcon className="w-4 h-4 text-[#020b00] dark:text-[#d3da0c]" />
                         </div>
                         <div className="mt-2 text-2xl font-bold font-display text-[#020b00] dark:text-white">
                             {following.length}
                         </div>
-                        <p className="text-[0.6875rem] text-gray-400 mt-0.5">Accounts you follow</p>
+                        <p className="text-[0.6875rem] text-gray-400 mt-0.5">{t('user.followers.accountsYouFollow', 'Accounts you follow')}</p>
                     </button>
 
                     <button
@@ -410,13 +410,13 @@ const Followers = () => {
                         }`}
                     >
                         <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Followers</span>
+                            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('user.followers.followersLabel', 'Followers')}</span>
                             <Users className="w-4 h-4 text-blue-500" />
                         </div>
                         <div className="mt-2 text-2xl font-bold font-display text-[#020b00] dark:text-white">
                             {followers.length}
                         </div>
-                        <p className="text-[0.6875rem] text-gray-400 mt-0.5">People following you</p>
+                        <p className="text-[0.6875rem] text-gray-400 mt-0.5">{t('user.followers.peopleFollowingYou', 'People following you')}</p>
                     </button>
 
                     <button
@@ -428,23 +428,23 @@ const Followers = () => {
                         }`}
                     >
                         <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Discover</span>
+                            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('user.followers.discoverLabel', 'Discover')}</span>
                             <Compass className="w-4 h-4 text-pink-500" />
                         </div>
                         <div className="mt-2 text-2xl font-bold font-display text-[#020b00] dark:text-white">
                             {suggested.length}
                         </div>
-                        <p className="text-[0.6875rem] text-gray-400 mt-0.5">Recommended creators</p>
+                        <p className="text-[0.6875rem] text-gray-400 mt-0.5">{t('user.followers.recommendedCreators', 'Recommended creators')}</p>
                     </button>
 
                     <div className="p-4 rounded-2xl border bg-white/80 dark:bg-[#111111]/70 border-black/5 dark:border-white/5">
                         <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Total Reach</span>
+                            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('user.followers.totalReach', 'Total Reach')}</span>
                         </div>
                         <div className="mt-2 text-2xl font-bold font-display text-[#020b00] dark:text-white">
                             {following.reduce((acc, curr) => acc + (curr.followers_count || 0), 0) + followers.length}
                         </div>
-                        <p className="text-[0.6875rem] text-gray-400 mt-0.5">Combined audience</p>
+                        <p className="text-[0.6875rem] text-gray-400 mt-0.5">{t('user.followers.combinedAudience', 'Combined audience')}</p>
                     </div>
                 </div>
 
@@ -459,7 +459,7 @@ const Followers = () => {
                                     : 'bg-white dark:bg-[#111111] text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white border border-black/5 dark:border-white/5'
                             }`}
                         >
-                            <span>Following</span>
+                            <span>{t('user.followers.followingLabel', 'Following')}</span>
                             <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                                 activeTab === 'following'
                                     ? 'bg-[#d3da0c] text-black dark:bg-black dark:text-[#d3da0c]'
@@ -477,7 +477,7 @@ const Followers = () => {
                                     : 'bg-white dark:bg-[#111111] text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white border border-black/5 dark:border-white/5'
                             }`}
                         >
-                            <span>Followers</span>
+                            <span>{t('user.followers.followersLabel', 'Followers')}</span>
                             <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                                 activeTab === 'followers'
                                     ? 'bg-[#d3da0c] text-black dark:bg-black dark:text-[#d3da0c]'
@@ -496,7 +496,7 @@ const Followers = () => {
                             }`}
                         >
                             <Compass className="w-3.5 h-3.5" />
-                            <span>Discover & Connect</span>
+                            <span>{t('user.followers.discoverAndConnect', 'Discover & Connect')}</span>
                             <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                                 activeTab === 'discover'
                                     ? 'bg-[#d3da0c] text-black dark:bg-black dark:text-[#d3da0c]'
@@ -510,10 +510,10 @@ const Followers = () => {
                     {/* Role Filter Pills */}
                     <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
                         {[
-                            { id: 'all', label: 'All Roles' },
-                            { id: 'artist', label: 'DJs & Artists' },
-                            { id: 'organizer', label: 'Venues & Businesses' },
-                            { id: 'vendor', label: 'Vendors' },
+                            { id: 'all', label: t('user.followers.roleAll', 'All Roles') },
+                            { id: 'artist', label: t('user.followers.roleArtists', 'DJs & Artists') },
+                            { id: 'organizer', label: t('user.followers.roleOrganizers', 'Venues & Businesses') },
+                            { id: 'vendor', label: t('user.followers.roleVendors', 'Vendors') },
                         ].map((cat) => (
                             <button
                                 key={cat.id}
@@ -534,7 +534,7 @@ const Followers = () => {
                 {isLoading && (
                     <div className="text-center py-20 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl shadow-xs">
                         <div className="w-10 h-10 mx-auto mb-3 border-2 border-[#020b00] dark:border-[#d3da0c] border-t-transparent rounded-full animate-spin" />
-                        <p className="text-gray-500 text-sm">Loading connections...</p>
+                        <p className="text-gray-500 text-sm">{t('user.followers.loadingConnections', 'Loading connections...')}</p>
                     </div>
                 )}
 
@@ -620,7 +620,7 @@ const Followers = () => {
                                                 {(item.followers_count ?? item.follower_count ?? 0) > 0 && (
                                                     <p className="text-[0.6875rem] text-gray-400 mt-0.5 flex items-center gap-1">
                                                         <Users className="w-3 h-3 text-[#d3da0c]" />
-                                                        {(item.followers_count ?? item.follower_count ?? 0).toLocaleString()} followers
+                                                        {t('user.followers.followersCount', '{{count}} followers', { count: Number(item.followers_count ?? item.follower_count ?? 0) })}
                                                     </p>
                                                 )}
                                             </div>
@@ -632,7 +632,7 @@ const Followers = () => {
                                                 onClick={() => navigate(getLink(item))}
                                                 className="flex-1 py-2 px-3 rounded-xl bg-neutral-100 dark:bg-white/5 hover:bg-neutral-200 dark:hover:bg-white/10 text-xs font-semibold text-[#020b00] dark:text-white transition-colors flex items-center justify-center gap-1.5"
                                             >
-                                                <span>View</span>
+                                                <span>{t('user.followers.view', 'View')}</span>
                                                 <ExternalLink className="w-3 h-3 text-gray-400" />
                                             </button>
 
@@ -648,8 +648,8 @@ const Followers = () => {
                                                         <>
                                                             <Check className="w-3.5 h-3.5 text-emerald-500 group-hover:hidden" />
                                                             <UserMinus className="w-3.5 h-3.5 text-rose-500 hidden group-hover:block" />
-                                                            <span className="group-hover:hidden">Following</span>
-                                                            <span className="hidden group-hover:inline text-rose-500">Unfollow</span>
+                                                            <span className="group-hover:hidden">{t('user.followers.followingLabel', 'Following')}</span>
+                                                            <span className="hidden group-hover:inline text-rose-500">{t('user.followers.unfollow', 'Unfollow')}</span>
                                                         </>
                                                     )}
                                                 </button>
@@ -664,7 +664,7 @@ const Followers = () => {
                                                     ) : (
                                                         <>
                                                             <UserPlus className="w-3.5 h-3.5" />
-                                                            <span>{activeTab === 'followers' ? 'Follow Back' : 'Follow'}</span>
+                                                            <span>{activeTab === 'followers' ? t('user.followers.followBack', 'Follow Back') : t('user.followers.follow', 'Follow')}</span>
                                                         </>
                                                     )}
                                                 </button>
@@ -684,14 +684,14 @@ const Followers = () => {
                             <Search className="w-6 h-6 text-gray-400" />
                         </div>
                         <h3 className="text-base font-bold text-[#020b00] dark:text-white">
-                            No connections found for "{searchQuery}"
+                            {t('user.followers.noConnectionsForQuery', 'No connections found for "{{query}}"', { query: searchQuery })}
                         </h3>
-                        <p className="text-gray-500 text-xs mt-1">Try adjusting your search query or clear the filter.</p>
+                        <p className="text-gray-500 text-xs mt-1">{t('user.followers.adjustSearchOrClear', 'Try adjusting your search query or clear the filter.')}</p>
                         <button
                             onClick={() => setSearchQuery('')}
                             className="mt-4 px-4 py-2 bg-neutral-100 dark:bg-white/5 rounded-xl text-xs font-semibold hover:bg-neutral-200 dark:hover:bg-white/10"
                         >
-                            Clear Search
+                            {t('user.followers.clearSearch', 'Clear Search')}
                         </button>
                     </div>
                 )}
@@ -711,18 +711,18 @@ const Followers = () => {
 
                         <h3 className="text-lg font-bold text-[#020b00] dark:text-white">
                             {activeTab === 'followers'
-                                ? 'No Followers Yet'
+                                ? t('user.followers.noFollowersYet', 'No followers yet')
                                 : activeTab === 'following'
-                                ? 'Not Following Anyone Yet'
-                                : 'No Recommendations Right Now'}
+                                ? t('user.followers.noFollowingYet', 'No following yet')
+                                : t('user.followers.noRecommendations', 'No Recommendations Right Now')}
                         </h3>
 
                         <p className="text-gray-500 dark:text-gray-400 text-xs mt-1.5 leading-relaxed">
                             {activeTab === 'followers'
-                                ? 'Share your profile with friends, organizers, and artists to grow your community on Sound It.'
+                                ? t('user.followers.emptyFollowersDesc', 'Share your profile with friends, organizers, and artists to grow your community on Sound It.')
                                 : activeTab === 'following'
-                                ? 'Follow artists, clubs, and merchants across China to stay up to date with events, music drops, and announcements.'
-                                : 'Check back soon for new featured artists and business profiles.'}
+                                ? t('user.followers.emptyFollowingDesc', 'Follow artists, clubs, and merchants across China to stay up to date with events, music drops, and announcements.')
+                                : t('user.followers.emptyDiscoverDesc', 'Check back soon for new featured artists and business profiles.')}
                         </p>
 
                         <div className="flex items-center justify-center gap-3 mt-6">
@@ -732,14 +732,14 @@ const Followers = () => {
                                     className="px-5 py-2.5 bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black font-bold text-xs rounded-xl hover:opacity-90 transition-all flex items-center gap-1.5 shadow-sm"
                                 >
                                     <Compass className="w-4 h-4" />
-                                    <span>Discover Creators</span>
+                                    <span>{t('user.followers.discoverCreators', 'Discover Creators')}</span>
                                 </button>
                             )}
                             <button
                                 onClick={() => navigate('/artists')}
                                 className="px-5 py-2.5 bg-neutral-100 dark:bg-white/5 text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white font-semibold text-xs rounded-xl transition-all"
                             >
-                                Browse Artists
+                                {t('user.followers.browseArtists', 'Browse Artists')}
                             </button>
                         </div>
                     </div>

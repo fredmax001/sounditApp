@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
 
     <!-- ── Primary identity, must match OAuth consent screen app name exactly ── -->
     <title>Sound It | Events, DJs & Entertainment in China</title>
@@ -23,8 +23,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=3" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
-    <link rel="manifest" href="/site.webmanifest?v=3" />
-    <meta name="theme-color" content="#020b00" />
+    <link rel="manifest" href="/site.webmanifest?v=4" />
+    <meta name="theme-color" content="#060D06" />
 
     <!-- ── Native app behavior on iOS/Android home-screen installs ── -->
     <meta name="mobile-web-app-capable" content="yes" />
@@ -59,7 +59,7 @@
             root.setAttribute('data-theme', 'light');
           }
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', isDark ? '#020b00' : '#ffffff');
+          if (meta) meta.setAttribute('content', isDark ? '#060D06' : '#F4F6F0');
         } catch (e) {}
       })();
     </script>
@@ -74,15 +74,17 @@
     <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="Sound It | Events, DJs & Entertainment in China" />
     <meta property="og:description" content="Sound It is China's #1 entertainment platform for the African and international community. Discover events, buy tickets, book DJs and artists, find food vendors, and connect with businesses across China." />
-    <meta property="og:image" content="https://sounditent.com/logo.png" />
+    <meta property="og:image" content="https://sounditent.com/android-chrome-512x512.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://sounditent.com/" />
 
     <!-- ── Twitter Card ── -->
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Sound It | Events, DJs & Entertainment in China" />
     <meta name="twitter:description" content="Sound It is China's #1 entertainment platform for the African and international community. Discover events, buy tickets, book DJs and artists, find food vendors, and connect with businesses across China." />
-    <meta name="twitter:image" content="https://sounditent.com/logo.png" />
+    <meta name="twitter:image" content="https://sounditent.com/android-chrome-512x512.png" />
 
     <!-- ── JSON-LD Structured Data, readable by Google & AI bots without JS ── -->
     <script type="application/ld+json">
@@ -110,7 +112,7 @@
           "name": "Sound It",
           "alternateName": ["SoundIt", "Sound It Entertainment"],
           "url": "https://sounditent.com",
-          "logo": "https://sounditent.com/logo.png",
+          "logo": "https://sounditent.com/android-chrome-512x512.png",
           "description": "Sound It is an entertainment platform for the African and international community in China. It allows users to discover events, purchase tickets, book DJs and artists, find food and product vendors, connect with local businesses, and grow entertainment networks.",
           "applicationCategory": "EntertainmentApplication",
           "operatingSystem": "Web, iOS, Android",
@@ -132,7 +134,7 @@
           "name": "Sound It Entertainment",
           "alternateName": ["Sound It", "SoundIt"],
           "url": "https://sounditent.com",
-          "logo": "https://sounditent.com/logo.png",
+          "logo": "https://sounditent.com/android-chrome-512x512.png",
           "sameAs": [
             "https://instagram.com/soundit_ent",
             "https://twitter.com/soundit_ent",
@@ -150,7 +152,7 @@
           "@type": "LocalBusiness",
           "@id": "https://sounditent.com/#localbusiness",
           "name": "Sound It Entertainment",
-          "image": "https://sounditent.com/logo.png",
+          "image": "https://sounditent.com/android-chrome-512x512.png",
           "url": "https://sounditent.com",
           "telephone": "+86-191-2131-7942",
           "email": "support@sounditent.com",
@@ -224,11 +226,10 @@
         <!-- Subtle brand-colour glow behind logo -->
         <div style="
           position: absolute;
-          width: min(85vw, 20rem);
-          height: min(85vw, 20rem);
+          width: min(85vw, 22rem);
+          height: min(85vw, 22rem);
           border-radius: 50%;
-          background: rgba(211, 218, 12, 0.2);
-          filter: blur(100px);
+          background: radial-gradient(circle, rgba(211, 218, 12, 0.22) 0%, transparent 70%);
           pointer-events: none;
         "></div>
 

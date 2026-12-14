@@ -447,10 +447,10 @@ const EditEvent = () => {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        toast.error(err.detail || 'Failed to upload QR codes');
+        toast.error(err.detail || t('organizer.createEvent.failedToUploadQrCodes', 'Failed to upload QR codes'));
       }
     } catch {
-      toast.error('Failed to upload QR codes');
+      toast.error(t('organizer.createEvent.failedToUploadQrCodes', 'Failed to upload QR codes'));
     }
   };
 
@@ -754,16 +754,16 @@ const EditEvent = () => {
                     )}
                     <div className="text-center">
                       <p className="text-[#020b00] dark:text-white font-medium mb-1">
-                        {isUploadingImage ? t('organizer.createEvent.uploading') : t('organizer.createEvent.uploadFlyerHint')}
+                        {isUploadingImage ? t('organizer.createEvent.uploading', 'Uploading...') : t('organizer.createEvent.uploadFlyerHint', 'Drop your event flyer here or browse')}
                       </p>
-                      <p className="text-sm text-gray-500">JPEG or PNG, max 5MB</p>
+                      <p className="text-sm text-gray-500">{t('organizer.createEvent.imageSizeHint', 'JPEG or PNG, max 5MB')}</p>
                     </div>
                   </label>
                 ) : (
                   <div className="relative rounded-xl overflow-hidden border border-black/10 dark:border-white/10">
                     <img
                       src={formData.image}
-                      alt={t('organizer.createEvent.flyerAlt')}
+                      alt={t('organizer.createEvent.flyerAlt', 'Event flyer preview')}
                       className="w-full aspect-video object-cover"
                     />
                     <button
@@ -774,7 +774,7 @@ const EditEvent = () => {
                       }}
                       className="absolute top-4 right-4 px-4 py-2 bg-black/70 text-white text-sm rounded-lg hover:bg-black/90 transition-colors"
                     >
-                      Change Photo
+                      {t('organizer.createEvent.changePhoto', 'Change Photo')}
                     </button>
                   </div>
                 )}
@@ -787,23 +787,23 @@ const EditEvent = () => {
               <div className="space-y-5">
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <Label required>{t('organizer.createEvent.eventNameEN')}</Label>
+                    <Label required>{t('organizer.createEvent.eventNameEN', 'Event Name (EN)')}</Label>
                     <Input
                       type="text"
                       name="title"
                       value={formData.title}
                       onChange={handleChange}
-                      placeholder="e.g., Neon Nights"
+                      placeholder={t('organizer.createEvent.titlePlaceholder', 'e.g., Neon Nights')}
                     />
                   </div>
                   <div>
-                    <Label>{t('organizer.createEvent.eventNameZH')}</Label>
+                    <Label>{t('organizer.createEvent.eventNameZH', 'Event Name (ZH)')}</Label>
                     <Input
                       type="text"
                       name="titleCN"
                       value={formData.titleCN}
                       onChange={handleChange}
-                      placeholder="例如：霓虹之夜"
+                      placeholder={t('organizer.createEvent.titleCNPlaceholder', '例如：霓虹之夜')}
                     />
                   </div>
                 </div>
@@ -842,7 +842,7 @@ const EditEvent = () => {
                 </div>
 
                 <div>
-                  <Label required>{t('organizer.createEvent.venueName')}</Label>
+                  <Label required>{t('organizer.createEvent.venueName', 'Venue Name')}</Label>
                   <div className="relative">
                     <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
                     <Input
@@ -850,7 +850,7 @@ const EditEvent = () => {
                       name="venue"
                       value={formData.venue}
                       onChange={handleChange}
-                      placeholder="e.g., Warehouse District"
+                      placeholder={t('organizer.createEvent.venuePlaceholder', 'e.g., Warehouse District')}
                       className="pl-12"
                     />
                   </div>
@@ -858,19 +858,19 @@ const EditEvent = () => {
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <Label>{t('organizer.createEvent.addressLabel')}</Label>
+                    <Label>{t('organizer.createEvent.addressLabel', 'Address')}</Label>
                     <Input
                       type="text"
                       name="address"
                       value={formData.address}
                       onChange={handleChange}
-                      placeholder={t('organizer.createEvent.addressPlaceholder')}
+                      placeholder={t('organizer.createEvent.addressPlaceholder', 'Street address')}
                     />
                   </div>
                   <div>
-                    <Label required>City</Label>
+                    <Label required>{t('organizer.createEvent.cityLabel', 'City')}</Label>
                     <Select name="city" value={formData.city} onChange={handleChange}>
-                      <option value="" disabled className="bg-white dark:bg-[#1a1a1a] text-gray-500">Select a city</option>
+                      <option value="" disabled className="bg-white dark:bg-[#1a1a1a] text-gray-500">{t('organizer.createEvent.cityPlaceholder', 'Select a city')}</option>
                       {['Beijing', 'Shanghai', 'Guangzhou', 'Shenzhen', 'Chengdu', 'Hangzhou', 'Ningbo', 'Yiwu', 'Nanjing', 'Wuhan', "Xi'an", 'Chongqing', 'Suzhou', 'Tianjin', 'Qingdao', 'Dalian', 'Xiamen', 'Kunming', 'Changsha', 'Zhengzhou'].map(city => (
                         <option key={city} value={city} className="bg-white dark:bg-[#1a1a1a] text-[#020b00] dark:text-white">{city}</option>
                       ))}
@@ -989,7 +989,7 @@ const EditEvent = () => {
               <SectionTitle icon={Music} title={t('organizer.createEvent.musicLineup')} />
               <div className="space-y-4">
                 <div>
-                  <Label>Music Style</Label>
+                  <Label>{t('organizer.createEvent.musicStyle', 'Music Style')}</Label>
                   <div className="flex flex-wrap gap-2">
                     {['Afrobeats', 'Amapiano', 'Techno', 'House', 'Hip Hop', 'R&B', 'Jazz', 'Reggae', 'Dancehall'].map(style => (
                       <button
@@ -997,7 +997,7 @@ const EditEvent = () => {
                         type="button"
                         onClick={() => {
                           if (formData.tags.includes(style)) {
-                            setFormData(prev => ({ ...prev, tags: prev.tags.filter(t => t !== style) }));
+                            setFormData(prev => ({ ...prev, tags: prev.tags.filter(tag => tag !== style) }));
                           } else {
                             setFormData(prev => ({ ...prev, tags: [...prev.tags, style] }));
                           }
@@ -1015,16 +1015,16 @@ const EditEvent = () => {
                 </div>
 
                 <div>
-                  <Label>DJ Line-up</Label>
+                  <Label>{t('organizer.createEvent.djLineupLabel', 'DJ Line-up')}</Label>
                   {artists.length === 0 ? (
-                    <p className="text-gray-500 text-sm">No DJs on the platform yet.</p>
+                    <p className="text-gray-500 text-sm">{t('organizer.createEvent.noDjsYet', 'No DJs on the platform yet.')}</p>
                   ) : (
                     <>
                       <input
                         type="text"
                         value={djSearch}
                         onChange={(e) => setDjSearch(e.target.value)}
-                        placeholder="Search DJs..."
+                        placeholder={t('organizer.createEvent.searchDjsPlaceholder', 'Search DJs...')}
                         className="w-full px-4 py-2 mb-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white text-sm focus:border-[#d3da0c] focus:outline-none transition-colors placeholder-gray-400 dark:placeholder-gray-500"
                       />
                       <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto pr-1">
@@ -1059,8 +1059,10 @@ const EditEvent = () => {
                       </div>
                       <p className="text-gray-500 text-xs mt-1.5">
                         {selectedDjs.length > 0
-                          ? `${selectedDjs.length} DJ${selectedDjs.length > 1 ? 's' : ''} selected. Tap to add or remove.`
-                          : 'Tap to select DJs for the line-up.'}
+                          ? (selectedDjs.length === 1
+                            ? t('organizer.createEvent.djsSelectedSingle', '{{count}} DJ selected. Tap to add or remove.', { count: selectedDjs.length })
+                            : t('organizer.createEvent.djsSelectedPlural', '{{count}} DJs selected. Tap to add or remove.', { count: selectedDjs.length }))
+                          : t('organizer.createEvent.tapToSelectDjs', 'Tap to select DJs for the line-up.')}
                       </p>
                     </>
                   )}
@@ -1086,7 +1088,7 @@ const EditEvent = () => {
                 ))}
                 <label className="flex flex-col items-center justify-center aspect-square border-2 border-dashed border-black/20 dark:border-white/20 rounded-lg cursor-pointer hover:border-[#d3da0c] transition-colors">
                   <Plus className="w-6 h-6 text-gray-500" />
-                  <span className="text-xs text-gray-500 mt-1">Add photos</span>
+                  <span className="text-xs text-gray-500 mt-1">{t('organizer.createEvent.addPhotos', 'Add photos')}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -1097,16 +1099,16 @@ const EditEvent = () => {
                 </label>
               </div>
               <div>
-                <Label>Cloud Photo Album Link (Google Drive, Baidu Netdisk, WeChat Album, iCloud, Dropbox)</Label>
+                <Label>{t('organizer.createEvent.cloudAlbumDesktopLabel', 'Cloud Photo Album Link (Google Drive, Baidu Netdisk, WeChat Album, iCloud, Dropbox)')}</Label>
                 <Input
                   type="url"
                   name="photoAlbumUrl"
                   value={formData.photoAlbumUrl}
                   onChange={handleChange}
-                  placeholder="https://drive.google.com/... or external cloud photo album URL"
+                  placeholder={t('organizer.createEvent.cloudAlbumDesktopPlaceholder', 'https://drive.google.com/... or external cloud photo album link')}
                 />
                 <p className="text-gray-500 text-xs mt-1.5">
-                  Attendees can open this cloud link directly from the event page and recaps page to view & download photos.
+                  {t('organizer.createEvent.cloudAlbumEditHint', 'Attendees can open this cloud link directly from the event page and recaps page to view & download photos.')}
                 </p>
               </div>
             </SectionCard>
@@ -1116,7 +1118,7 @@ const EditEvent = () => {
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                 <div className="flex items-center gap-2">
                   <Ticket className="w-5 h-5 text-[#d3da0c]" />
-                  <h3 className="text-[#020b00] dark:text-white font-semibold text-lg">{t('organizer.createEvent.tickets')}</h3>
+                  <h3 className="text-[#020b00] dark:text-white font-semibold text-lg">{t('organizer.createEvent.tickets', 'Tickets')}</h3>
                 </div>
                 <button
                   type="button"
@@ -1132,14 +1134,19 @@ const EditEvent = () => {
                       });
                       const data = await res.json();
                       if (res.ok) {
-                        toast.success(data.message || (nextClosed ? 'Ticket sales closed' : 'Ticket sales re-opened'));
+                        toast.success(
+                          data.message ||
+                            (nextClosed
+                              ? t('organizer.editEvent.salesClosedSuccess', 'Ticket sales closed')
+                              : t('organizer.editEvent.salesReopenedSuccess', 'Ticket sales re-opened'))
+                        );
                       } else {
                         setFormData(prev => ({ ...prev, ticketSalesClosed: !nextClosed }));
-                        toast.error(data.detail || 'Failed to update ticket sales status');
+                        toast.error(data.detail || t('organizer.manageEvents.salesStatusUpdateError', 'Failed to update ticket sales status'));
                       }
                     } catch {
                       setFormData(prev => ({ ...prev, ticketSalesClosed: !nextClosed }));
-                      toast.error('Failed to update ticket sales status');
+                      toast.error(t('organizer.manageEvents.salesStatusUpdateError', 'Failed to update ticket sales status'));
                     }
                   }}
                   className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors ${
@@ -1149,13 +1156,15 @@ const EditEvent = () => {
                   }`}
                 >
                   <Clock className="w-4 h-4" />
-                  {formData.ticketSalesClosed ? 'Re-open Ticket Sales' : 'Close Ticket Sales'}
+                  {formData.ticketSalesClosed
+                    ? t('organizer.editEvent.reopenTicketSales', 'Re-open Ticket Sales')
+                    : t('organizer.editEvent.closeTicketSales', 'Close Ticket Sales')}
                 </button>
               </div>
               {formData.ticketSalesClosed && (
                 <div className="mb-4 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-sm flex items-center gap-2.5">
                   <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>Ticket sales are currently <strong>closed</strong> for this event. Buyers cannot purchase tickets until you re-open sales.</span>
+                  <span>{t('organizer.editEvent.salesClosedNotice', 'Ticket sales are currently closed for this event. Buyers cannot purchase tickets until you re-open sales.')}</span>
                 </div>
               )}
               <div className="space-y-4">
@@ -1335,7 +1344,7 @@ const EditEvent = () => {
             </SectionCard>
 
             {/* Payment Setup - PROMINENT */}
-            <SectionCard className="border-[#d3da0c]/30 bg-[#d3da0c]/5">
+            <SectionCard className="border-[#233818]/25 dark:border-[#D4E600]/30 bg-[#d3da0c]/5">
               <div className="flex items-center gap-2 mb-4">
                 <CreditCard className="w-5 h-5 text-[#d3da0c]" />
                 <h3 className="text-[#020b00] dark:text-white font-semibold text-lg">{t('organizer.createEvent.paymentSetup')}</h3>
@@ -1353,7 +1362,7 @@ const EditEvent = () => {
                       name="ticketPrice"
                       value={formData.ticketPrice}
                       onChange={handleChange}
-                      placeholder="e.g. 150"
+                      placeholder={t('organizer.createEvent.ticketPriceExamplePlaceholder', 'e.g. 150')}
                       min="0"
                       step="0.01"
                       className="pl-12"
@@ -1385,9 +1394,9 @@ const EditEvent = () => {
                       )}
                       <div>
                         <p className="text-[#020b00] dark:text-white text-sm font-medium">
-                          {wechatQrPreview ? t('organizer.createEvent.changeQr') : t('organizer.createEvent.uploadQr')}
+                          {wechatQrPreview ? t('organizer.createEvent.changeQr', 'Change QR') : t('organizer.createEvent.uploadQr', 'Upload QR')}
                         </p>
-                        <p className="text-gray-500 text-xs">PNG, JPG up to 2MB</p>
+                        <p className="text-gray-500 text-xs">{t('organizer.createEvent.qrMaxSizeDesktopHint', 'PNG, JPG up to 2MB')}</p>
                       </div>
                     </label>
                   </div>
@@ -1395,7 +1404,7 @@ const EditEvent = () => {
 
                 {/* Alipay QR */}
                 <div>
-                  <Label>{t('organizer.createEvent.alipayQr')}</Label>
+                  <Label>{t('organizer.createEvent.alipayQr', 'Alipay QR')}</Label>
                   <div className="relative">
                     <input
                       type="file"
@@ -1409,7 +1418,7 @@ const EditEvent = () => {
                       className="flex items-center gap-3 p-4 bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 border-dashed rounded-xl cursor-pointer hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
                     >
                       {alipayQrPreview ? (
-                        <img src={alipayQrPreview} alt="Alipay QR" className="w-16 h-16 object-contain rounded-lg" />
+                        <img src={alipayQrPreview} alt={t('organizer.createEvent.alipayQr', 'Alipay QR')} className="w-16 h-16 object-contain rounded-lg" />
                       ) : (
                         <div className="w-16 h-16 bg-black/5 dark:bg-white/5 rounded-lg flex items-center justify-center">
                           <QrCode className="w-6 h-6 text-gray-500" />
@@ -1417,9 +1426,9 @@ const EditEvent = () => {
                       )}
                       <div>
                         <p className="text-[#020b00] dark:text-white text-sm font-medium">
-                          {alipayQrPreview ? t('organizer.createEvent.changeQr') : t('organizer.createEvent.uploadQr')}
+                          {alipayQrPreview ? t('organizer.createEvent.changeQr', 'Change QR') : t('organizer.createEvent.uploadQr', 'Upload QR')}
                         </p>
-                        <p className="text-gray-500 text-xs">PNG, JPG up to 2MB</p>
+                        <p className="text-gray-500 text-xs">{t('organizer.createEvent.qrMaxSizeDesktopHint', 'PNG, JPG up to 2MB')}</p>
                       </div>
                     </label>
                   </div>
@@ -1480,10 +1489,10 @@ const EditEvent = () => {
                           className="pl-12"
                         />
                       </div>
-                      <p className="text-gray-500 text-xs mt-1">Percentage promoters earn per ticket sale</p>
+                      <p className="text-gray-500 text-xs mt-1">{t('organizer.createEvent.commissionRateHint', 'Percentage promoters earn per ticket sale')}</p>
                     </div>
                     <div>
-                      <Label>{t('organizer.createEvent.discountPercent') || 'Referral Discount (%)'}</Label>
+                      <Label>{t('organizer.createEvent.discountPercent', 'Referral Discount (%)')}</Label>
                       <div className="relative">
                         <Percent className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
                         <Input
@@ -1498,10 +1507,10 @@ const EditEvent = () => {
                           className="pl-12"
                         />
                       </div>
-                      <p className="text-gray-500 text-xs mt-1">Discount buyers get when using a referral code</p>
+                      <p className="text-gray-500 text-xs mt-1">{t('organizer.createEvent.discountPercentHint', 'Discount buyers get when using a referral code')}</p>
                     </div>
                     <div>
-                      <Label>{t('organizer.createEvent.maxDiscountAmount') || 'Max Discount Amount'}</Label>
+                      <Label>{t('organizer.createEvent.maxDiscountAmount', 'Max Discount Amount')}</Label>
                       <div className="relative">
                         <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
                         <Input
@@ -1509,7 +1518,7 @@ const EditEvent = () => {
                           name="maxDiscountAmount"
                           value={formData.maxDiscountAmount}
                           onChange={handleChange}
-                          placeholder="Optional cap"
+                          placeholder={t('organizer.createEvent.optionalCap', 'Optional cap')}
                           min="0"
                           step="0.01"
                           className="pl-12"

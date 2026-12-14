@@ -15,7 +15,7 @@ from database import get_db
 from auth import get_current_user, require_organizer, staff_allows
 from models import (
     User, Event, TicketOrder, TicketOrderStatus, Ticket, TicketStatus, UserRole, Notification,
-    OrganizerFollow, OrganizerProfile, TicketTier,
+    OrganizerFollow, OrganizerProfile, TicketTier, UserFollow,
     EventPromoter, EventPromoterStatus, PromoterReferral, PromoterProfile
 )
 from services.ticketing_service import (
@@ -29,6 +29,58 @@ from services.sms_notifications import notify_user_ticket_approved, notify_user_
 router = APIRouter(prefix="/tickets", tags=["Tickets"])
 
 from utils.upload_storage import save_upload_securely, UploadValidationError
+
+
+def ensure_buyer_follows_organizer(db: Session, buyer_user_id: Optional[int], event: Optional[Event]) -> None:
+    """Ensure a ticket buyer follows both the event's OrganizerProfile and its owner User account."""
+    if not event or not event.organizer_id or not buyer_user_id:
+        return
+    try:
+        organizer_profile = db.query(OrganizerProfile).filter(
+            OrganizerProfile.id == event.organizer_id
+        ).first()
+        if not organizer_profile:
+            return
+        buyer = db.query(User).filter(User.id == buyer_user_id).first()
+        if not buyer or buyer.role in (UserRole.ADMIN, UserRole.SUPER_ADMIN):
+            return
+        organizer_user_id = organizer_profile.user_id
+        if organizer_user_id == buyer_user_id:
+            return
+
+        changed = False
+        existing_org_follow = db.query(OrganizerFollow).filter(
+            OrganizerFollow.user_id == buyer_user_id,
+            OrganizerFollow.organizer_id == event.organizer_id,
+        ).first()
+        if not existing_org_follow:
+            db.add(OrganizerFollow(user_id=buyer_user_id, organizer_id=event.organizer_id))
+            changed = True
+
+        if organizer_user_id:
+            existing_user_follow = db.query(UserFollow).filter(
+                UserFollow.follower_id == buyer_user_id,
+                UserFollow.following_id == organizer_user_id,
+            ).first()
+            if not existing_user_follow:
+                db.add(
+                    UserFollow(
+                        follower_id=buyer_user_id,
+                        following_id=organizer_user_id,
+                        status="accepted",
+                    )
+                )
+                changed = True
+            elif existing_user_follow.status != "accepted":
+                existing_user_follow.status = "accepted"
+                changed = True
+
+        if changed:
+            db.commit()
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning(f"Failed to auto-follow organizer for buyer {buyer_user_id}: {exc}")
+        db.rollback()
 
 
 def _create_notification(db: Session, user_id: int, title: str, message: str, notification_type: str, entity_type: str = None, entity_id: int = None):
@@ -201,6 +253,20 @@ def create_ticket_order(
     
     expected_amount = unit_price * quantity
     actual_payment_amount = payment_amount if payment_amount is not None else expected_amount
+    event_tiers = db.query(TicketTier).filter(TicketTier.event_id == event_id).all()
+    has_free_tier = any((t.price or 0) <= 0 for t in event_tiers)
+    is_truly_free = (
+        expected_amount <= 0
+        and (actual_payment_amount or 0) <= 0
+        and (not event_tiers or has_free_tier)
+    )
+
+    # Paid ticket orders MUST include a payment screenshot so the organizer can verify manually.
+    if not is_truly_free and not payment_screenshot:
+        raise HTTPException(
+            status_code=400,
+            detail="Payment screenshot is required for paid tickets so the organizer can verify and approve your order. / 请上传付款成功截图，主办方核验后才能批准并生成您的门票。",
+        )
     
     # Capacity check (event-level)
     current_sold = event.tickets_sold or 0
@@ -266,16 +332,8 @@ def create_ticket_order(
     db.commit()
     db.refresh(order)
     
-    # Auto-follow event organizer if exists
-    if event.organizer_id:
-        existing_follow = db.query(OrganizerFollow).filter(
-            OrganizerFollow.user_id == current_user.id,
-            OrganizerFollow.organizer_id == event.organizer_id
-        ).first()
-        if not existing_follow:
-            follow = OrganizerFollow(user_id=current_user.id, organizer_id=event.organizer_id)
-            db.add(follow)
-            db.commit()
+    # Auto-follow event organizer (both OrganizerFollow & universal UserFollow)
+    ensure_buyer_follows_organizer(db, current_user.id, event)
     
     # Instant notification: buyer confirmed payment via the app deep-link flow.
     # This is the manual-QR "callback" - the organizer's own Alipay/WeChat app
@@ -371,11 +429,82 @@ def get_my_ticket_orders(
             "cancel_reason": order.cancel_reason,
             "cancelled_at": order.cancelled_at.isoformat() if order.cancelled_at else None,
             "payer_name": order.payer_name,
+            "payment_screenshot": order.payment_screenshot,
             "ticket_tier_name": tier.name if tier else None,
             "created_at": order.created_at.isoformat() if order.created_at else None,
         })
     
     return {"orders": result}
+
+
+@router.post("/my-orders/{order_id}/upload-proof")
+def upload_missing_order_proof(
+    order_id: int,
+    payment_screenshot: UploadFile = File(...),
+    payment_reference: Optional[str] = Form(None),
+    payer_notes: Optional[str] = Form(None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Upload or update the payment proof screenshot for a pending ticket order."""
+    order = db.query(TicketOrder).filter(
+        TicketOrder.id == order_id,
+        TicketOrder.user_id == current_user.id
+    ).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    if order.status != TicketOrderStatus.PENDING:
+        raise HTTPException(status_code=400, detail="Only pending ticket orders can be updated with payment proof.")
+
+    try:
+        screenshot_url = save_upload_securely(
+            payment_screenshot,
+            "payment_proofs",
+            prefix=f"ticket_order_{order.id}",
+        )
+    except UploadValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    order.payment_screenshot = screenshot_url
+    order.screenshot_uploaded_at = datetime.now(timezone.utc)
+    if payment_reference and payment_reference.strip():
+        order.payment_reference = payment_reference.strip()
+    if payer_notes and payer_notes.strip():
+        order.payer_notes = payer_notes.strip()
+
+    db.commit()
+    db.refresh(order)
+
+    event = db.query(Event).filter(Event.id == order.event_id).first()
+    if event and event.organizer_id:
+        try:
+            organizer_profile = db.query(OrganizerProfile).filter(
+                OrganizerProfile.id == event.organizer_id
+            ).first()
+            if organizer_profile:
+                buyer_label = order.payer_name or current_user.first_name or current_user.email or "Attendee"
+                _create_notification(
+                    db=db,
+                    user_id=organizer_profile.user_id,
+                    title="Payment Screenshot Uploaded",
+                    message=(
+                        f"{buyer_label} uploaded payment proof for Order #{order.id} "
+                        f"('{event.title}', ¥{order.payment_amount or 0:.2f}). Ready for review."
+                    ),
+                    notification_type="ticket_payment_reported",
+                    entity_type="ticket_order",
+                    entity_id=order.id,
+                )
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).warning(f"Failed to notify organizer of uploaded proof: {e}")
+
+    return {
+        "message": "Payment screenshot uploaded successfully.",
+        "order_id": order.id,
+        "payment_screenshot": order.payment_screenshot,
+    }
 
 
 @router.post("/my-orders/{order_id}/cancel")
@@ -650,6 +779,13 @@ def approve_ticket_order(
     
     # Track promoter commission on approval
     _track_conversion_on_approval(db, order)
+
+    # Ensure attendee (or registered guest email user) follows organizer/business account
+    ensure_buyer_follows_organizer(db, order.user_id, event)
+    if order.is_guest_order and order.guest_email:
+        guest_user = db.query(User).filter(func.lower(User.email) == order.guest_email.strip().lower()).first()
+        if guest_user:
+            ensure_buyer_follows_organizer(db, guest_user.id, event)
 
     # Record canonical financial transaction (Direct QR if organizer QR configured -> 0% fee, NEVER withdrawable)
     try:

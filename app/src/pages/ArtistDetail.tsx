@@ -11,6 +11,7 @@ import {
   Heart, Loader2, Share2
 } from 'lucide-react';
 import UniversalShareModal from '@/components/ui/UniversalShareModal';
+import { triggerNativeShare } from '@/lib/nativeShare';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/store/authStore';
 import { usePlayerStore } from '@/store/playerStore';
@@ -20,6 +21,7 @@ import VerificationBadge from '@/components/VerificationBadge';
 import MessageModal from '@/components/MessageModal';
 import SafetyActionsMenu from '@/components/social/SafetyActionsMenu';
 import { slugify } from '@/lib/slug';
+import { trackActivity } from '@/lib/activityTracker';
 import {
   SpotifyIcon,
   AppleMusicIcon,
@@ -935,6 +937,18 @@ const ArtistDetail = () => {
     }
   }, [fetchArtistData, id]);
 
+  useEffect(() => {
+    if (artist?.id) {
+      trackActivity({
+        action_type: 'view_artist',
+        entity_type: 'artist',
+        entity_id: artist.id,
+        city: (artist as any).city || (artist as any).city_id,
+        genres: [artist.genre, ...((artist as any).genre_tags || [])].filter(Boolean) as string[],
+      });
+    }
+  }, [artist?.id]);
+
   // Check if current user is following this artist
   useEffect(() => {
     if (!artist?.id || !session?.access_token) return;
@@ -997,7 +1011,7 @@ const ArtistDetail = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-dvh pt-20 flex items-center justify-center bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white">
+      <div className="min-h-dvh pt-20 flex items-center justify-center bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white">
         <div className="animate-spin w-12 h-12 border-4 border-[#020b00] dark:border-[#d3da0c] border-t-transparent rounded-full" />
       </div>
     );
@@ -1005,7 +1019,7 @@ const ArtistDetail = () => {
 
   if (!artist) {
     return (
-      <div className="min-h-dvh pt-20 flex items-center justify-center bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white">
+      <div className="min-h-dvh pt-20 flex items-center justify-center bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white">
         <div className="text-center">
           <AlertCircle className="w-16 h-16 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-[#020b00] dark:text-white mb-2">{t('artistDetail.artistNotFound')}</h2>
@@ -1019,7 +1033,7 @@ const ArtistDetail = () => {
   }
 
   return (
-    <div className="min-h-dvh pt-20 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-24 bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white transition-colors duration-200">
+    <div className="min-h-dvh pt-20 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-24 bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white transition-colors duration-200">
       {/* Hero Section */}
       <div className="relative h-[400px] md:h-[500px] overflow-hidden bg-neutral-900 dark:bg-[#141414]">
         <img
@@ -1122,6 +1136,13 @@ const ArtistDetail = () => {
                         setIsFollowing(true);
                         setArtist(prev => prev ? { ...prev, followers_count: (prev.followers_count || 0) + 1 } : prev);
                         toast.success(t('artistDetail.followed'));
+                        trackActivity({
+                          action_type: 'follow_artist',
+                          entity_type: 'artist',
+                          entity_id: artist.id,
+                          city: (artist as any).city || (artist as any).city_id,
+                          genres: [artist.genre, ...((artist as any).genre_tags || [])].filter(Boolean) as string[],
+                        });
                         import('@/lib/analytics').then(({ Analytics }) => {
                           Analytics.trackEvent('profile_follow', 'social', { profile_type: 'artist', profile_id: artist.id, action: 'follow' });
                         });
@@ -1147,7 +1168,21 @@ const ArtistDetail = () => {
                   <span>{isFollowing ? t('artistDetail.following') : t('artistDetail.follow')}</span>
                 </button>
                 <button
-                  onClick={() => setIsShareModalOpen(true)}
+                  onClick={async () => {
+                    const handled = await triggerNativeShare({
+                      type: 'artist',
+                      id: artist.id,
+                      slug: artist.slug || slugify(artist.stage_name),
+                      title: artist.stage_name,
+                      subtitle: (artist.artist_type || 'Artist').toUpperCase(),
+                      image: artist.avatar_url || (artist as any).user?.avatar_url || (artist as any).press_kit_photo || (artist as any).cover_image,
+                      location: artist.city,
+                      description: artist.bio,
+                      price: (artist as any).performance_fee ? `¥${(artist as any).performance_fee}` : ((artist as any).hourly_rate ? `¥${(artist as any).hourly_rate}` : undefined),
+                      rating: artist.rating
+                    });
+                    if (!handled) setIsShareModalOpen(true);
+                  }}
                   className="flex-1 sm:flex-initial px-3.5 sm:px-5 py-2.5 sm:py-3.5 bg-neutral-100 dark:bg-white/10 text-[#020b00] dark:text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-neutral-200 dark:hover:bg-white/20 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 border border-black/5 dark:border-white/5"
                 >
                   <Share2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-[#020b00] dark:text-[#d3da0c]" />
@@ -1168,10 +1203,10 @@ const ArtistDetail = () => {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-12">
-        <div className="grid lg:grid-cols-3 gap-6 sm:gap-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-12 w-full min-w-0">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 min-w-0">
           {/* Left Column - Main Info */}
-          <div className="lg:col-span-2 space-y-6 sm:space-y-8">
+          <div className="lg:col-span-2 space-y-6 sm:space-y-8 min-w-0">
             {/* Tabs */}
             <div className="flex gap-1.5 sm:gap-2 border-b border-black/10 dark:border-white/10 pb-3 overflow-x-auto hide-scrollbar">
               {[
@@ -1487,7 +1522,7 @@ const ArtistDetail = () => {
 
                 {/* Write a Review */}
                 {completedBookingWithArtist && !hasAlreadyReviewed && !showReviewForm && (
-                  <div className="bg-neutral-50 dark:bg-[#111111] rounded-2xl p-6 border border-[#d3da0c]/30 shadow-xs dark:shadow-none">
+                  <div className="bg-neutral-50 dark:bg-[#111111] rounded-2xl p-6 border border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none">
                     <p className="text-[#020b00] dark:text-white font-medium mb-2">{t('artistDetail.leaveReview') || 'You booked this artist'}</p>
                     <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">{t('artistDetail.shareExperience') || 'Share your experience by leaving a review.'}</p>
                     <button
@@ -1653,7 +1688,7 @@ const ArtistDetail = () => {
             </div>
 
             {/* Book Now Card */}
-            <div className="bg-gradient-to-br from-[#d3da0c]/10 to-[#d3da0c]/5 dark:from-[#d3da0c]/20 dark:to-[#d3da0c]/5 rounded-2xl p-6 border border-[#d3da0c]/30 shadow-xs dark:shadow-none">
+            <div className="bg-gradient-to-br from-[#d3da0c]/10 to-[#d3da0c]/5 dark:from-[#d3da0c]/20 dark:to-[#d3da0c]/5 rounded-2xl p-6 border border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none">
               <p className="text-gray-700 dark:text-gray-300 mb-4 font-medium">{t('artistDetail.readyToBook')}</p>
               <button
                 onClick={() => setShowBookingModal(true)}

@@ -11,14 +11,16 @@ import App from './App.tsx'
 import { pushManager } from './lib/pushNotifications'
 
 // ── Chunk-load failure recovery ──
-// After a deploy, hashed JS chunks change. An installed PWA can hold a stale
-// index.html that references deleted chunks → white screen. When Vite fails to
-// preload a chunk, force a network reload (once) so the fresh HTML is fetched.
-let __chunkReloaded = false
+// After a deploy, an installed web PWA can hold a stale index.html referencing
+// old hashed JS chunks. Never run this inside Capacitor native shells (where all
+// assets are local) and enforce a sessionStorage cooldown so reload loops cannot happen.
+const CHUNK_RELOAD_KEY = 'soundit_chunk_reload_at'
 function reloadForFreshAssets() {
-  if (__chunkReloaded) return
-  __chunkReloaded = true
+  if (Capacitor.isNativePlatform()) return
   try {
+    const last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || '0')
+    if (last && Date.now() - last < 30000) return
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()))
     if ('caches' in window) {
       caches.keys().then((names) => names.forEach((n) => caches.delete(n)))
     }
@@ -31,7 +33,7 @@ window.addEventListener('vite:preloadError', (e) => {
 })
 window.addEventListener('error', (e) => {
   const msg = String(e?.message || '')
-  if (/Loading chunk|dynamically imported module|Failed to fetch/i.test(msg)) {
+  if (/Loading chunk|Importing a module script failed|Failed to fetch dynamically imported module/i.test(msg)) {
     reloadForFreshAssets()
   }
 })
@@ -45,7 +47,7 @@ function CapacitorInit() {
     // Initialize native plugins when running inside Capacitor (iOS & Android)
     if (Capacitor.isNativePlatform()) {
       StatusBar.setStyle({ style: StatusBarStyle.Dark }).catch(() => {})
-      StatusBar.setBackgroundColor({ color: '#020b00' }).catch(() => {})
+      StatusBar.setBackgroundColor({ color: '#060D06' }).catch(() => {})
       // Unified edge-to-edge on both iOS and Android; CSS env(safe-area-inset-*)
       // handles exact status bar & home indicator clearance with zero double-insets.
       StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {})
@@ -56,10 +58,23 @@ function CapacitorInit() {
 
 function ServiceWorkerInit() {
   useEffect(() => {
-    // Register service worker for push notifications (web only)
-    if ('serviceWorker' in navigator && !Capacitor.isNativePlatform()) {
-      pushManager.init().catch(() => {});
+    if (!('serviceWorker' in navigator)) return;
+
+    // Never allow a leftover service worker inside the native Capacitor WebView shell.
+    if (Capacitor.isNativePlatform()) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+        .catch(() => {});
+      return;
     }
+
+    // Always register & refresh PWA service worker on web (even on iOS Safari tabs without PushManager).
+    navigator.serviceWorker
+      .register('/service-worker.js')
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {});
+    pushManager.init().catch(() => {});
   }, [])
   return null
 }

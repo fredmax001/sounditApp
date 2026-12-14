@@ -10,6 +10,7 @@ import VerificationBadge from '@/components/VerificationBadge';
 import ReviewsSection from '@/components/ReviewsSection';
 import MessageModal from '@/components/MessageModal';
 import UniversalShareModal from '@/components/ui/UniversalShareModal';
+import { triggerNativeShare } from '@/lib/nativeShare';
 import { slugify } from '@/lib/slug';
 
 interface Product {
@@ -109,7 +110,7 @@ export default function VendorDetail() {
 
   if (!vendor) {
     return (
-      <div className="min-h-dvh pt-20 flex items-center justify-center bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white">
+      <div className="min-h-dvh pt-20 flex items-center justify-center bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white">
         <div className="text-center">
           <Store className="w-16 h-16 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-[#020b00] dark:text-white mb-2">{t('vendorDetail.notFound') || 'Vendor not found'}</h2>
@@ -122,7 +123,7 @@ export default function VendorDetail() {
   }
 
   return (
-    <div className="min-h-dvh pt-20 pb-24 bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white transition-colors duration-200">
+    <div className="min-h-dvh pt-20 pb-24 bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white transition-colors duration-200">
       {/* Hero */}
       <div className="relative h-[300px] md:h-[400px] overflow-hidden bg-neutral-900 dark:bg-[#141414]">
         {vendor.banner_url || vendor.logo_url ? (
@@ -240,7 +241,20 @@ export default function VendorDetail() {
                   </button>
                 )}
                 <button
-                  onClick={() => setIsShareModalOpen(true)}
+                  onClick={async () => {
+                    const handled = await triggerNativeShare({
+                      type: 'vendor',
+                      id: vendor.id,
+                      slug: vendor.slug || slugify(vendor.business_name),
+                      title: vendor.business_name,
+                      subtitle: (vendor.vendor_type || 'Vendor').toUpperCase(),
+                      image: vendor.logo_url || vendor.banner_url || (vendor as any).user?.avatar_url,
+                      location: vendor.city || vendor.address,
+                      description: vendor.description,
+                      rating: vendor.rating
+                    });
+                    if (!handled) setIsShareModalOpen(true);
+                  }}
                   className="px-8 py-4 bg-neutral-100 dark:bg-white/10 text-[#020b00] dark:text-white font-bold rounded-xl hover:bg-neutral-200 dark:hover:bg-white/20 transition-colors flex items-center gap-2 border border-black/5 dark:border-white/5"
                 >
                   <Share2 className="w-5 h-5 text-[#020b00] dark:text-[#d3da0c]" />
@@ -253,19 +267,19 @@ export default function VendorDetail() {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid lg:grid-cols-3 gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full min-w-0">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 min-w-0">
           {/* Left Column */}
-          <div className="lg:col-span-2 space-y-8">
-            <section className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-6 shadow-xs dark:shadow-none">
+          <div className="lg:col-span-2 space-y-8 min-w-0">
+            <section className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-6 shadow-xs dark:shadow-none min-w-0">
               <h2 className="text-xl font-bold text-[#020b00] dark:text-white mb-4">{t('vendorDetail.about') || 'About'}</h2>
-              <p className="text-gray-700 dark:text-gray-300 leading-relaxed">{vendor.description || t('vendorDetail.noDescription') || 'No description available.'}</p>
+              <p className="text-gray-700 dark:text-gray-300 leading-relaxed break-words [overflow-wrap:anywhere]">{vendor.description || t('vendorDetail.noDescription') || 'No description available.'}</p>
             </section>
 
-            <section>
+            <section className="min-w-0">
               <h2 className="text-xl font-bold text-[#020b00] dark:text-white mb-4">{t('vendorDetail.products') || 'Products'}</h2>
               {vendor.products && vendor.products.length > 0 ? (
-                <div className="grid sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
                   {vendor.products.map((product) => (
                     <div key={product.id} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-xl p-4 flex gap-4 shadow-xs dark:shadow-none">
                       <div className="w-20 h-20 rounded-lg bg-neutral-100 dark:bg-gray-800 flex-shrink-0 overflow-hidden">

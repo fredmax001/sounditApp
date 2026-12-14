@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users, UserPlus, Mail, Shield, X, Loader2, Phone, Lock, User, Eye, EyeOff,
   QrCode, ClipboardList, Check, Search, DollarSign, CreditCard, Wallet,
-  Pencil, MoreVertical, Layers, Clock, ArrowLeft
+  Pencil, MoreVertical, Layers, Clock, ArrowLeft, Copy, Send
 } from 'lucide-react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
@@ -156,7 +156,7 @@ const Staff = () => {
       });
       setStaff(mapped);
     } catch {
-      toast.error(t('business.staff.failedToLoadStaff') || 'Failed to load staff members');
+      toast.error(t('business.staff.failedToLoadStaff', 'Failed to load staff members'));
     } finally {
       setLoading(false);
     }
@@ -280,19 +280,19 @@ const Staff = () => {
     e.preventDefault();
 
     if (!formData.fullName.trim()) {
-      toast.error(t('business.staff.pleaseEnterFullName') || 'Please enter full name');
+      toast.error(t('business.staff.pleaseEnterFullName', 'Please enter full name'));
       return;
     }
     if (!formData.login.trim()) {
-      toast.error(t('business.staff.pleaseEnterLogin') || 'Please enter login');
+      toast.error(t('business.staff.pleaseEnterLogin', 'Please enter login'));
       return;
     }
-    if (!editingStaffId && !selectedUser && !formData.password.trim()) {
-      toast.error(t('business.staff.pleaseEnterPassword') || 'Please enter password');
+    if (!editingStaffId && !formData.password.trim()) {
+      toast.error(t('business.staff.pleaseEnterAccessPin', 'Please assign an Access PIN / Password for your staff member'));
       return;
     }
     if (!formData.email.trim() || !formData.email.includes('@')) {
-      toast.error(t('business.staff.pleaseEnterValidEmail') || 'Please enter a valid email');
+      toast.error(t('business.staff.pleaseEnterValidEmail', 'Please enter a valid email address'));
       return;
     }
 
@@ -326,16 +326,24 @@ const Staff = () => {
       });
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: 'Failed to save staff' }));
-        throw new Error(err.detail || 'Failed to save staff');
+        const err = await res.json().catch(() => ({ detail: t('business.staff.failedToSaveStaff', 'Failed to save staff') }));
+        throw new Error(err.detail || t('business.staff.failedToSaveStaff', 'Failed to save staff'));
       }
 
+      const result = await res.json().catch(() => ({}));
       await fetchStaff();
-      toast.success(
-        editingStaffId
-          ? 'Staff member updated successfully'
-          : (t('business.staff.staffAdded') || 'Staff member saved successfully')
-      );
+
+      if (editingStaffId) {
+        toast.success(t('business.staff.staffUpdated', 'Staff member updated successfully'));
+      } else {
+        const channels: string[] = [];
+        if (result.push_sent || result.in_app_sent) channels.push(t('business.staff.channelAppNotification', 'app notification'));
+        if (result.email_sent) channels.push(t('business.staff.channelEmailInvite', 'email invite'));
+        const channelNote = channels.length > 0
+          ? t('business.staff.sentViaChannelsNote', 'Sent via {{channels}}. Share the Access PIN/Password with them.', { channels: channels.join(' & ') })
+          : t('business.staff.shareAccessNote', 'Share the login link, email, and Access PIN/Password with them.');
+        toast.success(t('business.staff.staffAddedWithNote', 'Staff member added! {{note}}', { note: channelNote }), { duration: 5000 });
+      }
       setShowInviteModal(false);
       setEditingStaffId(null);
       setFormData({
@@ -350,7 +358,7 @@ const Staff = () => {
       setSelectedUser(null);
       setAddMode('new');
     } catch (err: any) {
-      toast.error(err.message || t('business.staff.failedToAddStaff') || 'Failed to save staff member');
+      toast.error(err.message || t('business.staff.failedToAddStaff', 'Failed to add staff member'));
     } finally {
       setIsInviting(false);
     }
@@ -365,9 +373,9 @@ const Staff = () => {
       });
       if (!res.ok) throw new Error('Failed to remove');
       setStaff(prev => prev.filter(s => s.id !== id));
-      toast.success(t('business.staff.staffMemberRemoved'));
+      toast.success(t('business.staff.staffMemberRemoved', 'Staff member removed'));
     } catch {
-      toast.error(t('business.staff.failedToRemoveStaff') || 'Failed to remove staff member');
+      toast.error(t('business.staff.failedToRemoveStaff', 'Failed to remove staff member'));
     }
   };
 
@@ -381,9 +389,46 @@ const Staff = () => {
       });
       if (!res.ok) throw new Error('Failed to update status');
       setStaff(prev => prev.map(s => s.id === id ? { ...s, status: newStatus as 'Active' | 'Pending' } : s));
-      toast.success(t('business.staff.statusUpdated') || 'Status updated');
+      toast.success(t('business.staff.statusUpdated', 'Status updated'));
     } catch {
-      toast.error(t('business.staff.failedToAddStaff') || 'Failed to update status');
+      toast.error(t('business.staff.failedToUpdateStatus', 'Failed to update status'));
+    }
+  };
+
+  const handleCopyInviteDetails = async (member: StaffMember) => {
+    setActiveMenuId(null);
+    const invitePath = member.status === 'Pending'
+      ? `https://sounditent.com/notifications?staff_invite=${member.id}`
+      : 'https://sounditent.com/login';
+    const text =
+      t('business.staff.clipboardInviteHeader', 'Sound It {{role}} Access', { role: member.role }) + '\n' +
+      t('business.staff.clipboardLinkLine', 'Link: {{link}}', { link: invitePath }) + '\n' +
+      t('business.staff.clipboardEmailLine', 'Email: {{email}}', { email: member.email }) + '\n' +
+      t('business.staff.clipboardInstructionsLine', 'Instructions: Open the link (or Sound It app Notifications), accept your {{role}} invitation, and enter your Email + the Access PIN/Password provided directly by the organizer.', { role: member.role });
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(t('business.staff.accessCopied', 'Access link & instructions copied! Send this + their PIN/Password.'));
+    } catch {
+      toast.info(invitePath);
+    }
+  };
+
+  const handleResendInvite = async (member: StaffMember) => {
+    setActiveMenuId(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/business/staff/${member.id}/resend-invite`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session?.access_token || ''}` },
+      });
+      if (!res.ok) throw new Error('Failed to resend invite');
+      const data = await res.json().catch(() => ({}));
+      const sentVia = [
+        (data.push_sent || data.in_app_sent) ? t('business.staff.channelAppNotification', 'app notification') : null,
+        data.email_sent ? t('business.staff.channelEmail', 'email') : null,
+      ].filter(Boolean).join(' & ');
+      toast.success(sentVia ? t('business.staff.invitationResentVia', 'Invitation re-sent via {{channels}}!', { channels: sentVia }) : t('business.staff.invitationProcessed', 'Invitation processed.'));
+    } catch {
+      toast.error(t('business.staff.failedToResendInvite', 'Failed to resend invitation'));
     }
   };
 
@@ -392,24 +437,41 @@ const Staff = () => {
   const activeStaffCount = staff.filter(s => s.status === 'Active').length;
   const pendingStaffCount = staff.filter(s => s.status === 'Pending').length;
 
+  const getRoleLabel = (role: StaffRole) => {
+    switch (role) {
+      case 'Manager':
+        return t('business.staff.roleNameManager', 'Manager');
+      case 'Finance':
+        return t('business.staff.roleNameFinance', 'Finance');
+      case 'Cashier':
+        return t('business.staff.roleNameCashier', 'Cashier');
+      case 'Guest Check-In':
+        return t('business.staff.roleNameGuestCheckIn', 'Guest Check-In');
+      case 'Scanner':
+        return t('business.staff.roleNameScanner', 'Scanner');
+      default:
+        return role;
+    }
+  };
+
   return (
-    <div className="min-h-dvh bg-[#020b00] text-white pb-28 pt-2 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pb-28 pt-2 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
       {/* Page Title & Glowing 3D Team Graphic */}
       <div className="flex items-start justify-between gap-4 pt-2 pb-6">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Staff
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#020b00] dark:text-white tracking-tight">
+            {t('business.staff.title', 'Staff')}
           </h1>
-          <p className="text-xs sm:text-sm text-gray-400 mt-1.5 max-w-[17.5rem] sm:max-w-md leading-relaxed">
-            Invite team members and assign roles to help manage your events.
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mt-1.5 max-w-[17.5rem] sm:max-w-md leading-relaxed">
+            {t('business.staff.subtitle', 'Invite staff members and assign roles to help manage your events.')}
           </p>
         </div>
 
         {/* 3D Glowing Green Team Illustration matching reference */}
         <div className="relative shrink-0 w-20 h-16 sm:w-24 sm:h-20 flex items-center justify-center">
-          <div className="absolute inset-0 bg-emerald-500/25 blur-xl rounded-full" />
+          <div className="absolute inset-0 bg-emerald-500/20 dark:bg-emerald-500/25 blur-xl rounded-full" />
           <svg
-            className="w-16 h-16 sm:w-20 sm:h-20 relative z-10 drop-shadow-[0_0_16px_rgba(16,185,129,0.55)]"
+            className="w-16 h-16 sm:w-20 sm:h-20 relative z-10 drop-shadow-[0_0_16px_rgba(16,185,129,0.45)]"
             viewBox="0 0 100 80"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
@@ -439,17 +501,17 @@ const Staff = () => {
         {/* Card 1: Finance Workspace */}
         <Link
           to="/dashboard/business/finance"
-          className="bg-[#0b140b] hover:bg-[#111e11] border border-white/5 hover:border-emerald-500/30 rounded-2xl p-3 sm:p-4 flex flex-col justify-between transition-all group active:scale-[0.98]"
+          className="bg-neutral-50 dark:bg-[#0b140b] hover:bg-neutral-100 dark:hover:bg-[#111e11] border border-black/10 dark:border-white/5 hover:border-emerald-500/40 dark:hover:border-emerald-500/30 rounded-2xl p-3 sm:p-4 flex flex-col justify-between transition-all group active:scale-[0.98] shadow-sm dark:shadow-none"
         >
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-2 text-emerald-400 group-hover:scale-105 transition-transform">
-            <Layers className="w-4 h-4 text-emerald-400" />
+          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-2 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
+            <Layers className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div>
-            <span className="block text-[0.6875rem] sm:text-xs font-semibold text-white/90 leading-tight">
-              Finance
+            <span className="block text-[0.6875rem] sm:text-xs font-semibold text-[#020b00] dark:text-white/90 leading-tight">
+              {t('business.staff.financeWorkspaceLine1', 'Finance')}
             </span>
-            <span className="block text-[0.6875rem] sm:text-xs font-semibold text-white/90 leading-tight">
-              Workspace
+            <span className="block text-[0.6875rem] sm:text-xs font-semibold text-[#020b00] dark:text-white/90 leading-tight">
+              {t('business.staff.financeWorkspaceLine2', 'Workspace')}
             </span>
           </div>
         </Link>
@@ -458,17 +520,17 @@ const Staff = () => {
         <button
           type="button"
           onClick={() => openAddModalWithRole('Finance')}
-          className="bg-[#0b140b] hover:bg-[#111e11] border border-white/5 hover:border-emerald-500/30 rounded-2xl p-3 sm:p-4 flex flex-col justify-between transition-all group text-left active:scale-[0.98]"
+          className="bg-neutral-50 dark:bg-[#0b140b] hover:bg-neutral-100 dark:hover:bg-[#111e11] border border-black/10 dark:border-white/5 hover:border-emerald-500/40 dark:hover:border-emerald-500/30 rounded-2xl p-3 sm:p-4 flex flex-col justify-between transition-all group text-left active:scale-[0.98] shadow-sm dark:shadow-none"
         >
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-2 text-emerald-400 group-hover:scale-105 transition-transform">
-            <UserPlus className="w-4 h-4 text-emerald-400" />
+          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-2 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
+            <UserPlus className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div>
-            <span className="block text-[0.6875rem] sm:text-xs font-semibold text-white/90 leading-tight">
-              Add Finance
+            <span className="block text-[0.6875rem] sm:text-xs font-semibold text-[#020b00] dark:text-white/90 leading-tight">
+              {t('business.staff.addFinanceLine1', 'Add Finance')}
             </span>
-            <span className="block text-[0.6875rem] sm:text-xs font-semibold text-white/90 leading-tight">
-              Staff
+            <span className="block text-[0.6875rem] sm:text-xs font-semibold text-[#020b00] dark:text-white/90 leading-tight">
+              {t('business.staff.addFinanceLine2', 'Staff')}
             </span>
           </div>
         </button>
@@ -484,10 +546,10 @@ const Staff = () => {
           </div>
           <div>
             <span className="block text-[0.6875rem] sm:text-xs font-extrabold text-black leading-tight">
-              Invite
+              {t('business.staff.inviteLine1', 'Invite')}
             </span>
             <span className="block text-[0.6875rem] sm:text-xs font-extrabold text-black leading-tight">
-              Staff
+              {t('business.staff.inviteLine2', 'Staff')}
             </span>
           </div>
         </button>
@@ -496,66 +558,68 @@ const Staff = () => {
       {/* Statistics 2x2 Grid */}
       <div className="grid grid-cols-2 gap-3 mb-8">
         {/* Total Staff */}
-        <div className="bg-[#0a1209] border border-white/5 rounded-2xl p-4">
-          <div className="flex items-center gap-2 text-gray-400 mb-2">
-            <Users className="w-4 h-4 text-gray-400" />
-            <span className="text-xs font-medium text-gray-400">Total Staff</span>
+        <div className="bg-neutral-50 dark:bg-[#0a1209] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-2xl p-4">
+          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 mb-2">
+            <Users className="w-4 h-4 text-gray-600 dark:text-gray-400" />
+            <span className="text-xs font-medium text-gray-600 dark:text-gray-400">{t('business.staff.totalStaff', 'Total Staff')}</span>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-white">{totalStaffCount}</p>
+          <p className="text-2xl sm:text-3xl font-extrabold text-[#020b00] dark:text-white">{totalStaffCount}</p>
         </div>
 
         {/* Finance Staff */}
-        <div className="bg-[#0a1209] border border-emerald-500/20 rounded-2xl p-4">
-          <div className="flex items-center gap-2 text-emerald-400 mb-2">
-            <Layers className="w-4 h-4 text-emerald-400" />
-            <span className="text-xs font-medium text-gray-400">Finance Staff</span>
+        <div className="bg-neutral-50 dark:bg-[#0a1209] border border-emerald-500/30 dark:border-emerald-500/20 shadow-sm dark:shadow-none rounded-2xl p-4">
+          <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 mb-2">
+            <Layers className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <span className="text-xs font-medium text-gray-600 dark:text-gray-400">{t('business.staff.financeStaff', 'Finance Staff')}</span>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-white">{financeStaffCount}</p>
+          <p className="text-2xl sm:text-3xl font-extrabold text-[#020b00] dark:text-white">{financeStaffCount}</p>
         </div>
 
         {/* Active Staff */}
-        <div className="bg-[#0a1209] border border-white/5 rounded-2xl p-4">
-          <div className="flex items-center gap-2 text-emerald-400 mb-2">
-            <Shield className="w-4 h-4 text-emerald-400" />
-            <span className="text-xs font-medium text-gray-400">Active</span>
+        <div className="bg-neutral-50 dark:bg-[#0a1209] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-2xl p-4">
+          <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 mb-2">
+            <Shield className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <span className="text-xs font-medium text-gray-600 dark:text-gray-400">{t('business.staff.active', 'Active')}</span>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-white">{activeStaffCount}</p>
+          <p className="text-2xl sm:text-3xl font-extrabold text-[#020b00] dark:text-white">{activeStaffCount}</p>
         </div>
 
         {/* Pending Staff */}
-        <div className="bg-[#0a1209] border border-white/5 rounded-2xl p-4">
-          <div className="flex items-center gap-2 text-yellow-400 mb-2">
-            <Clock className="w-4 h-4 text-yellow-400" />
-            <span className="text-xs font-medium text-gray-400">Pending</span>
+        <div className="bg-neutral-50 dark:bg-[#0a1209] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-2xl p-4">
+          <div className="flex items-center gap-2 text-amber-600 dark:text-yellow-400 mb-2">
+            <Clock className="w-4 h-4 text-amber-600 dark:text-yellow-400" />
+            <span className="text-xs font-medium text-gray-600 dark:text-gray-400">{t('business.staff.pending', 'Pending')}</span>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-white">{pendingStaffCount}</p>
+          <p className="text-2xl sm:text-3xl font-extrabold text-[#020b00] dark:text-white">{pendingStaffCount}</p>
         </div>
       </div>
 
       {/* Team Members Section */}
       <div className="space-y-3">
         <div className="flex items-center justify-between pb-1">
-          <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">Team Members</h2>
-          <span className="text-[0.6875rem] font-medium text-gray-400 bg-white/5 px-2.5 py-0.5 rounded-full border border-white/5">
-            {totalStaffCount} {totalStaffCount === 1 ? 'Member' : 'Members'}
+          <h2 className="text-base sm:text-lg font-bold text-[#020b00] dark:text-white tracking-tight">{t('business.staff.teamMembers', 'Team Members')}</h2>
+          <span className="text-[0.6875rem] font-medium text-gray-600 dark:text-gray-400 bg-black/5 dark:bg-white/5 px-2.5 py-0.5 rounded-full border border-black/10 dark:border-white/5">
+            {totalStaffCount === 1
+              ? t('business.staff.memberSingle', '{{count}} Member', { count: totalStaffCount })
+              : t('business.staff.memberPlural', '{{count}} Members', { count: totalStaffCount })}
           </span>
         </div>
 
         {loading ? (
-          <div className="bg-[#0a1209] rounded-2xl border border-white/5 p-12 text-center">
-            <Loader2 className="w-8 h-8 text-[#d3da0c] mx-auto mb-3 animate-spin" />
-            <p className="text-xs text-gray-400">Loading team members...</p>
+          <div className="bg-neutral-50 dark:bg-[#0a1209] rounded-2xl border border-black/10 dark:border-white/5 p-12 text-center">
+            <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] mx-auto mb-3 animate-spin" />
+            <p className="text-xs text-gray-600 dark:text-gray-400">{t('business.staff.loadingTeam', 'Loading team members...')}</p>
           </div>
         ) : staff.length === 0 ? (
-          <div className="bg-[#0a1209] rounded-2xl border border-white/5 p-10 text-center">
-            <Users className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-            <p className="text-white font-medium text-sm mb-1">No staff members yet</p>
-            <p className="text-gray-400 text-xs mb-4">Invite staff or cashiers to manage entry and finance.</p>
+          <div className="bg-neutral-50 dark:bg-[#0a1209] rounded-2xl border border-black/10 dark:border-white/5 p-10 text-center">
+            <Users className="w-12 h-12 text-gray-400 dark:text-gray-600 mx-auto mb-3" />
+            <p className="text-[#020b00] dark:text-white font-medium text-sm mb-1">{t('business.staff.noStaffMembers', 'No staff members yet.')}</p>
+            <p className="text-gray-600 dark:text-gray-400 text-xs mb-4">{t('business.staff.noStaffMembersEmptyHint', 'Invite staff or cashiers to manage entry and finance.')}</p>
             <button
               onClick={() => openAddModalWithRole('Finance')}
               className="px-4 py-2 bg-[#d3da0c] text-black font-semibold rounded-xl text-xs"
             >
-              Add First Staff Member
+              {t('business.staff.addFirstStaffMember', 'Add First Staff Member')}
             </button>
           </div>
         ) : (
@@ -567,7 +631,7 @@ const Staff = () => {
               return (
                 <div
                   key={member.id}
-                  className="bg-[#0b140b] border border-white/8 rounded-2xl p-4 sm:p-5 relative shadow-sm"
+                  className="bg-white dark:bg-[#0b140b] border border-black/10 dark:border-white/8 rounded-2xl p-4 sm:p-5 relative shadow-sm"
                 >
                   {/* Top Row: Avatar + Name + Role Tag + Status Badge + 3-dots */}
                   <div className="flex items-center justify-between gap-3">
@@ -578,11 +642,11 @@ const Staff = () => {
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="text-white font-semibold text-sm truncate">
+                          <p className="text-[#020b00] dark:text-white font-semibold text-sm truncate">
                             {member.fullName}
                           </p>
                           {isFinance && (
-                            <span className="text-gray-400 text-xs font-normal">Finance</span>
+                            <span className="text-gray-600 dark:text-gray-400 text-xs font-normal">{t('business.staff.roleNameFinance', 'Finance')}</span>
                           )}
                         </div>
                       </div>
@@ -593,11 +657,11 @@ const Staff = () => {
                       <span
                         className={`text-[0.6875rem] font-medium px-2.5 py-0.5 rounded-full border ${
                           member.status === 'Active'
-                            ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                            : 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30'
+                            ? 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+                            : 'bg-amber-500/15 dark:bg-yellow-500/20 text-amber-700 dark:text-yellow-400 border-amber-500/30'
                         }`}
                       >
-                        {member.status}
+                        {member.status === 'Active' ? t('business.staff.active', 'Active') : t('business.staff.pending', 'Pending')}
                       </span>
 
                       {/* 3-dots Dropdown Trigger */}
@@ -605,8 +669,8 @@ const Staff = () => {
                         <button
                           type="button"
                           onClick={() => setActiveMenuId(activeMenuId === member.id ? null : member.id)}
-                          className="p-1 text-gray-400 hover:text-white rounded-lg transition-colors"
-                          aria-label="Actions"
+                          className="p-1 text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white rounded-lg transition-colors"
+                          aria-label={t('common.actions', 'Actions')}
                         >
                           <MoreVertical className="w-4 h-4" />
                         </button>
@@ -615,28 +679,44 @@ const Staff = () => {
                         {activeMenuId === member.id && (
                           <div
                             ref={menuRef}
-                            className="absolute right-0 top-8 z-30 w-44 bg-[#121c10] border border-white/10 rounded-xl shadow-2xl py-1 text-xs"
+                            className="absolute right-0 top-8 z-30 w-52 bg-white dark:bg-[#121c10] border border-black/10 dark:border-white/10 rounded-xl shadow-2xl py-1 text-xs"
                           >
                             <button
-                              onClick={() => openEditModal(member)}
-                              className="w-full text-left px-3 py-2 text-gray-200 hover:bg-white/10 flex items-center gap-2"
+                              onClick={() => handleCopyInviteDetails(member)}
+                              className="w-full text-left px-3 py-2 text-gray-800 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2"
                             >
-                              <Pencil className="w-3.5 h-3.5 text-gray-400" />
-                              Edit Role & Permissions
+                              <Copy className="w-3.5 h-3.5 text-[#233818] dark:text-[#d3da0c]" />
+                              {t('business.staff.copyLoginLinkInfo', 'Copy Login Link & Info')}
+                            </button>
+                            <button
+                              onClick={() => handleResendInvite(member)}
+                              className="w-full text-left px-3 py-2 text-gray-800 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2"
+                            >
+                              <Send className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                              {t('business.staff.resendNotificationEmail', 'Resend Notification & Email')}
+                            </button>
+                            <button
+                              onClick={() => openEditModal(member)}
+                              className="w-full text-left px-3 py-2 text-gray-800 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2"
+                            >
+                              <Pencil className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
+                              {t('business.staff.editRolePermissions', 'Edit Role & Permissions')}
                             </button>
                             <button
                               onClick={() => toggleStatus(member.id, member.status)}
-                              className="w-full text-left px-3 py-2 text-gray-200 hover:bg-white/10 flex items-center gap-2"
+                              className="w-full text-left px-3 py-2 text-gray-800 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2"
                             >
-                              <Shield className="w-3.5 h-3.5 text-gray-400" />
-                              Set as {member.status === 'Active' ? 'Pending' : 'Active'}
+                              <Shield className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
+                              {member.status === 'Active'
+                                ? t('business.staff.setAsPending', 'Set as Pending')
+                                : t('business.staff.setAsActive', 'Set as Active')}
                             </button>
                             <button
                               onClick={() => handleRemoveMember(member.id)}
-                              className="w-full text-left px-3 py-2 text-red-400 hover:bg-red-500/10 flex items-center gap-2"
+                              className="w-full text-left px-3 py-2 text-red-600 dark:text-red-400 hover:bg-red-500/10 flex items-center gap-2"
                             >
                               <X className="w-3.5 h-3.5" />
-                              Remove Member
+                              {t('business.staff.removeMember', 'Remove member')}
                             </button>
                           </div>
                         )}
@@ -645,9 +725,9 @@ const Staff = () => {
                   </div>
 
                   {/* Contact Info (Email and Phone) */}
-                  <div className="mt-2 text-xs text-gray-400 space-y-0.5">
+                  <div className="mt-2 text-xs text-gray-600 dark:text-gray-400 space-y-0.5">
                     {member.email && (
-                      <p className="truncate text-gray-400 font-normal">{member.email}</p>
+                      <p className="truncate text-gray-600 dark:text-gray-400 font-normal">{member.email}</p>
                     )}
                     {member.phone && (
                       <p className="text-gray-500 font-normal">{member.phone}</p>
@@ -658,51 +738,73 @@ const Staff = () => {
                   <div className="mt-3.5 flex flex-wrap items-center gap-2">
                     {/* Guest Check-In */}
                     {member.permissions.checkedInInfo && !member.permissions.financials && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium bg-[#0a1e30] text-[#38bdf8] border border-[#0284c7]/40">
-                        <Users className="w-3 h-3 text-[#38bdf8]" />
-                        Guest Check-In
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium bg-sky-500/10 dark:bg-[#0a1e30] text-sky-700 dark:text-[#38bdf8] border border-sky-500/30 dark:border-[#0284c7]/40">
+                        <Users className="w-3 h-3 text-sky-600 dark:text-[#38bdf8]" />
+                        {t('business.staff.permGuestCheckIn', 'Guest Check-In')}
                       </span>
                     )}
 
                     {/* QR Scanner */}
                     {member.permissions.qrScanner && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium bg-[#2a1708] text-[#fb923c] border border-[#ea580c]/40">
-                        <QrCode className="w-3 h-3 text-[#fb923c]" />
-                        QR Scanner
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium bg-orange-500/10 dark:bg-[#2a1708] text-orange-700 dark:text-[#fb923c] border border-orange-500/30 dark:border-[#ea580c]/40">
+                        <QrCode className="w-3 h-3 text-orange-600 dark:text-[#fb923c]" />
+                        {t('business.staff.qrScanner', 'QR Scanner')}
                       </span>
                     )}
 
                     {/* $ Finance & Revenue */}
                     {member.permissions.financials && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium bg-[#092617] text-[#34d399] border border-[#059669]/40">
-                        <DollarSign className="w-3 h-3 text-[#34d399]" />
-                        Finance & Revenue
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium bg-emerald-500/10 dark:bg-[#092617] text-emerald-700 dark:text-[#34d399] border border-emerald-500/30 dark:border-[#059669]/40">
+                        <DollarSign className="w-3 h-3 text-emerald-600 dark:text-[#34d399]" />
+                        {t('business.staff.permFinanceRevenue', 'Finance & Revenue')}
                       </span>
                     )}
 
                     {/* Payment Approvals */}
                     {member.permissions.ordersApproval && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium bg-[#2d1e05] text-[#fbbf24] border border-[#d97706]/40">
-                        <CreditCard className="w-3 h-3 text-[#fbbf24]" />
-                        Payment Approvals
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium bg-amber-500/10 dark:bg-[#2d1e05] text-amber-700 dark:text-[#fbbf24] border border-amber-500/30 dark:border-[#d97706]/40">
+                        <CreditCard className="w-3 h-3 text-amber-600 dark:text-[#fbbf24]" />
+                        {t('business.staff.permPaymentApprovals', 'Payment Approvals')}
                       </span>
                     )}
 
                     {/* Payouts */}
                     {member.permissions.payouts && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium bg-[#07242a] text-[#22d3ee] border border-[#0891b2]/40">
-                        <Wallet className="w-3 h-3 text-[#22d3ee]" />
-                        Payouts
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium bg-cyan-500/10 dark:bg-[#07242a] text-cyan-700 dark:text-[#22d3ee] border border-cyan-500/30 dark:border-[#0891b2]/40">
+                        <Wallet className="w-3 h-3 text-cyan-600 dark:text-[#22d3ee]" />
+                        {t('business.staff.permPayouts', 'Payouts')}
                       </span>
                     )}
 
                     {/* Checked-in Info (for finance or manager) */}
                     {member.permissions.checkedInInfo && member.permissions.financials && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium bg-[#0a1e30] text-[#38bdf8] border border-[#0284c7]/40">
-                        <ClipboardList className="w-3 h-3 text-[#38bdf8]" />
-                        Checked-in Info
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium bg-sky-500/10 dark:bg-[#0a1e30] text-sky-700 dark:text-[#38bdf8] border border-sky-500/30 dark:border-[#0284c7]/40">
+                        <ClipboardList className="w-3 h-3 text-sky-600 dark:text-[#38bdf8]" />
+                        {t('business.staff.checkedInInfo', 'Checked-in Info')}
                       </span>
                     )}
+                  </div>
+
+                  {/* Quick Invite Actions Bar */}
+                  <div className="mt-3.5 pt-3 border-t border-black/8 dark:border-white/5 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyInviteDetails(member)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200 text-xs font-medium transition-colors"
+                    >
+                      <Copy className="w-3.5 h-3.5 text-[#233818] dark:text-[#d3da0c]" />
+                      {t('business.staff.copyAccessInfo', 'Copy Access Info')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleResendInvite(member)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 dark:border-emerald-500/20 text-xs font-medium transition-colors"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      {member.status === 'Pending'
+                        ? t('business.staff.resendInviteAndEmail', 'Resend Invite & Email')
+                        : t('business.staff.sendAccessAlert', 'Send Access Alert')}
+                    </button>
                   </div>
                 </div>
               );
@@ -726,24 +828,24 @@ const Staff = () => {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-[#0e160d] rounded-2xl border border-white/10 shadow-2xl p-6 w-full max-w-lg max-h-[90dvh] overflow-y-auto text-white"
+              className="bg-white dark:bg-[#0e160d] rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-6 w-full max-w-lg max-h-[90dvh] overflow-y-auto text-[#020b00] dark:text-white"
             >
               <div className="flex items-center justify-between mb-5">
                 <div>
-                  <h3 className="text-xl font-bold text-white">
+                  <h3 className="text-xl font-bold text-[#020b00] dark:text-white">
                     {editingStaffId
-                      ? 'Edit Staff Member'
+                      ? t('business.staff.editStaffMemberTitle', 'Edit Staff Member')
                       : formData.role === 'Finance'
-                      ? 'Add Finance Staff'
-                      : 'Invite Staff Member'}
+                      ? t('business.staff.addFinanceStaffTitle', 'Add Finance Staff')
+                      : t('business.staff.inviteModalTitle', 'Invite Staff Member')}
                   </h3>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    Configure role permissions and login credentials.
+                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+                    {t('business.staff.configurePermissionsSub', 'Configure role permissions and login credentials.')}
                   </p>
                 </div>
                 <button
                   onClick={() => setShowInviteModal(false)}
-                  className="p-1.5 text-gray-400 hover:text-white rounded-lg transition-colors"
+                  className="p-1.5 text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white rounded-lg transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -751,7 +853,7 @@ const Staff = () => {
 
               {/* Mode Toggle (only when creating new staff) */}
               {!editingStaffId && (
-                <div className="flex rounded-xl bg-black/40 p-1 mb-5 border border-white/5">
+                <div className="flex rounded-xl bg-neutral-100 dark:bg-black/40 p-1 mb-5 border border-black/10 dark:border-white/5">
                   <button
                     type="button"
                     onClick={() => {
@@ -761,10 +863,10 @@ const Staff = () => {
                     className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${
                       addMode === 'new'
                         ? 'bg-[#d3da0c] text-black shadow-xs'
-                        : 'text-gray-400 hover:text-white'
+                        : 'text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white'
                     }`}
                   >
-                    Create Credentials
+                    {t('business.staff.createCredentialsTab', 'Create Credentials')}
                   </button>
                   <button
                     type="button"
@@ -775,10 +877,10 @@ const Staff = () => {
                     className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${
                       addMode === 'existing'
                         ? 'bg-[#d3da0c] text-black shadow-xs'
-                        : 'text-gray-400 hover:text-white'
+                        : 'text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white'
                     }`}
                   >
-                    Select Existing User
+                    {t('business.staff.selectExistingUserTab', 'Select Existing User')}
                   </button>
                 </div>
               )}
@@ -786,37 +888,37 @@ const Staff = () => {
               {/* Existing User Search */}
               {!editingStaffId && addMode === 'existing' && (
                 <div className="mb-5 space-y-2">
-                  <label className="block text-xs font-medium text-gray-300">
-                    Search Registered User
+                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300">
+                    {t('business.staff.searchRegisteredUser', 'Search Registered User')}
                   </label>
                   <div className="relative">
-                    <Search className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
+                    <Search className="w-4 h-4 absolute left-3 top-3 text-gray-500 dark:text-gray-400" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search by name, email or phone..."
-                      className="w-full bg-[#152014] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
+                      placeholder={t('business.staff.searchByNameEmailPhone', 'Search by name, email or phone...')}
+                      className="w-full bg-neutral-100 dark:bg-[#152014] border border-black/10 dark:border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
                     />
                     {searching && (
-                      <Loader2 className="w-4 h-4 animate-spin absolute right-3 top-3 text-[#d3da0c]" />
+                      <Loader2 className="w-4 h-4 animate-spin absolute right-3 top-3 text-[#233818] dark:text-[#d3da0c]" />
                     )}
                   </div>
 
                   {searchResults.length > 0 && (
-                    <div className="max-h-40 overflow-y-auto bg-black/60 border border-white/10 rounded-xl p-1 divide-y divide-white/5">
+                    <div className="max-h-40 overflow-y-auto bg-neutral-50 dark:bg-black/60 border border-black/10 dark:border-white/10 rounded-xl p-1 divide-y divide-black/10 dark:divide-white/5">
                       {searchResults.map((user) => (
                         <button
                           key={user.id}
                           type="button"
                           onClick={() => selectExistingUser(user)}
-                          className="w-full text-left p-2 hover:bg-white/10 rounded-lg flex items-center justify-between transition-colors"
+                          className="w-full text-left p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg flex items-center justify-between transition-colors"
                         >
                           <div className="min-w-0">
-                            <p className="text-xs font-medium text-white truncate">{user.name}</p>
-                            <p className="text-[0.625rem] text-gray-400 truncate">{user.email || user.phone}</p>
+                            <p className="text-xs font-medium text-[#020b00] dark:text-white truncate">{user.name}</p>
+                            <p className="text-[0.625rem] text-gray-600 dark:text-gray-400 truncate">{user.email || user.phone}</p>
                           </div>
-                          <span className="text-[0.625rem] text-[#d3da0c] font-semibold">Select</span>
+                          <span className="text-[0.625rem] text-[#233818] dark:text-[#d3da0c] font-semibold">{t('business.staff.selectAction', 'Select')}</span>
                         </button>
                       ))}
                     </div>
@@ -825,15 +927,15 @@ const Staff = () => {
                   {selectedUser && (
                     <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl flex items-center justify-between">
                       <div>
-                        <p className="text-xs font-semibold text-white">{selectedUser.name}</p>
-                        <p className="text-[0.625rem] text-emerald-400">{selectedUser.email || selectedUser.phone}</p>
+                        <p className="text-xs font-semibold text-[#020b00] dark:text-white">{selectedUser.name}</p>
+                        <p className="text-[0.625rem] text-emerald-700 dark:text-emerald-400">{selectedUser.email || selectedUser.phone}</p>
                       </div>
                       <button
                         type="button"
                         onClick={clearSelectedUser}
-                        className="text-xs text-red-400 hover:text-red-300 font-medium"
+                        className="text-xs text-red-600 dark:text-red-400 hover:text-red-500 dark:hover:text-red-300 font-medium"
                       >
-                        Change
+                        {t('business.staff.changeUser', 'Change')}
                       </button>
                     </div>
                   )}
@@ -843,68 +945,73 @@ const Staff = () => {
               <form onSubmit={handleInvite} className="space-y-4">
                 {/* Full Name */}
                 <div>
-                  <label className="block text-xs font-medium text-gray-300 mb-1">
-                    Full Name *
+                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    {t('business.staff.fullNameLabel', 'Full Name')} *
                   </label>
                   <input
                     type="text"
                     name="fullName"
                     value={formData.fullName}
                     onChange={handleChange}
-                    placeholder="e.g. John Doe"
+                    placeholder={t('business.staff.fullNameExamplePlaceholder', 'e.g. John Doe')}
                     required
-                    className="w-full bg-[#152014] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
+                    className="w-full bg-neutral-100 dark:bg-[#152014] border border-black/10 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
                   />
                 </div>
 
                 {/* Login Username */}
                 <div>
-                  <label className="block text-xs font-medium text-gray-300 mb-1">
-                    Login Username *
+                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    {t('business.staff.loginUsernameLabel', 'Login Username')} *
                   </label>
                   <input
                     type="text"
                     name="login"
                     value={formData.login}
                     onChange={handleChange}
-                    placeholder="e.g. jdoe_staff"
+                    placeholder={t('business.staff.loginUsernameExamplePlaceholder', 'e.g. jdoe_staff')}
                     required
                     disabled={!!editingStaffId}
-                    className="w-full bg-[#152014] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c] disabled:opacity-50"
+                    className="w-full bg-neutral-100 dark:bg-[#152014] border border-black/10 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c] disabled:opacity-50"
                   />
                 </div>
 
-                {/* Password (for new credentials) */}
-                {(!editingStaffId && addMode === 'new') && (
-                  <div>
-                    <label className="block text-xs font-medium text-gray-300 mb-1">
-                      Password *
-                    </label>
-                    <div className="relative">
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        name="password"
-                        value={formData.password}
-                        onChange={handleChange}
-                        placeholder="Assign an initial password"
-                        required
-                        className="w-full bg-[#152014] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c] pr-9"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-2.5 text-gray-400 hover:text-white"
-                      >
-                        {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      </button>
-                    </div>
+                {/* Access PIN / Password (required on create, optional to reset on edit) */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    {editingStaffId
+                      ? t('business.staff.resetAccessPinLabel', 'Reset Access PIN / Password (Optional)')
+                      : t('business.staff.accessPinRequiredLabel', 'Access PIN / Password *')}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      name="password"
+                      value={formData.password}
+                      onChange={handleChange}
+                      placeholder={editingStaffId
+                        ? t('business.staff.resetAccessPinPlaceholder', 'Leave blank to keep existing PIN/password')
+                        : t('business.staff.accessPinPlaceholder', 'Assign PIN or password for staff login')}
+                      required={!editingStaffId}
+                      className="w-full bg-neutral-100 dark:bg-[#152014] border border-black/10 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c] pr-9"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-2.5 text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
+                    >
+                      {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
                   </div>
-                )}
+                  <p className="text-[0.6875rem] text-gray-600 dark:text-gray-400 mt-1">
+                    {t('business.staff.accessPinHint', 'Staff will receive an email & app notification, then enter their email and this PIN/password to open the Finance Dashboard.')}
+                  </p>
+                </div>
 
                 {/* Email */}
                 <div>
-                  <label className="block text-xs font-medium text-gray-300 mb-1">
-                    Email Address *
+                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    {t('business.staff.emailAddress', 'Email Address')} *
                   </label>
                   <input
                     type="email"
@@ -913,14 +1020,14 @@ const Staff = () => {
                     onChange={handleChange}
                     placeholder="name@example.com"
                     required
-                    className="w-full bg-[#152014] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
+                    className="w-full bg-neutral-100 dark:bg-[#152014] border border-black/10 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
                   />
                 </div>
 
                 {/* Phone */}
                 <div>
-                  <label className="block text-xs font-medium text-gray-300 mb-1">
-                    Phone Number (Optional)
+                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    {t('business.staff.phoneOptionalLabel', 'Phone Number (Optional)')}
                   </label>
                   <input
                     type="tel"
@@ -928,24 +1035,26 @@ const Staff = () => {
                     value={formData.phone}
                     onChange={handleChange}
                     placeholder="+86..."
-                    className="w-full bg-[#152014] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
+                    className="w-full bg-neutral-100 dark:bg-[#152014] border border-black/10 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
                   />
                 </div>
 
                 {/* Role Selector */}
                 <div>
-                  <label className="block text-xs font-medium text-gray-300 mb-1">
-                    Staff Role
+                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    {t('business.staff.staffRoleLabel', 'Staff Role')}
                   </label>
                   <select
                     name="role"
                     value={formData.role}
                     onChange={handleChange}
-                    className="w-full bg-[#152014] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#d3da0c]"
+                    className="w-full bg-neutral-100 dark:bg-[#152014] border border-black/10 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white focus:outline-none focus:border-[#d3da0c]"
                   >
                     {STAFF_ROLES.map((r) => (
-                      <option key={r} value={r} className="bg-[#111] text-white">
-                        {r === 'Finance' ? 'Finance (Revenue & Payouts)' : r}
+                      <option key={r} value={r} className="bg-white dark:bg-[#111] text-[#020b00] dark:text-white">
+                        {r === 'Finance'
+                          ? t('business.staff.roleOptionFinance', 'Finance (Revenue & Payouts)')
+                          : getRoleLabel(r)}
                       </option>
                     ))}
                   </select>
@@ -953,13 +1062,13 @@ const Staff = () => {
 
                 {/* Granular Permissions Section */}
                 <div className="pt-2">
-                  <p className="text-xs font-semibold text-gray-200 mb-2">Granular Permissions</p>
-                  <div className="space-y-2 bg-black/30 p-3 rounded-xl border border-white/5">
+                  <p className="text-xs font-semibold text-gray-800 dark:text-gray-200 mb-2">{t('business.staff.granularPermissions', 'Granular Permissions')}</p>
+                  <div className="space-y-2 bg-neutral-100 dark:bg-black/30 p-3 rounded-xl border border-black/10 dark:border-white/5">
                     {/* Finance & Revenue */}
                     <label className="flex items-center justify-between text-xs cursor-pointer">
-                      <span className="text-gray-300 flex items-center gap-2">
-                        <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
-                        Finance & Revenue
+                      <span className="text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                        <DollarSign className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        {t('business.staff.permFinanceRevenue', 'Finance & Revenue')}
                       </span>
                       <input
                         type="checkbox"
@@ -971,9 +1080,9 @@ const Staff = () => {
 
                     {/* Payment Approvals */}
                     <label className="flex items-center justify-between text-xs cursor-pointer">
-                      <span className="text-gray-300 flex items-center gap-2">
-                        <CreditCard className="w-3.5 h-3.5 text-amber-400" />
-                        Payment Approvals
+                      <span className="text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                        <CreditCard className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                        {t('business.staff.permPaymentApprovals', 'Payment Approvals')}
                       </span>
                       <input
                         type="checkbox"
@@ -985,9 +1094,9 @@ const Staff = () => {
 
                     {/* Payouts */}
                     <label className="flex items-center justify-between text-xs cursor-pointer">
-                      <span className="text-gray-300 flex items-center gap-2">
-                        <Wallet className="w-3.5 h-3.5 text-cyan-400" />
-                        Payouts & Withdrawals
+                      <span className="text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                        <Wallet className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+                        {t('business.staff.permPayoutsWithdrawals', 'Payouts & Withdrawals')}
                       </span>
                       <input
                         type="checkbox"
@@ -999,9 +1108,9 @@ const Staff = () => {
 
                     {/* QR Scanner */}
                     <label className="flex items-center justify-between text-xs cursor-pointer">
-                      <span className="text-gray-300 flex items-center gap-2">
-                        <QrCode className="w-3.5 h-3.5 text-orange-400" />
-                        Ticket QR Scanner
+                      <span className="text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                        <QrCode className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
+                        {t('business.staff.permTicketQrScanner', 'Ticket QR Scanner')}
                       </span>
                       <input
                         type="checkbox"
@@ -1013,9 +1122,9 @@ const Staff = () => {
 
                     {/* Checked-In Info */}
                     <label className="flex items-center justify-between text-xs cursor-pointer">
-                      <span className="text-gray-300 flex items-center gap-2">
-                        <ClipboardList className="w-3.5 h-3.5 text-blue-400" />
-                        Guest Check-In Info
+                      <span className="text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                        <ClipboardList className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                        {t('business.staff.permGuestCheckInInfo', 'Guest Check-In Info')}
                       </span>
                       <input
                         type="checkbox"
@@ -1032,9 +1141,9 @@ const Staff = () => {
                   <button
                     type="button"
                     onClick={() => setShowInviteModal(false)}
-                    className="px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-300 rounded-xl text-xs font-semibold transition-colors"
+                    className="px-4 py-2 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-gray-700 dark:text-gray-300 rounded-xl text-xs font-semibold transition-colors"
                   >
-                    Cancel
+                    {t('business.staff.cancel', 'Cancel')}
                   </button>
                   <button
                     type="submit"
@@ -1042,7 +1151,9 @@ const Staff = () => {
                     className="px-5 py-2 bg-[#d3da0c] hover:bg-[#c2c90b] text-black font-extrabold rounded-xl text-xs flex items-center gap-2 transition-all disabled:opacity-50 shadow-md shadow-[#d3da0c]/20"
                   >
                     {isInviting && <Loader2 className="w-3.5 h-3.5 animate-spin text-black" />}
-                    {editingStaffId ? 'Save Changes' : 'Save & Assign'}
+                    {editingStaffId
+                      ? t('business.staff.saveChanges', 'Save Changes')
+                      : t('business.staff.saveAndAssign', 'Save & Assign')}
                   </button>
                 </div>
               </form>

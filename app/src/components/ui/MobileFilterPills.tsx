@@ -4,12 +4,14 @@
  */
 import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export type DateFilter = 'all' | 'current' | 'upcoming' | 'past';
 
 interface DatePill {
   id: DateFilter;
-  label: string;
+  labelKey: string;
+  fallback: string;
 }
 
 interface MobileFilterPillsProps {
@@ -22,10 +24,10 @@ interface MobileFilterPillsProps {
 }
 
 const DATE_PILLS: DatePill[] = [
-  { id: 'all', label: 'All Events' },
-  { id: 'current', label: 'Current Events' },
-  { id: 'upcoming', label: 'Upcoming Events' },
-  { id: 'past', label: 'Past Events' },
+  { id: 'all', labelKey: 'events.all', fallback: 'All' },
+  { id: 'current', labelKey: 'events.thisWeekend', fallback: 'This Weekend' },
+  { id: 'upcoming', labelKey: 'events.upcoming', fallback: 'Upcoming' },
+  { id: 'past', labelKey: 'events.past', fallback: 'Past' },
 ];
 
 const DEFAULT_CATEGORIES = ['Music', 'Nightlife', 'Sports', 'Art', 'Food', 'Film', 'Business', 'Culture'];
@@ -38,10 +40,11 @@ const MobileFilterPills = ({
   categories = DEFAULT_CATEGORIES,
   showCategoryRow = true,
 }: MobileFilterPillsProps) => {
+  const { t } = useTranslation();
   return (
     <div className="space-y-2.5">
       {/* Date filter row */}
-      <div className="grid grid-cols-2 gap-2 px-4 pb-0.5">
+      <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar px-4 pb-0.5">
         {DATE_PILLS.map((pill) => {
           const isActive = activeDate === pill.id;
           return (
@@ -49,13 +52,13 @@ const MobileFilterPills = ({
               key={pill.id}
               whileTap={{ scale: 0.94 }}
               onClick={() => onDateChange(pill.id)}
-              className={`flex w-full items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-all ${
+              className={`flex-shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                 isActive
-                  ? 'bg-[#d3da0c] text-black shadow-md shadow-[#d3da0c]/30'
-                  : 'bg-black/5 dark:bg-white/5 text-gray-700 dark:text-gray-400 border border-black/8 dark:border-white/8 hover:bg-black/10 dark:hover:bg-white/10'
+                  ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] font-bold shadow-sm dark:shadow-md dark:shadow-[#D4E600]/25'
+                  : 'bg-white dark:bg-[#142014] text-[#060D06] dark:text-[#D4DDD4] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] hover:bg-[#EBF0DC] dark:hover:bg-[#1A291A]'
               }`}
             >
-              {pill.label}
+              {t(pill.labelKey, pill.fallback)}
               {isActive && pill.id !== 'all' && (
                 <span
                   className="w-3.5 h-3.5 rounded-full bg-black/20 flex items-center justify-center"

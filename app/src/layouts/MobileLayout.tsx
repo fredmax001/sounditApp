@@ -39,7 +39,6 @@ import {
   CalendarPlus,
   Video,
   Store,
-  ShoppingBag,
   Music,
   BookOpen,
   Lock,
@@ -134,43 +133,36 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
   const isBusiness = role === 'business' || role === 'organizer';
   const isFinanceStaff = (profile?.staff_role || '').toLowerCase() === 'finance';
   const isArtist = role === 'artist' || role === 'dj';
-  const isVendor = role === 'vendor';
   const isAdmin = role === 'admin' || role === 'super_admin';
 
   const getPageTitle = useMemo(() => {
     const path = location.pathname;
-    if (path === '/dashboard/business/finance') return 'Finance Workspace';
-    if (path === '/dashboard/business/create-event') return t('organizer.createEvent.newEvent') || 'Create Event';
-    if (path === '/dashboard/business/events') return t('nav.events') || 'My Events';
-    if (path === '/dashboard/business/gallery') return 'Gallery & Media';
-    if (path === '/dashboard/business/ticket-orders') return t('business.dashboard.ticketOrders') || 'Ticket Orders';
-    if (path === '/dashboard/business/profile') return t('nav.profile') || 'Profile';
-    if (path === '/dashboard/business/staff') return t('business.staff.title') || 'Staff';
-    if (path === '/dashboard/business/promoters') return t('nav.promoters') || 'Promoters';
-    if (path === '/dashboard/business/analytics') return t('upgrade.analytics') || 'Analytics';
-    if (path === '/dashboard/business/followers') return t('nav.followers') || 'Followers';
-    if (path === '/dashboard/business/payouts') return t('upgrade.payouts') || 'Payouts';
-    if (path === '/dashboard/business/community') return t('upgrade.communityPosts') || 'Community';
-    if (path === '/dashboard/business/tables') return t('upgrade.tableReservations') || 'Tables';
-    if (path === '/dashboard/business/recaps') return t('artist.recaps.title') || 'Recaps';
-    if (path.startsWith('/dashboard/business/events/') && path.endsWith('/edit')) return t('business.dashboard.editEvent') || 'Edit Event';
-    if (path.startsWith('/dashboard/business/events/') && path.endsWith('/promoters')) return t('nav.promoters') || 'Promoters';
-    if (path === '/dashboard/artist') return t('nav.dashboard') || 'Dashboard';
-    if (path === '/dashboard/artist/bookings') return t('artist.bookings.title') || 'Bookings';
-    if (path === '/dashboard/artist/performances') return t('artist.performances.title') || 'Gigs';
-    if (path === '/dashboard/artist/analytics') return t('upgrade.analytics') || 'Analytics';
-    if (path === '/dashboard/artist/community') return t('upgrade.fanFeed') || 'Fan Feed';
-    if (path === '/dashboard/artist/recaps') return t('artist.recaps.title') || 'Recaps';
-    if (path === '/dashboard/vendor') return t('nav.dashboard') || 'Dashboard';
-    if (path === '/dashboard/vendor/products') return t('vendor.myProducts') || 'Products';
-    if (path === '/dashboard/vendor/orders') return t('vendor.orders.navLabel') || 'Orders';
-    if (path === '/dashboard/vendor/events') return t('upgrade.eventBooths') || 'Event Booths';
-    if (path === '/dashboard/vendor/earnings') return t('upgrade.earnings') || 'Earnings';
-    if (path === '/dashboard/vendor/community') return t('upgrade.communityPosts') || 'Community';
-    if (path === '/admin') return t('nav.dashboard') || 'Dashboard';
-    if (path.startsWith('/admin/')) return t('nav.admin') || 'Admin';
-    if (path === '/scan') return t('nav.scan') || 'Scan';
-    if (path === '/subscriptions') return t('nav.subscriptions') || 'Subscription';
+    if (path === '/dashboard/business/finance') return t('business.finance.workspace', 'Finance Workspace');
+    if (path === '/dashboard/business/create-event') return t('organizer.createEvent.newEvent', 'Create Event');
+    if (path === '/dashboard/business/events') return t('nav.events', 'My Events');
+    if (path === '/dashboard/business/gallery') return t('business.gallery.navLabel', 'Gallery & Media');
+    if (path === '/dashboard/business/ticket-orders') return t('business.dashboard.ticketOrders', 'Ticket Orders');
+    if (path === '/dashboard/business/profile') return t('nav.profile', 'Profile');
+    if (path === '/dashboard/business/staff') return t('business.staff.title', 'Staff');
+    if (path === '/dashboard/business/promoters') return t('nav.promoters', 'Promoters');
+    if (path === '/dashboard/business/analytics') return t('upgrade.analytics', 'Analytics');
+    if (path === '/dashboard/business/followers') return t('nav.followers', 'Followers');
+    if (path === '/dashboard/business/payouts') return t('upgrade.payouts', 'Payouts');
+    if (path === '/dashboard/business/community') return t('upgrade.communityPosts', 'Community');
+    if (path === '/dashboard/business/tables') return t('upgrade.tableReservations', 'Tables');
+    if (path === '/dashboard/business/recaps') return t('artist.recaps.title', 'Recaps');
+    if (path.startsWith('/dashboard/business/events/') && path.endsWith('/edit')) return t('business.dashboard.editEvent', 'Edit Event');
+    if (path.startsWith('/dashboard/business/events/') && path.endsWith('/promoters')) return t('nav.promoters', 'Promoters');
+    if (path === '/dashboard/artist') return t('nav.dashboard', 'Dashboard');
+    if (path === '/dashboard/artist/bookings') return t('artist.bookings.title', 'Bookings');
+    if (path === '/dashboard/artist/performances') return t('artist.performances.title', 'Gigs');
+    if (path === '/dashboard/artist/analytics') return t('upgrade.analytics', 'Analytics');
+    if (path === '/dashboard/artist/community') return t('upgrade.fanFeed', 'Fan Feed');
+    if (path === '/dashboard/artist/recaps') return t('artist.recaps.title', 'Recaps');
+    if (path === '/admin') return t('nav.dashboard', 'Dashboard');
+    if (path.startsWith('/admin/')) return t('nav.admin', 'Admin');
+    if (path === '/scan') return t('nav.scan', 'Scan');
+    if (path === '/subscriptions') return t('nav.subscriptions', 'Subscription');
     // Fallback to path-based parsing
     return location.pathname.split('/').pop()?.replace(/-/g, ' ') || t('nav.dashboard');
   }, [location.pathname, t]);
@@ -197,32 +189,32 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
   const drawerNavItems = useMemo<NavItem[]>(() => {
     if (isFinanceStaff) {
       return [
-        { path: '/dashboard/business/finance', label: 'Finance Workspace', icon: DollarSign },
-        { path: '/dashboard/business/ticket-orders', label: t('business.dashboard.ticketOrders') || 'Ticket Orders', icon: Ticket },
-        { path: '/dashboard/business/tables', label: t('upgrade.tableReservations') || 'Table Reservations', icon: Wine },
-        { path: '/dashboard/business/payouts', label: t('upgrade.payouts') || 'Payouts', icon: Wallet },
-        { path: '/dashboard/business/analytics', label: t('upgrade.analytics') || 'Analytics', icon: BarChart3 },
+        { path: '/dashboard/business/finance', label: t('business.finance.workspace', 'Finance Workspace'), icon: DollarSign },
+        { path: '/dashboard/business/ticket-orders', label: t('business.dashboard.ticketOrders', 'Ticket Orders'), icon: Ticket },
+        { path: '/dashboard/business/tables', label: t('upgrade.tableReservations', 'Table Reservations'), icon: Wine },
+        { path: '/dashboard/business/payouts', label: t('upgrade.payouts', 'Payouts'), icon: Wallet },
+        { path: '/dashboard/business/analytics', label: t('upgrade.analytics', 'Analytics'), icon: BarChart3 },
       ];
     }
     if (isBusiness) {
       return [
-        { path: '/dashboard/business/events', label: t('kit.profile.myEvents') || 'Manage Events', icon: CalendarDays },
-        { path: '/dashboard/business/gallery', label: 'Photo Gallery & Media', icon: Images },
-        { path: '/dashboard/business/recaps', label: 'Event Photos & Recaps', icon: Camera },
-        { path: '/dashboard/business/ticket-orders', label: t('business.dashboard.ticketOrders') || 'Ticket Orders', icon: Ticket },
-        { path: '/dashboard/business/finance', label: 'Finance Workspace', icon: DollarSign },
-        { path: '/dashboard/business/promoters', label: t('nav.promoters') || 'Promoters', icon: Share2 },
-        { path: '/dashboard/business/staff', label: t('business.staff.title') || 'Staff', icon: Users },
-        { path: '/dashboard/business/analytics', label: t('upgrade.analytics') || 'Analytics', icon: BarChart3, locked: true, feature: 'analytics' },
-        { path: '/dashboard/business/followers', label: t('nav.followers') || 'Followers', icon: Heart },
-        { path: '/dashboard/business/payouts', label: t('upgrade.payouts') || 'Payouts', icon: Wallet, locked: true, feature: 'payouts' },
-        { path: '/dashboard/business/community', label: t('upgrade.communityPosts') || 'Community Posts', icon: MessageSquare, locked: true, feature: 'community_posts' },
-        { path: '/dashboard/business/tables', label: t('upgrade.tableReservations') || 'Table Reservations', icon: Wine, locked: true, feature: 'table_reservations' },
-        { path: '/events', label: t('nav.events') || 'Explore Events', icon: Compass },
-        { path: '/discovery', label: t('nav.discovery') || 'Discovery & Venues', icon: Globe },
-        { path: '/tickets', label: t('nav.myTickets') || 'My Tickets', icon: Ticket },
-        { path: '/recaps', label: t('nav.recaps') || 'Public Recaps', icon: Video },
-        { path: '/subscriptions', label: t('nav.subscriptions') || 'Subscription', icon: Crown },
+        { path: '/dashboard/business/events', label: t('kit.profile.myEvents', 'Manage Events'), icon: CalendarDays },
+        { path: '/dashboard/business/gallery', label: t('business.gallery.photoGalleryTitle', 'Photo Gallery & Media'), icon: Images },
+        { path: '/dashboard/business/recaps', label: t('business.recaps.eventPhotosRecaps', 'Event Photos & Recaps'), icon: Camera },
+        { path: '/dashboard/business/ticket-orders', label: t('business.dashboard.ticketOrders', 'Ticket Orders'), icon: Ticket },
+        { path: '/dashboard/business/finance', label: t('business.finance.workspace', 'Finance Workspace'), icon: DollarSign },
+        { path: '/dashboard/business/promoters', label: t('nav.promoters', 'Promoters'), icon: Share2 },
+        { path: '/dashboard/business/staff', label: t('business.staff.title', 'Staff'), icon: Users },
+        { path: '/dashboard/business/analytics', label: t('upgrade.analytics', 'Analytics'), icon: BarChart3, locked: true, feature: 'analytics' },
+        { path: '/dashboard/business/followers', label: t('nav.followers', 'Followers'), icon: Heart },
+        { path: '/dashboard/business/payouts', label: t('upgrade.payouts', 'Payouts'), icon: Wallet, locked: true, feature: 'payouts' },
+        { path: '/dashboard/business/community', label: t('upgrade.communityPosts', 'Community Posts'), icon: MessageSquare, locked: true, feature: 'community_posts' },
+        { path: '/dashboard/business/tables', label: t('upgrade.tableReservations', 'Table Reservations'), icon: Wine, locked: true, feature: 'table_reservations' },
+        { path: '/events', label: t('nav.events', 'Explore Events'), icon: Compass },
+        { path: '/discovery', label: t('nav.discovery', 'Discovery & Venues'), icon: Globe },
+        { path: '/tickets', label: t('nav.myTickets', 'My Tickets'), icon: Ticket },
+        { path: '/recaps', label: t('nav.recaps', 'Public Recaps'), icon: Video },
+        { path: '/subscriptions', label: t('nav.subscriptions', 'Subscription'), icon: Crown },
       ];
     }
     if (isArtist) {
@@ -240,24 +232,9 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
         { path: '/subscriptions', label: t('nav.subscriptions') || 'Subscription', icon: Crown },
       ];
     }
-    if (isVendor) {
-      return [
-        { path: '/events', label: t('nav.events') || 'Explore Events', icon: Compass },
-        { path: '/discovery', label: t('nav.discovery') || 'Discovery & Venues', icon: Globe },
-        { path: '/tickets', label: t('nav.myTickets') || 'My Tickets', icon: Ticket },
-        { path: '/recaps', label: t('nav.recaps') || 'Event Recaps', icon: Camera },
-        { path: '/dashboard/vendor/orders', label: t('vendor.orders.navLabel') || 'Orders', icon: ShoppingBag },
-        { path: '/dashboard/vendor/products', label: t('vendor.myProducts') || 'My Products', icon: Store },
-        { path: '/dashboard/vendor/events', label: t('upgrade.eventBooths') || 'Event Booths', icon: CalendarDays, locked: true, feature: 'event_booths' },
-        { path: '/dashboard/vendor/earnings', label: t('upgrade.earnings') || 'Earnings', icon: Wallet, locked: true, feature: 'earnings' },
-        { path: '/dashboard/vendor/community', label: t('upgrade.communityPosts') || 'Community', icon: MessageSquare, locked: true, feature: 'community_posts' },
-        { path: '/subscriptions', label: t('nav.subscriptions') || 'Subscription', icon: Crown },
-      ];
-    }
     if (isAdmin) {
       return [
         { path: '/admin/artists', label: t('nav.artists') || 'Artists', icon: Music },
-        { path: '/admin/vendors', label: t('nav.vendors') || 'Vendors', icon: ShoppingBag },
         { path: '/admin/businesses', label: t('nav.businesses') || 'Businesses', icon: Store },
         { path: '/admin/bookings', label: t('nav.bookings') || 'Bookings', icon: CalendarPlus },
         { path: '/admin/financial', label: t('nav.financial') || 'Financial', icon: Wallet },
@@ -271,12 +248,11 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
     return [
       { path: '/discovery', label: t('nav.discovery') || 'Discovery', icon: Users },
       { path: '/recaps', label: t('nav.recaps') || 'Event Recaps', icon: Camera },
-      { path: '/food', label: t('nav.food') || 'Food', icon: Wine },
       { path: '/feed', label: t('nav.feed') || 'Feed', icon: MessageSquare },
       { path: '/tickets', label: t('nav.myTickets') || 'My Tickets', icon: Ticket },
       { path: '/favorites', label: t('nav.favorites') || 'Favorites', icon: Heart },
     ];
-  }, [isFinanceStaff, isBusiness, isArtist, isVendor, isAdmin, t]);
+  }, [isFinanceStaff, isBusiness, isArtist, isAdmin, t]);
 
   const handleLogout = () => {
     trigger('medium');
@@ -308,9 +284,6 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
     '/dashboard/business',
     '/dashboard/business/events',
     '/dashboard/business/ticket-orders',
-    '/dashboard/vendor',
-    '/dashboard/vendor/products',
-    '/dashboard/vendor/orders',
   ].includes(location.pathname);
 
   // Publish exact header height & live offset so sticky sub-headers align cleanly
@@ -336,7 +309,7 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
   }, [hasCustomHeader, isHeaderHidden]);
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white flex flex-col overflow-x-clip transition-colors duration-200">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#060D06] dark:text-white flex flex-col overflow-x-clip transition-colors duration-200">
       {/* App Header with Back button and Menu button */}
       {!hasCustomHeader && (
       <motion.header
@@ -344,7 +317,7 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
         initial={false}
         animate={{ y: isHeaderHidden ? '-100%' : 0 }}
         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        className="fixed top-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#020b00]/95 backdrop-blur-md border-b border-black/8 dark:border-white/5 safe-area-pt"
+        className="fixed top-0 left-0 right-0 z-30 bg-[#F4F6F0]/95 dark:bg-[#060D06]/95 backdrop-blur-md border-b border-[rgba(6,13,6,0.08)] dark:border-[#D4E600]/[0.14] safe-area-pt"
       >
         <div className="flex items-center justify-between px-4 py-3">
           <button
@@ -356,8 +329,8 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
               }
             }}
             className="p-2 -ml-2 text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white touch-feedback flex items-center"
-            aria-label="Go back"
-            title="Go back"
+            aria-label={t('common.back', 'Go back')}
+            title={t('common.back', 'Go back')}
           >
             <ChevronLeft className="w-6 h-6 text-[#020b00] dark:text-[#d3da0c]" />
           </button>
@@ -370,9 +343,9 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
             <NotificationBell mobile />
             <button
               onClick={() => setShowDrawer(true)}
-              className="p-1.5 rounded-xl bg-black/5 dark:bg-white/10 text-gray-800 dark:text-gray-200 hover:text-black dark:hover:text-white touch-feedback flex items-center gap-1.5 border border-black/5 dark:border-white/10"
-              aria-label="Open menu"
-              title="Menu"
+              className="p-1.5 rounded-xl bg-black/5 dark:bg-white/10 text-gray-800 dark:text-gray-200 hover:text-black dark:hover:text-white touch-feedback flex items-center gap-1.5 border border-black/5 dark:border-[#D4E600]/[0.14]"
+              aria-label={t('nav.menu', 'Open menu')}
+              title={t('nav.menu', 'Menu')}
             >
               <div className="w-6 h-6 rounded-full bg-[#d3da0c] flex items-center justify-center overflow-hidden">
                 {profile?.avatar_url ? (
@@ -400,7 +373,7 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
         className={`app-shell-main flex-1 flex flex-col w-full max-w-full min-w-0 overflow-x-clip ${
           hasCustomHeader
             ? 'pb-app-nav'
-            : 'pt-[var(--mobile-header-height,calc(3.5rem+max(0.5rem,env(safe-area-inset-top,0px))))] pb-4'
+            : 'pt-[var(--mobile-header-height,calc(3.5rem+max(0.5rem,env(safe-area-inset-top,0px))))] pb-[calc(6rem+env(safe-area-inset-bottom,0px))]'
         }`}
       >
         <MobilePageTransition key={location.pathname}>
@@ -422,7 +395,7 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/70 z-[70]"
+              className="fixed inset-0 bg-[rgba(6,13,6,0.35)] dark:bg-black/70 z-[70]"
               onClick={() => setShowDrawer(false)}
             />
             <motion.div
@@ -431,33 +404,35 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed right-0 top-0 bottom-0 w-[80vw] max-w-xs bg-white dark:bg-[#111111] border-l border-black/8 dark:border-white/5 z-[80] safe-area-pt text-[#020b00] dark:text-white"
+              className="fixed right-0 top-0 bottom-0 w-[80vw] max-w-xs bg-[#F4F6F0] dark:bg-[#0D160D] border-l border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] z-[80] safe-area-pt text-[#060D06] dark:text-white"
             >
               <div className="flex flex-col h-full p-4 safe-area-pb">
                 <div className="flex items-center justify-between mb-6">
-                  <span className="text-[#020b00] dark:text-white font-semibold">{t('nav.menu') || 'Menu'}</span>
-                  <button onClick={() => setShowDrawer(false)} className="p-2 text-gray-500 hover:text-black dark:text-gray-400 dark:hover:text-white touch-feedback">
+                  <span className="text-[#060D06] dark:text-white font-semibold">{t('nav.menu') || 'Menu'}</span>
+                  <button onClick={() => setShowDrawer(false)} className="p-2 text-[#4A554A] hover:text-[#060D06] dark:text-[#9AA89A] dark:hover:text-white touch-feedback">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
 
-                <div className="flex items-center gap-3 mb-6 pb-6 border-b border-black/8 dark:border-white/5">
-                  <div className="w-14 h-14 rounded-full bg-[#d3da0c] flex items-center justify-center overflow-hidden">
+                <div className="flex items-center gap-3 mb-6 pb-6 border-b border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14]">
+                  <div className="w-14 h-14 rounded-full bg-[#EBF0DC] dark:bg-[#142014] border-[1.5px] border-[#060D06] dark:border-[#D4E600] flex items-center justify-center overflow-hidden shrink-0">
                     {profile?.avatar_url ? (
                       <img
                         src={profile.avatar_url}
                         alt=""
                         className="w-full h-full object-cover"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/default-avatar.png';
+                          (e.target as HTMLImageElement).style.display = 'none';
                         }}
                       />
                     ) : (
-                      <User className="w-7 h-7 text-black" />
+                      <span className="text-base font-extrabold text-[#060D06] dark:text-[#D4E600]">
+                        {(profile?.first_name || profile?.username || 'S').slice(0, 2).toUpperCase()}
+                      </span>
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[#020b00] dark:text-white font-semibold truncate">
+                    <p className="text-[#060D06] dark:text-white font-semibold truncate">
                       {isBusiness
                         ? useAuthStore.getState().businessProfile?.business_name ||
                           profile?.business_name ||
@@ -475,9 +450,19 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
                           'User'}
                     </p>
                     {profile?.username && (
-                      <p className="text-gray-500 dark:text-gray-400 text-xs truncate">@{profile.username}</p>
+                      <p className="text-[#4A554A] dark:text-[#9AA89A] text-xs truncate">@{profile.username}</p>
                     )}
-                    <p className="text-[#7a8000] dark:text-[#d3da0c] text-[0.6875rem] font-medium capitalize">{role}</p>
+                    <p className="text-[#233818] dark:text-[#D4E600] text-[0.6875rem] font-semibold capitalize">
+                      {isFinanceStaff
+                        ? t('business.staff.financeRole', 'Finance Staff')
+                        : isBusiness
+                        ? t('roles.business', 'Business')
+                        : isArtist
+                        ? t('roles.artist', 'Artist')
+                        : isAdmin
+                        ? t('admin.adminLayout.admin', 'Admin')
+                        : t('roles.user', 'User')}
+                    </p>
                   </div>
                 </div>
 
@@ -511,7 +496,7 @@ const MobileLayout = ({ children }: MobileLayoutProps) => {
                   })}
                 </div>
 
-                <div className="pt-4 border-t border-black/8 dark:border-white/5 space-y-1">
+                <div className="pt-4 border-t border-black/8 dark:border-[#D4E600]/[0.14] space-y-1">
                   <button
                     onClick={() => {
                       trigger('light');

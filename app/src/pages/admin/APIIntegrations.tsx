@@ -160,7 +160,7 @@ const APIIntegrations = () => {
   };
 
   const handleDeleteWebhook = async (id: number) => {
-    if (!confirm('Are you sure?')) return;
+    if (!confirm(t('admin.apiIntegrations.confirmDeleteWebhook', 'Are you sure?'))) return;
     setActionLoading(`delete-webhook-${id}`);
     try {
       const res = await fetch(`${API_BASE_URL}/admin/webhooks/${id}`, {
@@ -186,12 +186,12 @@ const APIIntegrations = () => {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader chip="System & Access" title={t('admin.apiIntegrations.title')} subtitle={t('admin.apiIntegrations.subtitle')} />
+      <AdminPageHeader chip={t('admin.apiIntegrations.chipSystemAccess', 'System & Access')} title={t('admin.apiIntegrations.title')} subtitle={t('admin.apiIntegrations.subtitle')} />
 
-      <div className="bg-white dark:bg-[#0D130D] border border-amber-500/25 rounded-xl p-4 text-xs text-gray-300 leading-relaxed">
-        <p className="text-amber-400 mb-1">Configuration Registry Notice</p>
-        <p className="text-gray-400">
-          API keys, integration toggles, and webhook URLs created here are saved to the database registry, but outbound webhook dispatch and third-party API-key authentication are not yet wired into live traffic. Production payment (Yoopay), email (SMTP/Resend), Google OAuth, and Cloudflare Turnstile run directly from server environment credentials.
+      <div className="bg-amber-50/70 dark:bg-[#0D130D] border border-amber-500/30 dark:border-amber-500/25 rounded-xl p-4 text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
+        <p className="text-amber-700 dark:text-amber-400 font-semibold mb-1">{t('admin.apiIntegrations.registryNoticeTitle', 'Configuration Registry Notice')}</p>
+        <p className="text-gray-600 dark:text-gray-400">
+          {t('admin.apiIntegrations.registryNoticeBody', 'API keys, integration toggles, and webhook URLs created here are saved to the database registry, but outbound webhook dispatch and third-party API-key authentication are not yet wired into live traffic. Production payment (Yoopay), email (SMTP/Resend), Google OAuth, and Cloudflare Turnstile run directly from server environment credentials.')}
         </p>
       </div>
 
@@ -325,7 +325,7 @@ const APIIntegrations = () => {
             className="px-3 py-1.5 text-sm bg-[#020b00] dark:bg-[#d3da0c] text-[#d3da0c] dark:text-black font-bold rounded-lg hover:bg-neutral-900 dark:hover:bg-white transition-colors flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
-            Add Webhook
+            {t('admin.apiIntegrations.addWebhook', 'Add Webhook')}
           </button>
         </div>
 

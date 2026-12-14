@@ -229,19 +229,19 @@ export default function EventPromoters() {
   const getPromoterShareUrl = (code: string) => `${WEB_ORIGIN}/events/${eventId}?ref=${code}`;
 
   return (
-    <div className="min-h-dvh bg-[#020b00] pt-16 lg:pt-20">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pt-16 lg:pt-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">
           <button
             onClick={() => navigate('/dashboard/business/events')}
-            className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+            className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/5 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold text-white">{t('organizer.eventPromoters.title')}</h1>
-            <p className="text-gray-400 text-sm">{eventTitle}</p>
+            <h1 className="text-2xl font-bold text-[#020b00] dark:text-white">{t('organizer.eventPromoters.title')}</h1>
+            <p className="text-gray-600 dark:text-gray-400 text-sm">{eventTitle}</p>
           </div>
         </div>
 
@@ -249,11 +249,11 @@ export default function EventPromoters() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-[#111111] border border-white/10 rounded-2xl p-6 mb-8"
+          className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6 mb-8"
         >
           <div className="flex items-center gap-2 mb-4">
-            <Share2 className="w-5 h-5 text-purple-400" />
-            <h2 className="text-lg font-semibold text-white">{t('organizer.eventPromoters.settingsTitle')}</h2>
+            <Share2 className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+            <h2 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('organizer.eventPromoters.settingsTitle')}</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <label className="flex items-center gap-3 cursor-pointer">
@@ -261,41 +261,41 @@ export default function EventPromoters() {
                 type="checkbox"
                 checked={settings.promoter_enabled}
                 onChange={(e) => setSettings({ ...settings, promoter_enabled: e.target.checked })}
-                className="w-5 h-5 rounded border-white/20 bg-white/5 text-purple-500"
+                className="w-5 h-5 rounded border-black/20 dark:border-white/20 bg-neutral-100 dark:bg-white/5 text-purple-600"
               />
-              <span className="text-white text-sm">{t('organizer.eventPromoters.enablePromoters')}</span>
+              <span className="text-[#020b00] dark:text-white text-sm">{t('organizer.eventPromoters.enablePromoters')}</span>
             </label>
             <div>
-              <label className="text-gray-400 text-xs block mb-1">{t('organizer.eventPromoters.defaultCommission')}</label>
+              <label className="text-gray-600 dark:text-gray-400 text-xs block mb-1">{t('organizer.eventPromoters.defaultCommission')}</label>
               <input
                 type="number"
                 value={settings.default_commission_rate}
                 onChange={(e) => setSettings({ ...settings, default_commission_rate: parseFloat(e.target.value) || 0 })}
-                className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm"
+                className="w-full bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-[#020b00] dark:text-white text-sm"
                 min="0"
                 max="100"
                 step="0.1"
               />
             </div>
             <div>
-              <label className="text-gray-400 text-xs block mb-1">{t('organizer.eventPromoters.defaultDiscount')}</label>
+              <label className="text-gray-600 dark:text-gray-400 text-xs block mb-1">{t('organizer.eventPromoters.defaultDiscount')}</label>
               <input
                 type="number"
                 value={settings.default_discount_percent}
                 onChange={(e) => setSettings({ ...settings, default_discount_percent: parseFloat(e.target.value) || 0 })}
-                className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm"
+                className="w-full bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-[#020b00] dark:text-white text-sm"
                 min="0"
                 max="100"
                 step="0.1"
               />
             </div>
             <div>
-              <label className="text-gray-400 text-xs block mb-1">{t('organizer.eventPromoters.maxDiscount')}</label>
+              <label className="text-gray-600 dark:text-gray-400 text-xs block mb-1">{t('organizer.eventPromoters.maxDiscount')}</label>
               <input
                 type="number"
                 value={settings.max_discount_amount ?? ''}
                 onChange={(e) => setSettings({ ...settings, max_discount_amount: e.target.value ? parseFloat(e.target.value) : null })}
-                className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm"
+                className="w-full bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 text-[#020b00] dark:text-white placeholder-gray-500 text-sm"
                 min="0"
                 step="0.01"
                 placeholder={t('organizer.eventPromoters.noCap')}
@@ -306,7 +306,7 @@ export default function EventPromoters() {
             <button
               onClick={saveSettings}
               disabled={saving}
-              className="px-4 py-2 bg-purple-500 text-white rounded-lg text-sm font-medium hover:bg-purple-600 disabled:opacity-50 flex items-center gap-2"
+              className="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 disabled:opacity-50 flex items-center gap-2"
             >
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               {t('organizer.eventPromoters.saveSettings')}
@@ -327,13 +327,13 @@ export default function EventPromoters() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.1 }}
-              className="bg-[#111111] border border-white/10 rounded-2xl p-5"
+              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-5"
             >
               <div className="flex items-center gap-2 mb-2">
-                <stat.icon className="w-4 h-4 text-purple-400" />
-                <span className="text-gray-400 text-xs">{stat.label}</span>
+                <stat.icon className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                <span className="text-gray-600 dark:text-gray-400 text-xs">{stat.label}</span>
               </div>
-              <p className="text-2xl font-bold text-white">{stat.value}</p>
+              <p className="text-2xl font-bold text-[#020b00] dark:text-white">{stat.value}</p>
             </motion.div>
           ))}
         </div>
@@ -343,13 +343,13 @@ export default function EventPromoters() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-[#111111] border border-white/10 rounded-2xl overflow-hidden"
+          className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl overflow-hidden"
         >
-          <div className="flex items-center justify-between p-6 border-b border-white/10">
-            <h2 className="text-lg font-semibold text-white">{t('organizer.eventPromoters.assignedPromoters')}</h2>
+          <div className="flex items-center justify-between p-6 border-b border-black/10 dark:border-white/10">
+            <h2 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('organizer.eventPromoters.assignedPromoters')}</h2>
             <button
               onClick={() => setShowAddModal(true)}
-              className="px-4 py-2 bg-purple-500 text-white rounded-lg text-sm font-medium hover:bg-purple-600 flex items-center gap-2"
+              className="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 flex items-center gap-2"
             >
               <Plus className="w-4 h-4" />
               {t('organizer.eventPromoters.addPromoter')}
@@ -358,78 +358,78 @@ export default function EventPromoters() {
 
           {loading ? (
             <div className="p-12 flex items-center justify-center">
-              <Loader2 className="w-8 h-8 text-purple-400 animate-spin" />
+              <Loader2 className="w-8 h-8 text-purple-600 dark:text-purple-400 animate-spin" />
             </div>
           ) : promoters.length === 0 ? (
             <div className="p-12 text-center">
-              <Users className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-              <p className="text-gray-400">{t('organizer.eventPromoters.noPromoters')}</p>
+              <Users className="w-12 h-12 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
+              <p className="text-gray-600 dark:text-gray-400">{t('organizer.eventPromoters.noPromoters')}</p>
               <p className="text-gray-500 text-sm mt-1">{t('organizer.eventPromoters.noPromotersDesc')}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-white/5">
+                <thead className="bg-black/[0.03] dark:bg-white/5">
                   <tr>
-                    <th className="text-left px-6 py-4 text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.promoter')}</th>
-                    <th className="text-left px-6 py-4 text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.referralCode')}</th>
-                    <th className="text-left px-6 py-4 text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.commission')}</th>
-                    <th className="text-left px-6 py-4 text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.clicks')}</th>
-                    <th className="text-left px-6 py-4 text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.sales')}</th>
-                    <th className="text-left px-6 py-4 text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.revenue')}</th>
-                    <th className="text-right px-6 py-4 text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.actions')}</th>
+                    <th className="text-left px-6 py-4 text-gray-600 dark:text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.promoter')}</th>
+                    <th className="text-left px-6 py-4 text-gray-600 dark:text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.referralCode')}</th>
+                    <th className="text-left px-6 py-4 text-gray-600 dark:text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.commission')}</th>
+                    <th className="text-left px-6 py-4 text-gray-600 dark:text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.clicks')}</th>
+                    <th className="text-left px-6 py-4 text-gray-600 dark:text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.sales')}</th>
+                    <th className="text-left px-6 py-4 text-gray-600 dark:text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.revenue')}</th>
+                    <th className="text-right px-6 py-4 text-gray-600 dark:text-gray-400 font-medium text-sm">{t('organizer.eventPromoters.actions')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className="divide-y divide-black/10 dark:divide-white/5">
                   {promoters.map((p) => (
-                    <tr key={p.id} className="hover:bg-white/5 transition-colors">
+                    <tr key={p.id} className="hover:bg-black/[0.02] dark:hover:bg-white/5 transition-colors">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           {p.promoter_avatar ? (
                             <img src={p.promoter_avatar} alt="" className="w-8 h-8 rounded-full object-cover" />
                           ) : (
-                            <div className="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center">
-                              <Users className="w-4 h-4 text-purple-400" />
+                            <div className="w-8 h-8 rounded-full bg-purple-500/15 dark:bg-purple-500/20 flex items-center justify-center">
+                              <Users className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                             </div>
                           )}
-                          <span className="text-white text-sm">{p.promoter_name || `${t('organizer.eventPromoters.promoter')} #${p.promoter_id}`}</span>
+                          <span className="text-[#020b00] dark:text-white text-sm">{p.promoter_name || `${t('organizer.eventPromoters.promoter')} #${p.promoter_id}`}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
-                          <code className="px-2 py-1 bg-purple-500/10 rounded text-purple-400 text-sm">{p.referral_code}</code>
+                          <code className="px-2 py-1 bg-purple-500/10 rounded text-purple-700 dark:text-purple-400 text-sm">{p.referral_code}</code>
                           <button
                             onClick={() => copyCode(p.referral_code)}
-                            className="text-gray-400 hover:text-white transition-colors"
+                            className="text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white transition-colors"
                             title={t('organizer.eventPromoters.copyCode')}
                           >
-                            {copiedCode === p.referral_code ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+                            {copiedCode === p.referral_code ? <Check className="w-4 h-4 text-green-600 dark:text-green-400" /> : <Copy className="w-4 h-4" />}
                           </button>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-white text-sm">{p.commission_rate ?? settings.default_commission_rate}%</td>
-                      <td className="px-6 py-4 text-white text-sm">{p.clicks || 0}</td>
-                      <td className="px-6 py-4 text-white text-sm">{p.tickets_sold || 0}</td>
-                      <td className="px-6 py-4 text-white text-sm">${(p.revenue_generated || 0).toFixed(2)}</td>
+                      <td className="px-6 py-4 text-[#020b00] dark:text-white text-sm">{p.commission_rate ?? settings.default_commission_rate}%</td>
+                      <td className="px-6 py-4 text-[#020b00] dark:text-white text-sm">{p.clicks || 0}</td>
+                      <td className="px-6 py-4 text-[#020b00] dark:text-white text-sm">{p.tickets_sold || 0}</td>
+                      <td className="px-6 py-4 text-[#020b00] dark:text-white text-sm">${(p.revenue_generated || 0).toFixed(2)}</td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => setShowQrModal(p)}
-                            className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-gray-400 hover:text-[#d3da0c] hover:bg-white/10 transition-colors"
+                            className="w-8 h-8 rounded-lg bg-black/5 dark:bg-white/5 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-[#233818] dark:hover:text-[#d3da0c] hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
                             title={t('organizer.eventPromoters.qrCode')}
                           >
                             <QrCode className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => shareUrl(p.referral_code)}
-                            className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-gray-400 hover:text-purple-400 hover:bg-white/10 transition-colors"
+                            className="w-8 h-8 rounded-lg bg-black/5 dark:bg-white/5 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
                             title={t('organizer.eventPromoters.shareLink')}
                           >
                             <Share2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => removePromoter(p.id)}
-                            className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500 hover:bg-red-500/20 transition-colors"
+                            className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-600 dark:text-red-500 hover:bg-red-500/20 transition-colors"
                             title={t('organizer.eventPromoters.remove')}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -453,46 +453,46 @@ export default function EventPromoters() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[#111111] border border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl"
+              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl"
             >
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center">
-                  <UserPlus className="w-5 h-5 text-purple-400" />
+                <div className="w-10 h-10 rounded-xl bg-purple-500/15 dark:bg-purple-500/20 flex items-center justify-center">
+                  <UserPlus className="w-5 h-5 text-purple-600 dark:text-purple-400" />
                 </div>
-                <h3 className="text-xl font-bold text-white">{t('organizer.eventPromoters.addPromoterTitle')}</h3>
+                <h3 className="text-xl font-bold text-[#020b00] dark:text-white">{t('organizer.eventPromoters.addPromoterTitle')}</h3>
               </div>
               <div className="space-y-4">
                 <div>
-                  <label className="text-white/60 text-sm block mb-2">{t('organizer.eventPromoters.userId')} *</label>
+                  <label className="text-gray-600 dark:text-white/60 text-sm block mb-2">{t('organizer.eventPromoters.userId')} *</label>
                   <input
                     type="number"
                     value={newPromoterUserId}
                     onChange={(e) => setNewPromoterUserId(e.target.value)}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-purple-500 outline-none"
+                    className="w-full bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-[#020b00] dark:text-white placeholder-gray-500 focus:border-purple-500 outline-none"
                     placeholder={t('organizer.eventPromoters.userIdPlaceholder')}
                   />
                 </div>
                 <div>
-                  <label className="text-white/60 text-sm block mb-2">
+                  <label className="text-gray-600 dark:text-white/60 text-sm block mb-2">
                     {t('organizer.eventPromoters.promoterName') || 'Promoter Name'} <span className="text-gray-500">{t('organizer.eventPromoters.optional')}</span>
                   </label>
                   <input
                     type="text"
                     value={newPromoterName}
                     onChange={(e) => setNewPromoterName(e.target.value)}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-purple-500 outline-none"
+                    className="w-full bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-[#020b00] dark:text-white placeholder-gray-500 focus:border-purple-500 outline-none"
                     placeholder={t('organizer.eventPromoters.promoterNamePlaceholder') || 'e.g. DJ Sparky'}
                   />
                 </div>
                 <div>
-                  <label className="text-white/60 text-sm block mb-2">
+                  <label className="text-gray-600 dark:text-white/60 text-sm block mb-2">
                     {t('organizer.eventPromoters.customCommission')} <span className="text-gray-500">{t('organizer.eventPromoters.optional')}</span>
                   </label>
                   <input
                     type="number"
                     value={newCommissionRate}
                     onChange={(e) => setNewCommissionRate(e.target.value)}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-purple-500 outline-none"
+                    className="w-full bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-[#020b00] dark:text-white placeholder-gray-500 focus:border-purple-500 outline-none"
                     placeholder={t('organizer.eventPromoters.customCommissionPlaceholder')}
                     min="0"
                     max="100"
@@ -500,14 +500,14 @@ export default function EventPromoters() {
                   />
                 </div>
                 <div>
-                  <label className="text-white/60 text-sm block mb-2">
+                  <label className="text-gray-600 dark:text-white/60 text-sm block mb-2">
                     {t('organizer.eventPromoters.customDiscount')} <span className="text-gray-500">{t('organizer.eventPromoters.optional')}</span>
                   </label>
                   <input
                     type="number"
                     value={newDiscountPercent}
                     onChange={(e) => setNewDiscountPercent(e.target.value)}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-purple-500 outline-none"
+                    className="w-full bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-[#020b00] dark:text-white placeholder-gray-500 focus:border-purple-500 outline-none"
                     placeholder={t('organizer.eventPromoters.customDiscountPlaceholder')}
                     min="0"
                     max="100"
@@ -518,13 +518,13 @@ export default function EventPromoters() {
               <div className="flex gap-3 mt-6">
                 <button
                   onClick={() => setShowAddModal(false)}
-                  className="flex-1 py-3 bg-white/5 text-white rounded-xl font-medium hover:bg-white/10 transition-colors"
+                  className="flex-1 py-3 bg-black/5 dark:bg-white/5 text-[#020b00] dark:text-white rounded-xl font-medium hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
                 >
                   {t('organizer.eventPromoters.cancel')}
                 </button>
                 <button
                   onClick={addPromoter}
-                  className="flex-1 py-3 bg-purple-500 text-white rounded-xl font-medium hover:bg-purple-600 transition-colors"
+                  className="flex-1 py-3 bg-purple-600 text-white rounded-xl font-medium hover:bg-purple-700 transition-colors"
                 >
                   {t('organizer.eventPromoters.addPromoter')}
                 </button>
@@ -542,24 +542,24 @@ export default function EventPromoters() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[#111111] border border-white/10 rounded-2xl max-w-sm w-full p-6 shadow-2xl"
+              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl max-w-sm w-full p-6 shadow-2xl"
             >
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-white">{t('organizer.eventPromoters.qrCodeTitle')}</h3>
+                <h3 className="text-lg font-bold text-[#020b00] dark:text-white">{t('organizer.eventPromoters.qrCodeTitle')}</h3>
                 <button
                   onClick={() => setShowQrModal(null)}
-                  className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                  className="w-8 h-8 rounded-lg bg-black/5 dark:bg-white/5 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="text-center mb-4">
-                <p className="text-white font-medium">{showQrModal.promoter_name || `${t('organizer.eventPromoters.promoter')} #${showQrModal.promoter_id}`}</p>
-                <code className="text-purple-400 text-sm">{showQrModal.referral_code}</code>
+                <p className="text-[#020b00] dark:text-white font-medium">{showQrModal.promoter_name || `${t('organizer.eventPromoters.promoter')} #${showQrModal.promoter_id}`}</p>
+                <code className="text-purple-700 dark:text-purple-400 text-sm">{showQrModal.referral_code}</code>
               </div>
 
-              <div className="bg-white rounded-xl p-4 mb-4 flex justify-center" ref={qrRef}>
+              <div className="bg-white border border-black/10 rounded-xl p-4 mb-4 flex justify-center" ref={qrRef}>
                 <QRCodeSVG
                   value={getPromoterShareUrl(showQrModal.referral_code)}
                   size={220}
@@ -568,7 +568,7 @@ export default function EventPromoters() {
                 />
               </div>
 
-              <p className="text-gray-400 text-xs text-center mb-4">
+              <p className="text-gray-600 dark:text-gray-400 text-xs text-center mb-4">
                 {t('organizer.eventPromoters.scanQrToShare')}
               </p>
 
@@ -578,14 +578,14 @@ export default function EventPromoters() {
                     copyCode(showQrModal.referral_code);
                     setShowQrModal(null);
                   }}
-                  className="flex-1 py-3 bg-white/5 text-white rounded-xl font-medium hover:bg-white/10 transition-colors flex items-center justify-center gap-2"
+                  className="flex-1 py-3 bg-black/5 dark:bg-white/5 text-[#020b00] dark:text-white rounded-xl font-medium hover:bg-black/10 dark:hover:bg-white/10 transition-colors flex items-center justify-center gap-2"
                 >
                   <Copy className="w-4 h-4" />
                   {t('organizer.eventPromoters.copyCode')}
                 </button>
                 <button
                   onClick={() => downloadQr(showQrModal.referral_code, showQrModal.promoter_name)}
-                  className="flex-1 py-3 bg-purple-500 text-white rounded-xl font-medium hover:bg-purple-600 transition-colors flex items-center justify-center gap-2"
+                  className="flex-1 py-3 bg-purple-600 text-white rounded-xl font-medium hover:bg-purple-700 transition-colors flex items-center justify-center gap-2"
                 >
                   <Download className="w-4 h-4" />
                   {t('organizer.eventPromoters.downloadQr')}

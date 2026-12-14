@@ -678,24 +678,7 @@ def get_pending_actions(
             action_url="/admin/withdrawals"
         ))
 
-    # 5. Pending vendor approvals (unapproved vendors with active non-deleted users)
-    unapproved_vendors = db.query(VendorProfile).join(
-        User, VendorProfile.user_id == User.id
-    ).filter(
-        VendorProfile.is_approved == False,
-        ~User.email.like("deleted_%@deleted.local")
-    ).all()
-    for vendor in unapproved_vendors:
-        actions.append(PendingActionItem(
-            id=vendor.id,
-            type="vendor_approval",
-            title=f"Approve Vendor: {vendor.business_name or 'Vendor'}",
-            description="Vendor account awaiting approval",
-            created_at=vendor.created_at,
-            entity_id=vendor.user_id,
-            entity_type="vendor",
-            action_url="/admin/vendors"
-        ))
+    # 5. Vendor approvals disabled (vendor role removed from platform)
     
     # Sort by created_at (newest first)
     actions.sort(key=lambda x: x.created_at or datetime.min, reverse=True)
@@ -1150,6 +1133,11 @@ def update_user(
     if user_data.role is not None:
         # Prevent privilege escalation: only super_admin can assign SUPER_ADMIN role
         from models import UserRole
+        if user_data.role == UserRole.VENDOR:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Vendor role has been disabled on Sound It."
+            )
         if user_data.role == UserRole.SUPER_ADMIN and current_user.role != UserRole.SUPER_ADMIN:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

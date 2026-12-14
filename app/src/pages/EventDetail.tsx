@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { Calendar, MapPin, Clock, Users, ArrowLeft, Share2, Heart, X, ShoppingCart, Check, Upload, Ticket, MessageCircle, Copy, Eye, EyeOff, Mail, Lock, UserPlus, LogIn, Store, AlertCircle, Smartphone, Camera, ExternalLink, Images, Download, Cloud } from 'lucide-react';
+import { Calendar, MapPin, Clock, Users, ArrowLeft, ArrowRight, Share2, Heart, X, ShoppingCart, Check, Upload, Ticket, MessageCircle, Copy, Eye, EyeOff, Mail, Lock, UserPlus, LogIn, Store, AlertCircle, Smartphone, Camera, ExternalLink, Images, Download, Cloud } from 'lucide-react';
 import MobileQrPayment from '@/components/MobileQrPayment';
 import { toast } from 'sonner';
 import { useEventStore } from '@/store/eventStore';
@@ -10,6 +10,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import VerificationBadge from '@/components/VerificationBadge';
 import TableBooking from '@/components/TableBooking';
 import UniversalShareModal from '@/components/ui/UniversalShareModal';
+import { triggerNativeShare, type NativeShareItem } from '@/lib/nativeShare';
 import { API_BASE_URL } from '@/config/api';
 import { WEB_ORIGIN } from '@/lib/appUrl';
 import { Analytics } from '@/lib/analytics';
@@ -18,7 +19,7 @@ import { slugify, getEntitySlug } from '@/lib/slug';
 import { saveImageToDevice } from '@/lib/downloadImage';
 
 export default function EventDetail() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -36,6 +37,8 @@ export default function EventDetail() {
   const [payerName, setPayerName] = useState('');
   const [payerNotes, setPayerNotes] = useState('');
   const [screenshot, setScreenshot] = useState<File | null>(null);
+  const [screenshotPreviewUrl, setScreenshotPreviewUrl] = useState<string | null>(null);
+  const [screenshotError, setScreenshotError] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [paymentReference, setPaymentReference] = useState('');
@@ -67,6 +70,17 @@ export default function EventDetail() {
       }
     } catch { /* ignore */ }
   };
+
+  // Build preview URL for selected payment screenshot and clean up object URL
+  useEffect(() => {
+    if (!screenshot) {
+      setScreenshotPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(screenshot);
+    setScreenshotPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [screenshot]);
 
   // Prefill payer name from the logged-in profile so the order form only
   // needs a screenshot and an optional note.
@@ -106,16 +120,7 @@ export default function EventDetail() {
   const [showAuthPassword, setShowAuthPassword] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
 
-  // Fetch event vendors
-  useEffect(() => {
-    if (!id) return;
-    fetch(`${API_BASE_URL}/events/${id}/vendors`)
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (data?.vendors) setEventVendors(data.vendors);
-      })
-      .catch(() => {});
-  }, [id]);
+  // Vendors disabled on entertainment-only platform (keep state empty)
 
   // Read referral code from URL ?ref= and track click
   useEffect(() => {
@@ -150,11 +155,19 @@ export default function EventDetail() {
 
   useEffect(() => {
     if (currentEvent?.id) {
+      const genres = [
+        ...((Array.isArray((currentEvent as any).tags) ? (currentEvent as any).tags : []) as string[]),
+        (currentEvent as any).event_type,
+        (currentEvent as any).music_genre,
+        (currentEvent as any).genre,
+      ].filter(Boolean) as string[];
       trackActivity({
-        action_type: 'view',
+        action_type: 'view_event',
         entity_type: 'event',
         entity_id: currentEvent.id,
         category: (currentEvent as any).category || (currentEvent as any).music_genre || (currentEvent as any).genre,
+        city: currentEvent.city,
+        genres,
       });
     }
   }, [currentEvent?.id]);
@@ -275,7 +288,7 @@ export default function EventDetail() {
 
   if (isLoading) {
     return (
-      <div className="min-h-dvh bg-white dark:bg-[#020b00] flex items-center justify-center transition-colors">
+      <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] flex items-center justify-center transition-colors">
         <div className="w-12 h-12 border-4 border-[#d3da0c] border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -283,11 +296,11 @@ export default function EventDetail() {
 
   if (!currentEvent) {
     return (
-      <div className="min-h-dvh bg-white dark:bg-[#020b00] pt-32 px-4 text-center transition-colors">
+      <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] pt-32 px-4 text-center transition-colors">
         <h1 className="text-2xl text-[#020b00] dark:text-white mb-4">{t('eventDetail.eventNotFound')}</h1>
         <button
           onClick={() => id && fetchEventById(id)}
-          className="text-[#d3da0c] hover:underline mb-4 block mx-auto font-medium"
+          className="text-[#233818] dark:text-[#d3da0c] hover:underline mb-4 block mx-auto font-medium"
         >
           {t('eventDetail.retry')}
         </button>
@@ -305,14 +318,27 @@ export default function EventDetail() {
 
   const handleOrderSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const tier = currentEvent.ticket_tiers?.find((t) => String(t.id) === selectedTierId);
+    const rawTierPrice = tier?.price;
+    const tierPrice = typeof rawTierPrice === 'number' && !isNaN(rawTierPrice) ? rawTierPrice : undefined;
+    const unitPrice = tierPrice ?? currentEvent.ticket_price ?? 0;
+    const totalOrderAmount = unitPrice * quantity;
+
     if (!payerName.trim()) {
       toast.error(t('eventDetail.pleaseUploadScreenshotAndName'));
       return;
     }
-    if (!screenshot && !buyerConfirmed) {
-      toast.error(t('eventDetail.pleaseUploadScreenshotAndName'));
+    if (totalOrderAmount > 0 && !screenshot) {
+      setScreenshotError(true);
+      toast.error(
+        t(
+          'eventDetail.uploadScreenshotRequired',
+          'Please upload your payment screenshot! Without a screenshot, the organizer cannot verify and approve your ticket.'
+        )
+      );
       return;
     }
+    setScreenshotError(false);
     const token = localStorage.getItem('auth-token') || localStorage.getItem('token');
     if (!token) {
       setPendingAction('ticket');
@@ -323,15 +349,13 @@ export default function EventDetail() {
     setSubmitting(true);
     const formData = new FormData();
     formData.append('event_id', String(currentEvent.id));
-    formData.append('payment_screenshot', screenshot);
+    if (screenshot) {
+      formData.append('payment_screenshot', screenshot);
+    }
     formData.append('payer_name', payerName);
     formData.append('quantity', String(quantity));
     if (selectedTierId) formData.append('ticket_tier_id', selectedTierId);
-    const tier = currentEvent.ticket_tiers?.find((t) => String(t.id) === selectedTierId);
-    const rawTierPrice = tier?.price;
-    const tierPrice = typeof rawTierPrice === 'number' && !isNaN(rawTierPrice) ? rawTierPrice : undefined;
-    const unitPrice = tierPrice ?? currentEvent.ticket_price ?? 0;
-    formData.append('payment_amount', String(unitPrice * quantity));
+    formData.append('payment_amount', String(totalOrderAmount));
     formData.append('payment_reference', paymentReference.trim());
     if (payerNotes) formData.append('payer_notes', payerNotes);
     if (referralCode.trim()) formData.append('referral_code', referralCode.trim().toUpperCase());
@@ -348,16 +372,20 @@ export default function EventDetail() {
         if (data.status === 'rejected') {
           toast.error(data.message || t('eventDetail.orderFailed'));
         } else {
-          toast.success(buyerConfirmed
-            ? (t('eventDetail.paymentReported') || 'Payment reported, organizer notified')
-            : (data.auto_approved ? t('eventDetail.orderAutoApproved') : t('eventDetail.orderSubmitted')));
+          toast.success(
+            data.auto_approved
+              ? t('eventDetail.orderAutoApproved')
+              : t('eventDetail.orderSubmitted')
+          );
         }
         setRecentOrder({ status: data.status || 'pending', ticket_qr: undefined, ticket_code: undefined });
         setShowOrderModal(false);
         setShowSuccessModal(true);
         setBuyerConfirmed(false);
+        setScreenshot(null);
+        setScreenshotError(false);
         clearPendingPayment();
-        Analytics.trackEvent("ticket_purchased", "conversion", { event_id: id, amount: unitPrice * quantity });
+        Analytics.trackEvent("ticket_purchased", "conversion", { event_id: id, amount: totalOrderAmount });
       } else {
         toast.error(data.detail || t('eventDetail.orderFailed'));
       }
@@ -408,6 +436,17 @@ export default function EventDetail() {
       setShowAuthModal(true);
       return;
     }
+    trackActivity({
+      action_type: 'ticket_click',
+      entity_type: 'event',
+      entity_id: currentEvent.id,
+      city: currentEvent.city,
+      genres: [
+        ...((Array.isArray((currentEvent as any).tags) ? (currentEvent as any).tags : []) as string[]),
+        (currentEvent as any).event_type,
+      ].filter(Boolean) as string[],
+      metadata: { tier_id: selectedTierId },
+    });
     setShowQuantityModal(true);
   };
 
@@ -422,25 +461,26 @@ export default function EventDetail() {
   const mapQuery = encodeURIComponent([venuePrimary, venueSecondary].filter(Boolean).join(', '));
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pt-0 md:pb-0 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] transition-colors duration-200">
+    <div className="min-h-dvh w-full max-w-full min-w-0 bg-[#F4F6F0] dark:bg-[#060D06] text-[#060D06] dark:text-white pt-0 md:pb-0 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] transition-colors duration-200">
       {/* Back Button (desktop) */}
       <div className="hidden md:block px-4 sm:px-6 lg:px-8 py-4">
         <div className="max-w-7xl mx-auto">
           <button
             onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/'); }}
-            className="flex items-center gap-2 text-gray-500 hover:text-[#020b00] dark:text-white/60 dark:hover:text-white transition-colors"
+            className="flex items-center gap-2 text-gray-500 hover:text-[#020b00] dark:text-[#D4DDD4] dark:hover:text-white transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />{t('eventDetail.back')}</button>
         </div>
       </div>
 
       {/* Hero Image */}
-      <div className="relative h-[40dvh] lg:h-[50dvh]">
+      <div className="relative h-[40dvh] lg:h-[50dvh] w-full overflow-hidden">
         {/* Mobile floating back button */}
         <button
           onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/'); }}
           aria-label={t('eventDetail.back')}
-          className="md:hidden absolute top-3 left-3 z-20 w-10 h-10 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white flex items-center justify-center active:scale-90 transition-transform"
+          className="md:hidden absolute left-3 z-20 w-10 h-10 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white flex items-center justify-center active:scale-90 transition-transform"
+          style={{ top: 'max(0.75rem, calc(env(safe-area-inset-top, 0px) + 0.5rem))' }}
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -452,7 +492,10 @@ export default function EventDetail() {
         <div className="absolute inset-0 bg-gradient-to-t from-white via-white/50 to-transparent dark:from-[#020b00] dark:via-[#020b00]/50 dark:to-transparent" />
 
         {/* Action Buttons */}
-        <div className="absolute top-3 right-3 md:top-4 md:right-4 flex gap-2 z-20">
+        <div
+          className="absolute right-3 md:top-4 md:right-4 flex gap-2 z-20"
+          style={{ top: 'max(0.75rem, calc(env(safe-area-inset-top, 0px) + 0.5rem))' }}
+        >
           <button
             onClick={async () => {
               const token = localStorage.getItem('auth-token') || localStorage.getItem('token');
@@ -484,6 +527,16 @@ export default function EventDetail() {
                     setIsLiked(true);
                     toast.success('Saved to your favorites');
                     Analytics.trackEvent("event_saved", "engagement", { event_id: targetEventId, action: "save" });
+                    trackActivity({
+                      action_type: 'save_event',
+                      entity_type: 'event',
+                      entity_id: targetEventId,
+                      city: currentEvent.city,
+                      genres: [
+                        ...((Array.isArray((currentEvent as any).tags) ? (currentEvent as any).tags : []) as string[]),
+                        (currentEvent as any).event_type,
+                      ].filter(Boolean) as string[],
+                    });
                   } else {
                     toast.error(t('eventDetail.saveError', 'Could not save event'));
                   }
@@ -501,7 +554,26 @@ export default function EventDetail() {
             <Heart className={`w-5 h-5 ${isLiked ? 'fill-current' : ''}`} />
           </button>
           <button
-            onClick={() => { setIsShareModalOpen(true); Analytics.trackEvent("event_shared", "social", { event_id: id }); }}
+            onClick={async () => {
+              Analytics.trackEvent("event_shared", "social", { event_id: id });
+              const shareItem: NativeShareItem = {
+                type: 'event',
+                id: currentEvent.id,
+                slug: currentEvent.slug || slugify(currentEvent.title),
+                title: currentEvent.title,
+                subtitle: (currentEvent as any).organizer_name || (currentEvent as any).organizer?.organization_name || 'Sound It Event',
+                image: currentEvent.flyer_image,
+                date: currentEvent.start_date ? new Date(currentEvent.start_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '',
+                time: currentEvent.start_date ? new Date(currentEvent.start_date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '',
+                location: (currentEvent as any).venue_name || currentEvent.venue?.name || currentEvent.address || currentEvent.city || '',
+                city: currentEvent.city,
+                description: currentEvent.description,
+                price: currentEvent.ticket_tiers?.[0]?.price ? `¥${currentEvent.ticket_tiers[0].price}` : 'Free',
+                url: `${WEB_ORIGIN}/events/${currentEvent.id}`
+              };
+              const handled = await triggerNativeShare(shareItem);
+              if (!handled) setIsShareModalOpen(true);
+            }}
             aria-label="Share"
             className="w-10 h-10 rounded-full bg-black/45 border border-white/15 text-white backdrop-blur-md flex items-center justify-center transition-all active:scale-90"
           >
@@ -511,20 +583,20 @@ export default function EventDetail() {
       </div>
 
       {/* Content */}
-      <div className="px-4 sm:px-6 lg:px-8 -mt-20 relative z-10">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-3 gap-8">
+      <div className="px-4 sm:px-6 lg:px-8 -mt-20 relative z-10 w-full max-w-full min-w-0">
+        <div className="max-w-7xl mx-auto w-full min-w-0">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 min-w-0">
             {/* Main Content */}
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 min-w-0">
               {/* Category */}
               <span className="inline-block px-4 py-1.5 bg-[#d3da0c] text-black text-sm font-semibold rounded-full mb-4">
                 {currentEvent.event_type || t('eventDetail.event')}
               </span>
 
               {currentEvent.tags && currentEvent.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-3">
+                <div className="flex flex-wrap gap-2 mt-3 mb-2">
                   {currentEvent.tags.map((tag, idx) => (
-                    <span key={idx} className="px-2 py-1 bg-black/5 dark:bg-white/5 rounded-lg text-xs text-gray-600 dark:text-white/60">
+                    <span key={idx} className="px-2 py-1 bg-black/5 dark:bg-[#142014] rounded-lg text-xs text-gray-600 dark:text-[#D4DDD4]">
                       {tag}
                     </span>
                   ))}
@@ -532,67 +604,75 @@ export default function EventDetail() {
               )}
 
               {/* Title */}
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#020b00] dark:text-white mb-6">
+              <h1 className="text-2xl sm:text-4xl lg:text-5xl font-bold text-[#020b00] dark:text-white mb-5 sm:mb-6 leading-tight break-words [overflow-wrap:anywhere]">
                 {currentEvent.title}
               </h1>
 
-              {/* Info chips (mobile) */}
-              <div className="md:hidden grid grid-cols-3 gap-2 mb-3">
-                <div className="flex flex-col gap-1 p-3 bg-neutral-50 dark:bg-[#141414] border border-black/8 dark:border-white/5 rounded-xl min-w-0">
+              {/* Info cards (mobile): responsive 2-column Date + Going grid */}
+              <div className="md:hidden grid grid-cols-2 gap-2.5 mb-2.5 min-w-0">
+                <div className="flex flex-col gap-1 p-3.5 bg-neutral-50 dark:bg-[#0D160D] border border-black/8 dark:border-[#D4E600]/[0.14] rounded-xl min-w-0">
                   <Calendar className="w-4 h-4 text-[#020b00] dark:text-[#d3da0c] shrink-0" />
-                  <p className="text-gray-500 dark:text-white/40 text-[0.5625rem] uppercase tracking-wide">{t('eventDetail.date')}</p>
-                  <p className="text-[#020b00] dark:text-white text-[0.6875rem] font-semibold leading-tight">{chipDate}</p>
-                  <p className="text-gray-600 dark:text-white/60 text-[0.625rem] leading-tight">{chipTime}</p>
+                  <p className="text-gray-500 dark:text-white/40 text-[0.625rem] uppercase tracking-wide">{t('eventDetail.date')}</p>
+                  <p className="text-[#020b00] dark:text-white text-xs font-semibold leading-snug break-words">{chipDate}</p>
+                  <p className="text-gray-600 dark:text-[#D4DDD4] text-[0.6875rem] leading-snug">{chipTime}</p>
                 </div>
-                <a
-                  href={`https://maps.apple.com/?q=${mapQuery}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex flex-col gap-1 p-3 bg-neutral-50 dark:bg-[#141414] border border-black/8 dark:border-white/5 rounded-xl min-w-0"
-                >
-                  <MapPin className="w-4 h-4 text-[#020b00] dark:text-[#d3da0c] shrink-0" />
-                  <p className="text-gray-500 dark:text-white/40 text-[0.5625rem] uppercase tracking-wide">{t('eventDetail.venue')}</p>
-                  <p className="text-[#020b00] dark:text-white text-[0.6875rem] font-semibold leading-tight line-clamp-2">{venuePrimary || t('eventDetail.venueTba', 'Venue to be announced')}</p>
-                  {venueSecondary && <p className="text-gray-600 dark:text-white/60 text-[0.625rem] leading-tight line-clamp-1">{venueSecondary}</p>}
-                </a>
-                <div className="flex flex-col gap-1 p-3 bg-neutral-50 dark:bg-[#141414] border border-black/8 dark:border-white/5 rounded-xl min-w-0">
+                <div className="flex flex-col gap-1 p-3.5 bg-neutral-50 dark:bg-[#0D160D] border border-black/8 dark:border-[#D4E600]/[0.14] rounded-xl min-w-0">
                   <Users className="w-4 h-4 text-[#020b00] dark:text-[#d3da0c] shrink-0" />
-                  <p className="text-gray-500 dark:text-white/40 text-[0.5625rem] uppercase tracking-wide">{t('eventDetail.going', 'Going')}</p>
-                  <p className="text-[#020b00] dark:text-white text-[0.6875rem] font-semibold leading-tight">{currentEvent.tickets_sold || 0}</p>
-                  <p className="text-gray-600 dark:text-white/60 text-[0.625rem] leading-tight">{t('eventDetail.attending', 'attending')}</p>
+                  <p className="text-gray-500 dark:text-white/40 text-[0.625rem] uppercase tracking-wide">{t('eventDetail.going', 'Going')}</p>
+                  <p className="text-[#020b00] dark:text-white text-xs font-semibold leading-snug">{currentEvent.tickets_sold || 0}</p>
+                  <p className="text-gray-600 dark:text-[#D4DDD4] text-[0.6875rem] leading-snug">{t('eventDetail.attending', 'attending')}</p>
                 </div>
               </div>
 
-              {/* Map card (mobile) */}
-              {mapQuery && (
+              {/* Venue & Location card (mobile): full-width with natural CJK/English wrapping */}
+              {mapQuery ? (
                 <a
                   href={`https://maps.apple.com/?q=${mapQuery}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="md:hidden flex items-center gap-3 p-3 mb-6 bg-neutral-50 dark:bg-[#141414] rounded-xl border border-black/8 dark:border-white/5 active:border-[#d3da0c]/40 transition-colors"
+                  className="md:hidden flex items-start gap-3 p-3.5 mb-6 w-full min-w-0 bg-neutral-50 dark:bg-[#0D160D] rounded-xl border border-black/8 dark:border-[#D4E600]/[0.14] active:border-[#d3da0c]/40 transition-colors"
                 >
-                  <div className="w-10 h-10 rounded-lg bg-[#d3da0c]/15 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-[#d3da0c]/15 flex items-center justify-center shrink-0 mt-0.5">
                     <MapPin className="w-5 h-5 text-[#020b00] dark:text-[#d3da0c]" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[#020b00] dark:text-white text-sm font-medium truncate">{venuePrimary || venueSecondary}</p>
+                    <p className="text-gray-500 dark:text-white/40 text-[0.625rem] uppercase tracking-wide mb-0.5">{t('eventDetail.venue')}</p>
+                    <p className="text-[#020b00] dark:text-white text-sm font-medium leading-snug break-words [overflow-wrap:anywhere]">
+                      {venuePrimary || venueSecondary}
+                    </p>
                     {venueSecondary && venueSecondary !== venuePrimary && (
-                      <p className="text-gray-500 dark:text-white/50 text-xs truncate">{venueSecondary}</p>
+                      <p className="text-gray-500 dark:text-[#9AA89A] text-xs mt-0.5 leading-snug break-words">
+                        {venueSecondary}
+                      </p>
                     )}
                   </div>
-                  <span className="text-[#020b00] dark:text-[#d3da0c] text-xs font-semibold shrink-0">{t('eventDetail.openMap', 'Map')}</span>
+                  <span className="self-center px-2.5 py-1 rounded-lg bg-[#d3da0c]/15 text-[#020b00] dark:text-[#d3da0c] text-xs font-semibold shrink-0">
+                    {t('eventDetail.openMap', 'Map')}
+                  </span>
                 </a>
+              ) : (
+                <div className="md:hidden flex items-start gap-3 p-3.5 mb-6 w-full min-w-0 bg-neutral-50 dark:bg-[#0D160D] rounded-xl border border-black/8 dark:border-[#D4E600]/[0.14]">
+                  <div className="w-10 h-10 rounded-lg bg-[#d3da0c]/15 flex items-center justify-center shrink-0 mt-0.5">
+                    <MapPin className="w-5 h-5 text-[#020b00] dark:text-[#d3da0c]" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-gray-500 dark:text-white/40 text-[0.625rem] uppercase tracking-wide mb-0.5">{t('eventDetail.venue')}</p>
+                    <p className="text-[#020b00] dark:text-white text-sm font-medium leading-snug break-words">
+                      {t('eventDetail.venueTba', 'Venue to be announced')}
+                    </p>
+                  </div>
+                </div>
               )}
 
               {/* Info Grid (desktop) */}
-              <div className="hidden md:grid md:grid-cols-2 gap-4 mb-8">
-                <div className="flex items-center gap-4 p-4 bg-white dark:bg-[#141414] rounded-xl border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
-                  <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/15 flex items-center justify-center">
+              <div className="hidden md:grid md:grid-cols-2 gap-4 mb-8 min-w-0">
+                <div className="flex items-center gap-4 p-4 bg-white dark:bg-[#0D160D] rounded-xl border border-black/8 dark:border-[#D4E600]/[0.14] shadow-xs dark:shadow-none min-w-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/15 flex items-center justify-center shrink-0">
                     <Calendar className="w-6 h-6 text-[#020b00] dark:text-[#d3da0c]" />
                   </div>
-                  <div>
-                    <p className="text-gray-500 dark:text-white/50 text-sm">{t('eventDetail.date')}</p>
-                    <p className="text-[#020b00] dark:text-white font-medium">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-gray-500 dark:text-[#9AA89A] text-sm">{t('eventDetail.date')}</p>
+                    <p className="text-[#020b00] dark:text-white font-medium break-words">
                       {new Date(currentEvent.start_date).toLocaleDateString('en-US', {
                         weekday: 'long',
                         month: 'long',
@@ -603,36 +683,36 @@ export default function EventDetail() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4 p-4 bg-white dark:bg-[#141414] rounded-xl border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
-                  <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/15 flex items-center justify-center">
+                <div className="flex items-center gap-4 p-4 bg-white dark:bg-[#0D160D] rounded-xl border border-black/8 dark:border-[#D4E600]/[0.14] shadow-xs dark:shadow-none min-w-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/15 flex items-center justify-center shrink-0">
                     <Clock className="w-6 h-6 text-[#020b00] dark:text-[#d3da0c]" />
                   </div>
-                  <div>
-                    <p className="text-gray-500 dark:text-white/50 text-sm">{t('eventDetail.time')}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-gray-500 dark:text-[#9AA89A] text-sm">{t('eventDetail.time')}</p>
                     <p className="text-[#020b00] dark:text-white font-medium">
                       {new Date(currentEvent.start_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4 p-4 bg-white dark:bg-[#141414] rounded-xl border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
-                  <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/15 flex items-center justify-center">
+                <div className="flex items-start gap-4 p-4 bg-white dark:bg-[#0D160D] rounded-xl border border-black/8 dark:border-[#D4E600]/[0.14] shadow-xs dark:shadow-none min-w-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/15 flex items-center justify-center shrink-0">
                     <MapPin className="w-6 h-6 text-[#020b00] dark:text-[#d3da0c]" />
                   </div>
-                  <div>
-                    <p className="text-gray-500 dark:text-white/50 text-sm">{t('eventDetail.venue')}</p>
-                    <p className="text-[#020b00] dark:text-white font-medium">{currentEvent.venue?.name || currentEvent.address || t('eventDetail.toBeAnnounced')}</p>
-                    <p className="text-gray-500 dark:text-white/50 text-sm">{currentEvent.venue?.address || currentEvent.city}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-gray-500 dark:text-[#9AA89A] text-sm">{t('eventDetail.venue')}</p>
+                    <p className="text-[#020b00] dark:text-white font-medium break-words [overflow-wrap:anywhere]">{currentEvent.venue?.name || currentEvent.address || t('eventDetail.toBeAnnounced')}</p>
+                    <p className="text-gray-500 dark:text-[#9AA89A] text-sm break-words [overflow-wrap:anywhere]">{currentEvent.venue?.address || currentEvent.city}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4 p-4 bg-white dark:bg-[#141414] rounded-xl border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
-                  <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/15 flex items-center justify-center">
+                <div className="flex items-center gap-4 p-4 bg-white dark:bg-[#0D160D] rounded-xl border border-black/8 dark:border-[#D4E600]/[0.14] shadow-xs dark:shadow-none min-w-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/15 flex items-center justify-center shrink-0">
                     <Users className="w-6 h-6 text-[#020b00] dark:text-[#d3da0c]" />
                   </div>
-                  <div>
-                    <p className="text-gray-500 dark:text-white/50 text-sm">{t('eventDetail.availability')}</p>
-                    <p className="text-[#020b00] dark:text-white font-medium">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-gray-500 dark:text-[#9AA89A] text-sm">{t('eventDetail.availability')}</p>
+                    <p className="text-[#020b00] dark:text-white font-medium break-words">
                       {currentEvent.show_remaining_tickets === false
                         ? ((currentEvent.ticket_tiers && currentEvent.ticket_tiers.length > 0
                             ? currentEvent.ticket_tiers.every(t => t.status === 'sold_out' || (t.quantity_sold || 0) >= (t.quantity || 0))
@@ -645,13 +725,13 @@ export default function EventDetail() {
               </div>
 
               {/* Description */}
-              <div className="mb-8">
+              <div className="mb-8 min-w-0">
                 <h2 className="text-xl font-semibold text-[#020b00] dark:text-white mb-4">
                   {t('eventDetail.aboutThisEvent')}
                 </h2>
                 {descriptionBody ? (
                   <>
-                    <div className={`text-gray-700 dark:text-white/60 leading-relaxed whitespace-pre-wrap text-sm ${descExpanded ? '' : 'line-clamp-5'}`}>
+                    <div className={`text-gray-700 dark:text-[#D4DDD4] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm ${descExpanded ? '' : 'line-clamp-5'}`}>
                       {descriptionBody}
                     </div>
                     {descriptionBody.split('\n').length > 5 && (
@@ -669,7 +749,7 @@ export default function EventDetail() {
                 {hashtags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-3">
                     {hashtags.slice(0, 12).map((tag) => (
-                      <span key={tag} className="px-2 py-1 bg-black/5 dark:bg-white/5 rounded-lg text-[0.625rem] text-gray-600 dark:text-white/40">
+                      <span key={tag} className="px-2 py-1 bg-black/5 dark:bg-[#142014] rounded-lg text-[0.625rem] text-gray-600 dark:text-white/40">
                         {tag}
                       </span>
                     ))}
@@ -704,12 +784,12 @@ export default function EventDetail() {
                         <Link
                           key={dj.id}
                           to={`/artists/${dj.id}`}
-                          className="flex items-center gap-3 p-3 bg-white dark:bg-[#141414] rounded-xl border border-black/8 dark:border-white/5 hover:border-[#d3da0c]/40 transition-colors shadow-xs dark:shadow-none"
+                          className="flex items-center gap-3 p-3 bg-white dark:bg-[#0D160D] rounded-xl border border-black/8 dark:border-[#D4E600]/[0.14] hover:border-[#d3da0c]/40 transition-colors shadow-xs dark:shadow-none"
                         >
                           <img
                             src={dj.avatar_url || '/default-avatar.png'}
                             alt={dj.stage_name}
-                            className="w-12 h-12 rounded-full object-cover shrink-0 border border-black/10 dark:border-white/10"
+                            className="w-12 h-12 rounded-full object-cover shrink-0 border border-black/10 dark:border-[#D4E600]/[0.14]"
                             onError={(e) => { (e.target as HTMLImageElement).src = '/default-avatar.png'; }}
                           />
                           <div className="min-w-0">
@@ -717,7 +797,7 @@ export default function EventDetail() {
                               {dj.stage_name}
                               {(dj.verification_badge || (dj as any).is_verified) && <VerificationBadge size="sm" />}
                             </p>
-                            <p className="text-gray-500 dark:text-white/50 text-sm capitalize truncate">
+                            <p className="text-gray-500 dark:text-[#9AA89A] text-sm capitalize truncate">
                               {genreLine || djAny.artist_type || t('eventDetail.artist')}
                             </p>
                           </div>
@@ -730,26 +810,26 @@ export default function EventDetail() {
 
               {/* Organizer */}
               {currentEvent.business && (
-                <div className="mb-8">
+                <div className="mb-8 min-w-0">
                   <h2 className="text-xl font-semibold text-[#020b00] dark:text-white mb-4">
                     {t('eventDetail.organizer', 'Organizer')}
                   </h2>
                   <Link
                     to={`/profiles/${currentEvent.business.slug || slugify(currentEvent.business.business_name) || currentEvent.business.id}`}
-                    className="flex items-center gap-4 p-4 bg-white dark:bg-[#141414] rounded-xl border border-black/8 dark:border-white/5 hover:border-[#d3da0c]/40 transition-colors shadow-xs dark:shadow-none"
+                    className="flex items-center gap-4 p-4 bg-white dark:bg-[#0D160D] rounded-xl border border-black/8 dark:border-[#D4E600]/[0.14] hover:border-[#d3da0c]/40 transition-colors shadow-xs dark:shadow-none min-w-0"
                   >
                     <img
                       src={currentEvent.business.logo_url || '/placeholder.jpg'}
                       alt={currentEvent.business.business_name}
-                      className="w-16 h-16 rounded-xl object-cover"
+                      className="w-16 h-16 rounded-xl object-cover shrink-0"
                       onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.jpg'; }}
                     />
-                    <div>
-                      <p className="text-[#020b00] dark:text-white font-semibold flex items-center gap-2">
-                        {currentEvent.business.business_name}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[#020b00] dark:text-white font-semibold flex items-center gap-2 min-w-0">
+                        <span className="truncate">{currentEvent.business.business_name}</span>
                         {(currentEvent.business.verification_badge || (currentEvent.business as any).is_verified || currentEvent.business.verified) && <VerificationBadge size="sm" />}
                       </p>
-                      <p className="text-gray-500 dark:text-white/50 text-sm">
+                      <p className="text-gray-500 dark:text-[#9AA89A] text-sm truncate">
                         {currentEvent.business.verification_badge ? t('eventDetail.verifiedBusiness') : t('eventDetail.business')}
                       </p>
                     </div>
@@ -757,64 +837,16 @@ export default function EventDetail() {
                 </div>
               )}
 
-              {/* Vendors at this Event */}
-              {eventVendors.length > 0 && (
-                <div className="mb-8">
-                  <h2 className="text-xl font-semibold text-[#020b00] dark:text-white mb-4">
-                    Vendors at this Event
-                  </h2>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    {eventVendors.map((vendor) => (
-                      <Link
-                        key={vendor.id}
-                        to={`/store/${vendor.vendor_id}`}
-                        className="flex items-center gap-4 p-4 bg-white dark:bg-[#141414] rounded-xl border border-black/8 dark:border-white/5 hover:border-[#d3da0c]/40 transition-colors shadow-xs dark:shadow-none"
-                      >
-                        <div className="w-16 h-16 rounded-xl bg-neutral-100 dark:bg-gray-800 overflow-hidden flex-shrink-0">
-                          {vendor.logo_url ? (
-                            <img
-                              src={vendor.logo_url}
-                              alt={vendor.business_name}
-                              className="w-full h-full object-cover"
-                              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <Store className="w-6 h-6 text-gray-400 dark:text-gray-600" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-[#020b00] dark:text-white font-semibold flex items-center gap-2 truncate">
-                            {vendor.business_name}
-                            {(vendor.is_verified || (vendor as any).verification_badge) && <VerificationBadge size="sm" />}
-                          </p>
-                          <p className="text-gray-500 dark:text-white/50 text-sm capitalize">
-                            {vendor.vendor_type || 'Vendor'}
-                            {vendor.booth_location && ` · Booth ${vendor.booth_location}`}
-                          </p>
-                          {vendor.products && vendor.products.length > 0 && (
-                            <p className="text-[#020b00] dark:text-[#d3da0c] font-medium text-xs mt-1">
-                              {vendor.products.length} item{vendor.products.length > 1 ? 's' : ''} available
-                            </p>
-                          )}
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               {/* Event Photos & Cloud Album */}
               {(Boolean(currentEvent.photo_album_url) || (currentEvent.gallery_images && currentEvent.gallery_images.length > 0) || isEventPast) && (
-                <div className="mb-8 p-6 bg-white dark:bg-[#141414] rounded-2xl border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
+                <div className="mb-8 p-6 bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-[#D4E600]/[0.14] shadow-xs dark:shadow-none">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <div>
                       <h2 className="text-xl font-semibold text-[#020b00] dark:text-white flex items-center gap-2">
-                        <Images className="w-5 h-5 text-[#d3da0c]" />
+                        <Images className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
                         <span>Event Photos & Album</span>
                       </h2>
-                      <p className="text-gray-500 dark:text-white/50 text-xs mt-0.5">
+                      <p className="text-gray-500 dark:text-[#9AA89A] text-xs mt-0.5">
                         High-resolution event photography and post-event recaps
                       </p>
                     </div>
@@ -833,7 +865,7 @@ export default function EventDetail() {
                       )}
                       <Link
                         to={`/recaps?event_id=${currentEvent.id}`}
-                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-black/5 dark:bg-white/10 text-[#020b00] dark:text-white text-xs font-semibold hover:bg-black/10 dark:hover:bg-white/15 transition-colors"
+                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-black/5 dark:bg-[#142014] text-[#020b00] dark:text-white text-xs font-semibold hover:bg-black/10 dark:hover:bg-white/15 transition-colors"
                       >
                         <Camera className="w-3.5 h-3.5 shrink-0" />
                         <span>View Recaps</span>
@@ -844,12 +876,12 @@ export default function EventDetail() {
                   {/* Cloud Album Banner */}
                   {currentEvent.photo_album_url && (
                     <div className="mb-4 p-4 rounded-xl bg-[#d3da0c]/10 border border-[#d3da0c]/25 flex items-start gap-3">
-                      <ExternalLink className="w-5 h-5 text-[#d3da0c] shrink-0 mt-0.5" />
+                      <ExternalLink className="w-5 h-5 text-[#233818] dark:text-[#d3da0c] shrink-0 mt-0.5" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-[#020b00] dark:text-white">
                           Official Cloud Photo Drive
                         </p>
-                        <p className="text-xs text-gray-600 dark:text-white/60 mt-0.5 break-all">
+                        <p className="text-xs text-gray-600 dark:text-[#D4DDD4] mt-0.5 break-all">
                           The organizer linked an external cloud storage drive for this event. Attendees can view and download all official event photos in full resolution:
                         </p>
                         <a
@@ -873,7 +905,7 @@ export default function EventDetail() {
                           key={idx}
                           type="button"
                           onClick={() => setPreviewImage(imgUrl)}
-                          className="group relative aspect-square rounded-xl overflow-hidden bg-neutral-100 dark:bg-neutral-900 border border-black/5 dark:border-white/5 focus:outline-none focus:ring-2 focus:ring-[#d3da0c]"
+                          className="group relative aspect-square rounded-xl overflow-hidden bg-neutral-100 dark:bg-neutral-900 border border-black/5 dark:border-[#D4E600]/[0.14] focus:outline-none focus:ring-2 focus:ring-[#d3da0c]"
                         >
                           <img
                             src={imgUrl}
@@ -901,27 +933,27 @@ export default function EventDetail() {
 
               {/* Related Events */}
               {relatedEvents.length > 0 && (
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-xl font-semibold text-[#020b00] dark:text-white mb-4">
                     {t('eventDetail.similarEvents')}
                   </h2>
-                  <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
                     {relatedEvents.map((related) => (
                       <Link
                         key={related.id}
                         to={`/events/${related.id}`}
-                        className="flex gap-4 p-4 bg-white dark:bg-[#141414] rounded-xl border border-black/8 dark:border-white/5 hover:border-[#d3da0c]/40 transition-colors shadow-xs dark:shadow-none"
+                        className="flex gap-4 p-4 bg-white dark:bg-[#0D160D] rounded-xl border border-black/8 dark:border-[#D4E600]/[0.14] hover:border-[#d3da0c]/40 transition-colors shadow-xs dark:shadow-none min-w-0"
                       >
                         <img
                           src={related.flyer_image || '/placeholder_event.jpg'}
                           alt={related.title}
-                          className="w-20 h-20 rounded-lg object-cover"
+                          className="w-20 h-20 rounded-lg object-cover shrink-0"
                         />
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <p className="text-[#020b00] dark:text-white font-medium line-clamp-1">
                             {related.title}
                           </p>
-                          <p className="text-gray-500 dark:text-white/50 text-sm">
+                          <p className="text-gray-500 dark:text-[#9AA89A] text-sm">
                             {new Date(related.start_date).toLocaleDateString()}
                           </p>
                           <p className="text-[#020b00] dark:text-[#d3da0c] font-bold mt-1">
@@ -936,8 +968,8 @@ export default function EventDetail() {
             </div>
 
             {/* Sidebar / Ticket Card */}
-            <div className="lg:col-span-1">
-              <div id="ticket-selector" className="sticky top-24 bg-white dark:bg-[#141414] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-sm dark:shadow-none scroll-mt-24">
+            <div className="lg:col-span-1 min-w-0">
+              <div id="ticket-selector" className="sticky top-24 w-full min-w-0 bg-white dark:bg-[#0D160D] rounded-2xl p-4 sm:p-6 border border-black/8 dark:border-[#D4E600]/[0.14] shadow-sm dark:shadow-none scroll-mt-24">
                 {isSalesClosed && (
                   <div className="mb-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 dark:text-red-400">
                     <p className="font-semibold text-sm flex items-center gap-2">
@@ -966,7 +998,7 @@ export default function EventDetail() {
                         )}
                         <Link
                           to={`/recaps?event_id=${currentEvent.id}`}
-                          className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#020b00] text-[#d3da0c] dark:bg-white/10 dark:text-white text-xs font-bold hover:opacity-90 transition-opacity"
+                          className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#020b00] text-[#d3da0c] dark:bg-[#142014] dark:text-white text-xs font-bold hover:opacity-90 transition-opacity"
                         >
                           <Camera className="w-3.5 h-3.5" />
                           <span>View Event Photos & Recaps</span>
@@ -978,7 +1010,7 @@ export default function EventDetail() {
                 {currentEvent.ticket_tiers && currentEvent.ticket_tiers.length > 0 ? (
                   <>
                     <div className="mb-4">
-                      <label className="text-gray-500 dark:text-white/50 text-sm mb-3 block">
+                      <label className="text-gray-500 dark:text-[#9AA89A] text-sm mb-3 block">
                         {t('eventDetail.selectTicketType')}
                       </label>
                       <div className="space-y-3">
@@ -989,19 +1021,19 @@ export default function EventDetail() {
                               key={tier.id}
                               disabled={isSalesClosed || isTierClosed}
                               onClick={() => setSelectedTierId(String(tier.id))}
-                              className={`w-full p-4 rounded-xl border text-left transition-all disabled:opacity-50 ${
+                              className={`w-full min-w-0 p-3.5 sm:p-4 rounded-xl border text-left transition-all disabled:opacity-50 ${
                                 selectedTierId === String(tier.id)
-                                  ? 'border-[#020b00] dark:border-[#d3da0c] bg-[#d3da0c]/15 text-[#020b00] dark:text-white font-medium'
-                                  : 'border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-white/5 hover:border-black/20 dark:hover:border-white/20'
+                                  ? 'border-[#060D06] dark:border-[#D4E600] border-[1.5px] bg-[#EBF0DC] dark:bg-[#D4E600]/[0.08] text-[#060D06] dark:text-white font-medium'
+                                  : 'border-[rgba(6,13,6,0.10)] bg-white dark:border-[#D4E600]/[0.14] dark:bg-[#0D160D] hover:border-[#233818] dark:hover:border-[#D4E600]/35'
                               }`}
                             >
-                              <div className="flex justify-between items-center mb-1">
-                                <span className="font-semibold text-[#020b00] dark:text-white">{tier.name}</span>
-                                <span className="text-[#020b00] dark:text-[#d3da0c] font-bold shrink-0 whitespace-nowrap">
-                          {fmtPrice(tier.currency, typeof tier.price === 'number' ? tier.price : Number(tier.price) || 0)}
-                        </span>
+                              <div className="flex justify-between items-start gap-3 mb-1 min-w-0">
+                                <span className="font-semibold text-[#060D06] dark:text-white break-words min-w-0">{tier.name}</span>
+                                <span className="text-[#233818] dark:text-[#D4E600] font-bold shrink-0 whitespace-nowrap">
+                                  {fmtPrice(tier.currency, typeof tier.price === 'number' ? tier.price : Number(tier.price) || 0)}
+                                </span>
                               </div>
-                              <p className="text-gray-500 dark:text-white/50 text-xs">
+                              <p className="text-gray-500 dark:text-[#9AA89A] text-xs">
                                 {isTierClosed
                                   ? (tier.status === 'closed' || tier.status === 'ended' ? t('eventDetail.salesClosed', 'Sales Closed') : t('eventDetail.soldOut'))
                                   : currentEvent.show_remaining_tickets === false
@@ -1019,8 +1051,8 @@ export default function EventDetail() {
                       onClick={handleBuyTicket}
                       className={`w-full py-4 rounded-xl font-semibold transition-all ${
                         isSalesClosed
-                          ? 'bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border border-black/5 dark:border-white/5'
-                          : 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black hover:opacity-90 cursor-pointer shadow-md'
+                          ? 'bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border border-black/5 dark:border-[#D4E600]/[0.14]'
+                          : 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] hover:opacity-90 cursor-pointer shadow-md'
                       }`}
                     >
                       {isEventPast 
@@ -1033,7 +1065,7 @@ export default function EventDetail() {
                 ) : (
                   <>
                     <div className="mb-6">
-                      <p className="text-gray-500 dark:text-white/50 text-sm mb-2">{t('eventDetail.ticketPrice')}</p>
+                      <p className="text-gray-500 dark:text-[#9AA89A] text-sm mb-2">{t('eventDetail.ticketPrice')}</p>
                       <p className="text-3xl font-bold text-[#020b00] dark:text-white">
                         {fmtPrice('CNY', currentEvent.ticket_price || 0)}
                       </p>
@@ -1044,8 +1076,8 @@ export default function EventDetail() {
                       onClick={handleBuyTicket}
                       className={`w-full py-4 rounded-xl font-semibold transition-all mb-4 ${
                         isSalesClosed
-                          ? 'bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border border-black/5 dark:border-white/5'
-                          : 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black hover:opacity-90 cursor-pointer shadow-md'
+                          ? 'bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed border border-black/5 dark:border-[#D4E600]/[0.14]'
+                          : 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] hover:opacity-90 cursor-pointer shadow-md'
                       }`}
                     >
                       {isEventPast 
@@ -1059,11 +1091,11 @@ export default function EventDetail() {
 
                 {!(currentEvent.ticket_tiers && currentEvent.ticket_tiers.length > 0) && !hasQrPayment && (
                   <div className="text-center py-8">
-                    <div className="w-16 h-16 rounded-full bg-black/5 dark:bg-white/5 flex items-center justify-center mx-auto mb-4">
+                    <div className="w-16 h-16 rounded-full bg-black/5 dark:bg-[#142014] flex items-center justify-center mx-auto mb-4">
                       <ShoppingCart className="w-8 h-8 text-[#020b00] dark:text-[#d3da0c]" />
                     </div>
                     <h3 className="text-[#020b00] dark:text-white font-semibold mb-2">{t('eventDetail.ticketsComingSoon')}</h3>
-                    <p className="text-gray-500 dark:text-white/50 text-sm mb-6">{t('eventDetail.ticketInfoSoon')}</p>
+                    <p className="text-gray-500 dark:text-[#9AA89A] text-sm mb-6">{t('eventDetail.ticketInfoSoon')}</p>
                   </div>
                 )}
               </div>
@@ -1074,15 +1106,15 @@ export default function EventDetail() {
 
       {/* Mobile sticky purchase bar (MobileBottomNav hides on /events/:id) */}
       <div
-        className="md:hidden fixed left-0 right-0 z-[35] bg-white/95 dark:bg-[#111111]/95 backdrop-blur-md border-t border-black/8 dark:border-white/10 px-4 pt-3 transition-all"
+        className="md:hidden fixed left-0 right-0 w-full max-w-full z-[35] bg-white/95 dark:bg-[#0D160D]/95 backdrop-blur-md border-t border-black/8 dark:border-[#D4E600]/[0.14] px-4 pt-3 transition-all"
         style={{
           bottom: 'var(--keyboard-offset, 0px)',
           paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))',
         }}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="min-w-0 shrink-0">
-            <p className="text-gray-500 dark:text-white/50 text-[0.625rem] uppercase tracking-wide leading-none mb-1">
+            <p className="text-gray-500 dark:text-[#9AA89A] text-[0.625rem] uppercase tracking-wide leading-none mb-1">
               {t('eventDetail.startingFrom', 'Starting from')}
             </p>
             <p className="text-[#020b00] dark:text-white font-bold text-lg leading-none">
@@ -1104,7 +1136,7 @@ export default function EventDetail() {
               )}
               <Link
                 to={`/recaps?event_id=${currentEvent.id}`}
-                className={`h-12 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 bg-[#020b00] text-[#d3da0c] dark:bg-white/10 dark:text-white active:opacity-90 shadow-md ${currentEvent.photo_album_url ? 'flex-1' : 'w-full'}`}
+                className={`h-12 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 bg-[#020b00] text-[#d3da0c] dark:bg-[#142014] dark:text-white active:opacity-90 shadow-md ${currentEvent.photo_album_url ? 'flex-1' : 'w-full'}`}
               >
                 <Camera className="w-4 h-4 shrink-0" />
                 <span className="truncate">Photos & Recaps</span>
@@ -1117,7 +1149,7 @@ export default function EventDetail() {
               className={`flex-1 h-12 rounded-xl font-bold text-sm transition-all shadow-md ${
                 isSalesClosed
                   ? 'bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed'
-                  : 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black active:opacity-90'
+                  : 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] active:opacity-90'
               }`}
             >
               {isSalesClosed
@@ -1131,60 +1163,60 @@ export default function EventDetail() {
       {/* Quantity Selector Modal */}
       {showQuantityModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
-          <div className="bg-white dark:bg-[#141414] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-white/10 shadow-2xl text-[#020b00] dark:text-white">
+          <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-[#D4E600]/[0.14] shadow-2xl text-[#020b00] dark:text-white">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('eventDetail.selectQuantity')}</h3>
               <button onClick={() => { setShowQuantityModal(false); setQuantity(1); }} className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg"><X className="w-5 h-5 text-gray-500 dark:text-white" /></button>
             </div>
             {/* Tier info */}
             {selectedTierId && currentEvent?.ticket_tiers?.length > 0 && (
-              <div className="mb-4 p-3 bg-neutral-50 dark:bg-white/5 rounded-xl border border-black/5 dark:border-transparent">
+              <div className="mb-4 p-3 bg-neutral-50 dark:bg-[#142014] rounded-xl border border-black/5 dark:border-transparent">
                 <p className="text-[#020b00] dark:text-white font-medium">
                   {currentEvent.ticket_tiers.find((t) => String(t.id) === selectedTierId)?.name}
                 </p>
                 <p className="text-[#020b00] dark:text-[#d3da0c] font-bold">
                   {currentEvent.ticket_tiers.find((t) => String(t.id) === selectedTierId)?.currency || '¥'}
                   {currentEvent.ticket_tiers.find((t) => String(t.id) === selectedTierId)?.price || 0}
-                  <span className="text-gray-500 dark:text-white/50 text-sm font-normal"> / {t('eventDetail.ticket')}</span>
+                  <span className="text-gray-500 dark:text-[#9AA89A] text-sm font-normal"> / {t('eventDetail.ticket')}</span>
                 </p>
               </div>
             )}
             {!selectedTierId && (
-              <div className="mb-4 p-3 bg-neutral-50 dark:bg-white/5 rounded-xl border border-black/5 dark:border-transparent">
+              <div className="mb-4 p-3 bg-neutral-50 dark:bg-[#142014] rounded-xl border border-black/5 dark:border-transparent">
                 <p className="text-[#020b00] dark:text-white font-medium">{t('eventDetail.standardTicket')}</p>
                 <p className="text-[#020b00] dark:text-[#d3da0c] font-bold">
                   ¥{currentEvent?.ticket_price || 0}
-                  <span className="text-gray-500 dark:text-white/50 text-sm font-normal"> / {t('eventDetail.ticket')}</span>
+                  <span className="text-gray-500 dark:text-[#9AA89A] text-sm font-normal"> / {t('eventDetail.ticket')}</span>
                 </p>
               </div>
             )}
             {/* Quantity */}
             <div className="mb-4">
-              <label className="text-gray-600 dark:text-white/60 text-sm block mb-2">{t('eventDetail.quantity')}</label>
+              <label className="text-gray-600 dark:text-[#D4DDD4] text-sm block mb-2">{t('eventDetail.quantity')}</label>
               <div className="flex items-center gap-3 justify-center">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-white/5 text-[#020b00] dark:text-white hover:bg-neutral-200 dark:hover:bg-white/10 text-xl font-bold transition-colors"
+                  className="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-[#142014] text-[#020b00] dark:text-white hover:bg-neutral-200 dark:hover:bg-white/10 text-xl font-bold transition-colors"
                 >-</button>
                 <span className="text-[#020b00] dark:text-white font-bold text-2xl w-12 text-center">{quantity}</span>
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => q + 1)}
-                  className="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-white/5 text-[#020b00] dark:text-white hover:bg-neutral-200 dark:hover:bg-white/10 text-xl font-bold transition-colors"
+                  className="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-[#142014] text-[#020b00] dark:text-white hover:bg-neutral-200 dark:hover:bg-white/10 text-xl font-bold transition-colors"
                 >+</button>
               </div>
             </div>
             {/* Total */}
-            <div className="mb-6 p-3 bg-[#d3da0c]/15 rounded-xl text-center border border-[#d3da0c]/30">
-              <p className="text-gray-600 dark:text-white/60 text-sm">{t('eventDetail.total')}</p>
+            <div className="mb-6 p-3 bg-[#d3da0c]/15 rounded-xl text-center border border-[#233818]/25 dark:border-[#D4E600]/30">
+              <p className="text-gray-600 dark:text-[#D4DDD4] text-sm">{t('eventDetail.total')}</p>
               <p className="text-[#020b00] dark:text-[#d3da0c] text-2xl font-bold">
                 ¥{((currentEvent?.ticket_tiers?.find((t) => String(t.id) === selectedTierId)?.price ?? currentEvent?.ticket_price ?? 0) * quantity).toLocaleString()}
               </p>
             </div>
             <button
               onClick={() => { setShowQuantityModal(false); setShowQrModal(true); }}
-              className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black py-3 rounded-xl font-semibold hover:opacity-90 transition-all shadow-md"
+              className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] py-3 rounded-xl font-semibold hover:opacity-90 transition-all shadow-md"
             >
               {t('eventDetail.proceedToPayment')}
             </button>
@@ -1192,55 +1224,96 @@ export default function EventDetail() {
         </div>
       )}
 
-      {/* QR Modal */}
-      {showQrModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
-          <div className="bg-white dark:bg-[#141414] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-white/10 max-h-[85dvh] overflow-y-auto shadow-2xl text-[#020b00] dark:text-white">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('eventDetail.scanToPay')}</h3>
-              <button onClick={() => setShowQrModal(false)} className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg"><X className="w-5 h-5 text-gray-500 dark:text-white" /></button>
+      {/* QR Modal — Compact Single-Screen Scan to Pay */}
+      {showQrModal && (() => {
+        const selectedTier = currentEvent?.ticket_tiers?.find((tier) => String(tier.id) === selectedTierId);
+        const unitPrice = selectedTier?.price ?? currentEvent?.ticket_price ?? 0;
+        const totalAmount = unitPrice * quantity;
+        const rawTierName = (selectedTier?.name || '').trim();
+        const lowerTierName = rawTierName.toLowerCase();
+        const tierLabel = !rawTierName
+          ? t('eventDetail.standardTicket', 'Standard Ticket')
+          : lowerTierName === 'pre sale' || lowerTierName === 'presale' || lowerTierName === 'pre-sale'
+          ? t('eventDetail.tierPreSale', 'Pre Sale')
+          : lowerTierName === 'early bird' || lowerTierName === 'early-bird' || lowerTierName === 'earlybird'
+          ? t('eventDetail.tierEarlyBird', 'Early Bird')
+          : lowerTierName === 'standard' || lowerTierName === 'standard ticket' || lowerTierName === 'regular'
+          ? t('eventDetail.standardTicket', 'Standard Ticket')
+          : lowerTierName === 'vip' || lowerTierName === 'vip ticket'
+          ? t('eventDetail.tierVip', 'VIP')
+          : lowerTierName === 'at door' || lowerTierName === 'door' || lowerTierName === 'on site'
+          ? t('eventDetail.tierDoor', 'At Door')
+          : lowerTierName === 'general admission' || lowerTierName === 'ga'
+          ? t('eventDetail.tierGeneral', 'General Admission')
+          : rawTierName;
+        const summaryPill = quantity > 1
+          ? `${quantity} × ${tierLabel} • ¥${totalAmount}`
+          : `${tierLabel} • ¥${totalAmount}`;
+        return (
+          <div className="fixed inset-0 bg-black/65 dark:bg-[rgba(6,13,6,0.82)] backdrop-blur-sm flex items-center justify-center z-[80] p-3 sm:p-4">
+            <div className="bg-white dark:bg-[#0D160D] rounded-[24px] p-[18px] pb-[max(env(safe-area-inset-bottom,0px),14px)] max-w-[390px] w-full border border-black/10 dark:border-[#D4E600]/[0.16] max-h-[94dvh] overflow-y-auto shadow-2xl text-[#060D06] dark:text-white">
+              <div className="flex items-center justify-between gap-2 mb-3.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h3 className="text-[19px] font-bold leading-tight text-[#060D06] dark:text-white whitespace-nowrap">
+                    {t('eventDetail.scanToPay', 'Scan to Pay')}
+                  </h3>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#EBF0DC] dark:bg-[#142014] border border-[#060D06]/15 dark:border-[#D4E600]/[0.35] text-[#233818] dark:text-[#D4E600] truncate">
+                    {summaryPill}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowQrModal(false)}
+                  aria-label={t('common.close', 'Close')}
+                  className="w-8 h-8 rounded-full bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-white/10 hover:bg-[#EBF0DC] dark:hover:bg-[#1a291a] flex items-center justify-center shrink-0 transition-colors"
+                >
+                  <X className="w-4 h-4 text-[#060D06] dark:text-[#D4DDD4]" />
+                </button>
+              </div>
+              <MobileQrPayment
+                amount={totalAmount}
+                wechatQrUrl={currentEvent.wechat_qr_url}
+                alipayQrUrl={currentEvent.alipay_qr_url}
+                wechatPayUrl={(currentEvent as any).wechat_pay_url}
+                alipayPayUrl={(currentEvent as any).alipay_pay_url}
+                paymentInstructions={currentEvent.payment_instructions}
+                hideYoopay={!!currentEvent.wechat_qr_url || !!currentEvent.alipay_qr_url}
+                showAmountSummary={false}
+                onDeepLinkTap={() => { leftForPaymentAt.current = Date.now(); }}
+              />
+              <div className="mt-3 pt-3 border-t border-black/8 dark:border-white/[0.08]">
+                <button
+                  type="button"
+                  onClick={() => { setShowQrModal(false); setShowOrderModal(true); }}
+                  className="w-full h-[48px] bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] rounded-full font-bold text-[15px] hover:opacity-92 active:scale-[0.99] transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <span>{t('eventDetail.iHavePaidUploadNow', 'I Have Paid — Upload Screenshot')}</span>
+                  {!i18n.language?.startsWith('zh') && <ArrowRight className="w-4 h-4 shrink-0" />}
+                </button>
+              </div>
             </div>
-            <div className="mb-3 text-center">
-              <p className="text-gray-600 dark:text-white/60 text-xs">
-                {quantity > 1 ? `${quantity} × ` : ''}
-                {selectedTierId && currentEvent?.ticket_tiers
-                  ? currentEvent.ticket_tiers.find((t) => String(t.id) === selectedTierId)?.name
-                  : t('eventDetail.standardTicket')}
-              </p>
-            </div>
-            <MobileQrPayment
-              amount={(currentEvent.ticket_tiers?.find((t) => String(t.id) === selectedTierId)?.price ?? currentEvent.ticket_price ?? 0) * quantity}
-              wechatQrUrl={currentEvent.wechat_qr_url}
-              alipayQrUrl={currentEvent.alipay_qr_url}
-              wechatPayUrl={(currentEvent as any).wechat_pay_url}
-              alipayPayUrl={(currentEvent as any).alipay_pay_url}
-              paymentInstructions={currentEvent.payment_instructions}
-              hideYoopay={!!currentEvent.wechat_qr_url || !!currentEvent.alipay_qr_url}
-              onDeepLinkTap={() => { leftForPaymentAt.current = Date.now(); }}
-            />
-            <button
-              onClick={() => { setShowQrModal(false); setShowOrderModal(true); }}
-              className="w-full mt-4 bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black py-3 rounded-xl font-semibold hover:opacity-90 transition-all shadow-md"
-            >
-              {t('eventDetail.iHavePaid')}
-            </button>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Pay-return prompt - buyer came back from Alipay/WeChat */}
       {payReturnPrompt && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
-          <div className="bg-white dark:bg-[#141414] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-white/10 text-center shadow-2xl text-[#020b00] dark:text-white">
+          <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-[#D4E600]/[0.14] text-center shadow-2xl text-[#020b00] dark:text-white">
             <div className="w-16 h-16 bg-[#d3da0c]/20 rounded-full flex items-center justify-center mx-auto mb-4">
               <Smartphone className="w-8 h-8 text-[#020b00] dark:text-[#d3da0c]" />
             </div>
             <h3 className="text-xl font-semibold text-[#020b00] dark:text-white mb-2">{t('eventDetail.payReturnTitle') || 'Did you complete the payment?'}</h3>
-            <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">
-              {t('eventDetail.payReturnBody') || 'If you finished paying in the app, confirm below and the organizer is notified instantly.'}
+            <p className="text-gray-600 dark:text-gray-400 text-sm mb-2">
+              {t('eventDetail.payReturnUploadBody', 'If you finished paying, please upload your payment screenshot next so the organizer can verify it and issue your ticket.')}
             </p>
-            <div className="p-3 bg-neutral-50 dark:bg-white/5 rounded-xl mb-4 border border-black/5 dark:border-transparent">
-              <span className="text-gray-500 dark:text-white/60 text-sm">{t('eventDetail.amountToPay') || 'Amount'}</span>
+            {!i18n.language?.startsWith('zh') && (
+              <p className="text-amber-700 dark:text-amber-300 text-xs font-medium mb-4">
+                若已完成付款，请立即上传付款成功截图，主办方核对后将为您审核出票。
+              </p>
+            )}
+            <div className="p-3 bg-neutral-50 dark:bg-[#142014] rounded-xl mb-4 border border-black/5 dark:border-transparent">
+              <span className="text-gray-500 dark:text-[#D4DDD4] text-sm">{t('eventDetail.amountToPay') || 'Amount'}</span>
               <p className="text-xl font-bold text-[#020b00] dark:text-[#d3da0c]">
                 ¥{((currentEvent?.ticket_tiers?.find((t) => String(t.id) === selectedTierId)?.price ?? currentEvent?.ticket_price ?? 0) * quantity).toLocaleString()}
               </p>
@@ -1253,13 +1326,13 @@ export default function EventDetail() {
                   setShowQrModal(false);
                   setShowOrderModal(true);
                 }}
-                className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black py-3 rounded-xl font-semibold hover:opacity-90 transition-all shadow-md"
+                className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] py-3 rounded-xl font-semibold hover:opacity-90 transition-all shadow-md"
               >
-                {t('eventDetail.payReturnYes') || 'Yes, I Completed the Payment'}
+                {t('eventDetail.payReturnUploadNow', 'Yes, Upload Payment Screenshot')}
               </button>
               <button
                 onClick={() => setPayReturnPrompt(false)}
-                className="w-full bg-neutral-100 dark:bg-white/10 text-[#020b00] dark:text-white py-3 rounded-xl font-medium hover:bg-neutral-200 dark:hover:bg-white/15 transition-colors"
+                className="w-full bg-neutral-100 dark:bg-[#142014] text-[#020b00] dark:text-white py-3 rounded-xl font-medium hover:bg-neutral-200 dark:hover:bg-white/15 transition-colors"
               >
                 {t('eventDetail.payReturnNo') || 'Not Yet'}
               </button>
@@ -1271,14 +1344,19 @@ export default function EventDetail() {
       {/* Resume unfinished payment — browser tab was discarded while paying */}
       {resumePrompt && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
-          <div className="bg-white dark:bg-[#141414] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-white/10 text-center shadow-2xl text-[#020b00] dark:text-white">
+          <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-[#D4E600]/[0.14] text-center shadow-2xl text-[#020b00] dark:text-white">
             <div className="w-16 h-16 bg-amber-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
               <Clock className="w-8 h-8 text-amber-500" />
             </div>
             <h3 className="text-xl font-semibold text-[#020b00] dark:text-white mb-2">{t('eventDetail.resumeTitle') || 'Unfinished Payment'}</h3>
-            <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">
-              {t('eventDetail.resumeBody') || 'You were paying for this event. If you already completed the payment in WeChat or Alipay, confirm below — you can also attach your payment screenshot.'}
+            <p className="text-gray-600 dark:text-gray-400 text-sm mb-2">
+              {t('eventDetail.resumeUploadBody', 'You were paying for this event. If you already paid in WeChat or Alipay, tap below to upload your payment screenshot so the organizer can approve your ticket.')}
             </p>
+            {!i18n.language?.startsWith('zh') && (
+              <p className="text-amber-700 dark:text-amber-300 text-xs font-medium mb-4">
+                如已在微信或支付宝完成付款，请点击下方上传付款截图以完成出票审核。
+              </p>
+            )}
             <div className="flex flex-col gap-3">
               <button
                 onClick={() => {
@@ -1288,9 +1366,9 @@ export default function EventDetail() {
                   clearPendingPayment();
                   setShowOrderModal(true);
                 }}
-                className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black py-3 rounded-xl font-semibold hover:opacity-90 transition-all shadow-md"
+                className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] py-3 rounded-xl font-semibold hover:opacity-90 transition-all shadow-md"
               >
-                {t('eventDetail.resumeYes') || 'Yes, I Completed the Payment'}
+                {t('eventDetail.payReturnUploadNow', 'Yes, Upload Payment Screenshot')}
               </button>
               <button
                 onClick={() => {
@@ -1298,7 +1376,7 @@ export default function EventDetail() {
                   setResumePrompt(false);
                   setShowQrModal(true);
                 }}
-                className="w-full bg-neutral-100 dark:bg-white/10 text-[#020b00] dark:text-white py-3 rounded-xl font-medium hover:bg-neutral-200 dark:hover:bg-white/15 transition-colors"
+                className="w-full bg-neutral-100 dark:bg-[#142014] text-[#020b00] dark:text-white py-3 rounded-xl font-medium hover:bg-neutral-200 dark:hover:bg-white/15 transition-colors"
               >
                 {t('eventDetail.resumeShowQr') || 'Show Payment QR Again'}
               </button>
@@ -1314,33 +1392,110 @@ export default function EventDetail() {
       )}
 
       {/* Order Modal */}
-      {showOrderModal && (
+      {showOrderModal && (() => {
+        const orderUnitPrice = currentEvent?.ticket_tiers?.find((t) => String(t.id) === selectedTierId)?.price ?? currentEvent?.ticket_price ?? 0;
+        const orderTotalAmount = orderUnitPrice * quantity;
+        const requiresProof = orderTotalAmount > 0;
+        return (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
-          <div className="bg-white dark:bg-[#141414] rounded-2xl p-6 max-w-md w-full border border-black/10 dark:border-white/10 max-h-[90dvh] overflow-y-auto shadow-2xl text-[#020b00] dark:text-white">
+          <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-md w-full border border-black/10 dark:border-[#D4E600]/[0.14] max-h-[90dvh] overflow-y-auto shadow-2xl text-[#020b00] dark:text-white">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('eventDetail.confirmPayment')}</h3>
               <button onClick={() => setShowOrderModal(false)} className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg"><X className="w-5 h-5 text-gray-500 dark:text-white" /></button>
             </div>
             <form onSubmit={handleOrderSubmit} className="space-y-4">
               {/* Compact summary line: quantity + total */}
-              <div className="flex items-center justify-between p-3 bg-neutral-50 dark:bg-white/5 rounded-xl border border-black/5 dark:border-transparent">
-                <span className="text-gray-600 dark:text-white/60 text-sm">
+              <div className="flex items-center justify-between p-3 bg-neutral-50 dark:bg-[#142014] rounded-xl border border-black/5 dark:border-transparent">
+                <span className="text-gray-600 dark:text-[#D4DDD4] text-sm">
                   {quantity} {quantity === 1 ? t('eventDetail.ticket') : t('eventDetail.tickets')}
                 </span>
                 <span className="text-[#020b00] dark:text-[#d3da0c] font-bold">
-                  ¥{((currentEvent?.ticket_tiers?.find((t) => String(t.id) === selectedTierId)?.price ?? currentEvent?.ticket_price ?? 0) * quantity).toLocaleString()}
+                  ¥{orderTotalAmount.toLocaleString()}
                 </span>
+              </div>
+
+              {requiresProof && (
+                <div className="p-3.5 rounded-xl bg-amber-500/12 border border-amber-500/35 space-y-1">
+                  <p className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>
+                      {t(
+                        'eventDetail.manualApprovalNotice',
+                        'Manual Verification Required: Payments are not verified automatically yet. Upload your WeChat Pay / Alipay payment screenshot below so the organizer can verify and approve your ticket.'
+                      )}
+                    </span>
+                  </p>
+                  {!i18n.language?.startsWith('zh') && (
+                    <p className="text-[0.6875rem] font-medium text-amber-800/90 dark:text-amber-200/90 pl-6">
+                      重要提示：平台暂不支持自动核验，请务必上传微信或支付宝付款成功截图，主办方核对后才能为您出票。
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <label className="text-gray-700 dark:text-white/80 text-sm block mb-2 font-semibold">
+                  {t('eventDetail.paymentScreenshot')}{requiresProof ? ' *' : ''}
+                </label>
+                <label
+                  className={`flex flex-col items-center justify-center w-full min-h-[9rem] p-3 border-2 border-dashed rounded-xl cursor-pointer transition-colors bg-neutral-50 dark:bg-[#142014] ${
+                    screenshotError && !screenshot
+                      ? 'border-red-500 bg-red-500/5'
+                      : screenshot
+                      ? 'border-emerald-500/60 bg-emerald-500/5'
+                      : 'border-black/20 dark:border-white/25 hover:border-[#020b00] dark:hover:border-[#d3da0c]/60'
+                  }`}
+                >
+                  {screenshot && screenshotPreviewUrl ? (
+                    <div className="flex flex-col items-center gap-2 text-center">
+                      <img
+                        src={screenshotPreviewUrl}
+                        alt={t('eventDetail.paymentScreenshot')}
+                        className="h-24 w-auto max-w-full rounded-lg object-contain border border-black/10 dark:border-[#D4E600]/[0.14]"
+                      />
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        <Check className="w-3.5 h-3.5" />
+                        {screenshot.name} ({t('eventDetail.tapToChangeScreenshot', 'Tap to change')})
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center py-3 text-center">
+                      <Upload className={`w-8 h-8 mb-2 ${screenshotError ? 'text-red-500' : 'text-[#233818] dark:text-[#d3da0c]'}`} />
+                      <p className="text-sm font-semibold text-[#020b00] dark:text-white">
+                        {t('eventDetail.uploadScreenshotGuide', 'Tap to upload WeChat / Alipay payment screenshot')}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        {t('eventDetail.screenshotRequiredHelper', 'Required for organizer verification (PNG / JPG)')}
+                      </p>
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] || null;
+                      setScreenshot(file);
+                      if (file) setScreenshotError(false);
+                    }}
+                    className="hidden"
+                  />
+                </label>
+                {screenshotError && !screenshot && (
+                  <p className="text-xs text-red-600 dark:text-red-400 mt-1.5 font-medium">
+                    {t('eventDetail.uploadScreenshotRequired', 'Please upload your payment screenshot! Without a screenshot, the organizer cannot verify and approve your ticket.')}
+                  </p>
+                )}
               </div>
 
               {/* Name only needed when we could not resolve it from the profile */}
               {!profile && (
                 <div>
-                  <label className="text-gray-700 dark:text-white/60 text-sm block mb-2 font-medium">{t('eventDetail.yourName')} *</label>
+                  <label className="text-gray-700 dark:text-[#D4DDD4] text-sm block mb-2 font-medium">{t('eventDetail.yourName')} *</label>
                   <input
                     type="text"
                     value={payerName}
                     onChange={(e) => setPayerName(e.target.value)}
-                    className="w-full bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
+                    className="w-full bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl px-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
                     placeholder={t('eventDetail.enterYourName') || 'Your name'}
                     required
                   />
@@ -1348,50 +1503,27 @@ export default function EventDetail() {
               )}
 
               <div>
-                <label className="text-gray-700 dark:text-white/60 text-sm block mb-2 font-medium">
-                  {t('eventDetail.paymentScreenshot')}{buyerConfirmed ? '' : ' *'}
-                </label>
-                {buyerConfirmed && (
-                  <p className="text-[#020b00] dark:text-[#d3da0c]/80 text-xs mb-2">
-                    {t('eventDetail.screenshotOptionalHint') || 'Optional, your payment confirmation was already sent to the organizer.'}
-                  </p>
-                )}
-                <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-black/15 dark:border-white/20 rounded-xl cursor-pointer hover:border-[#020b00] dark:hover:border-[#d3da0c]/50 transition-colors bg-neutral-50 dark:bg-white/5">
-                  <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                    <Upload className="w-8 h-8 text-gray-500 dark:text-white/50 mb-2" />
-                    <p className="text-sm text-gray-600 dark:text-white/60">{screenshot ? screenshot.name : t('eventDetail.clickToUpload')}</p>
-                  </div>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setScreenshot(e.target.files?.[0] || null)}
-                    className="hidden"
-                    required={!buyerConfirmed}
-                  />
-                </label>
-              </div>
-
-              <div>
-                <label className="text-gray-700 dark:text-white/60 text-sm block mb-2 font-medium">{t('eventDetail.notesOptional')}</label>
+                <label className="text-gray-700 dark:text-[#D4DDD4] text-sm block mb-2 font-medium">{t('eventDetail.notesOptional')}</label>
                 <textarea
                   value={payerNotes}
                   onChange={(e) => setPayerNotes(e.target.value)}
-                  className="w-full bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
+                  className="w-full bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl px-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
                   placeholder={t('eventDetail.anyNotes')}
-                  rows={3}
+                  rows={2}
                 />
               </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black py-4 rounded-xl font-semibold hover:opacity-90 transition-all disabled:opacity-50 shadow-md"
+                className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] py-4 rounded-xl font-semibold hover:opacity-90 transition-all disabled:opacity-50 shadow-md"
               >
                 {submitting ? t('eventDetail.submitting') : t('eventDetail.submitOrder')}
               </button>
             </form>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Universal Share Modal */}
       {isShareModalOpen && currentEvent && (
@@ -1419,7 +1551,7 @@ export default function EventDetail() {
       {/* Order Success Modal */}
       {showSuccessModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
-          <div className="bg-white dark:bg-[#141414] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-white/10 text-center shadow-2xl text-[#020b00] dark:text-white">
+          <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-[#D4E600]/[0.14] text-center shadow-2xl text-[#020b00] dark:text-white">
             <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
               <Check className="w-8 h-8 text-green-500" />
             </div>
@@ -1444,13 +1576,13 @@ export default function EventDetail() {
             <div className="flex flex-col gap-3">
               <button
                 onClick={() => { setShowSuccessModal(false); navigate('/tickets'); }}
-                className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black py-3 rounded-xl font-semibold hover:opacity-90 transition-all shadow-md"
+                className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] py-3 rounded-xl font-semibold hover:opacity-90 transition-all shadow-md"
               >
                 {t('eventDetail.viewMyTickets')}
               </button>
               <button
                 onClick={() => setShowSuccessModal(false)}
-                className="w-full bg-neutral-100 dark:bg-white/10 text-[#020b00] dark:text-white py-3 rounded-xl font-medium hover:bg-neutral-200 dark:hover:bg-white/15 transition-colors"
+                className="w-full bg-neutral-100 dark:bg-[#142014] text-[#020b00] dark:text-white py-3 rounded-xl font-medium hover:bg-neutral-200 dark:hover:bg-white/15 transition-colors"
               >
                 {t('eventDetail.continueBrowsing')}
               </button>
@@ -1462,7 +1594,7 @@ export default function EventDetail() {
       {/* Auth Modal - Login / Register inline */}
       {showAuthModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
-          <div className="bg-white dark:bg-[#141414] rounded-2xl p-6 max-w-md w-full border border-black/10 dark:border-white/10 max-h-[90dvh] overflow-y-auto shadow-2xl text-[#020b00] dark:text-white">
+          <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-md w-full border border-black/10 dark:border-[#D4E600]/[0.14] max-h-[90dvh] overflow-y-auto shadow-2xl text-[#020b00] dark:text-white">
             <div className="flex items-center justify-between mb-6">
               <div className="flex gap-4">
                 <button
@@ -1509,28 +1641,28 @@ export default function EventDetail() {
                 }
               }} className="space-y-4">
                 <div>
-                  <label className="text-gray-700 dark:text-white/60 text-sm block mb-2 font-medium">{t('auth.login.emailLabel')}</label>
+                  <label className="text-gray-700 dark:text-[#D4DDD4] text-sm block mb-2 font-medium">{t('auth.login.emailLabel')}</label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-white/30" />
                     <input
                       type="email"
                       value={authEmail}
                       onChange={(e) => setAuthEmail(e.target.value)}
-                      className="w-full bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
+                      className="w-full bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl pl-10 pr-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
                       placeholder={t('auth.login.emailPlaceholder')}
                       required
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="text-gray-700 dark:text-white/60 text-sm block mb-2 font-medium">{t('auth.login.passwordLabel')}</label>
+                  <label className="text-gray-700 dark:text-[#D4DDD4] text-sm block mb-2 font-medium">{t('auth.login.passwordLabel')}</label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-white/30" />
                     <input
                       type={showAuthPassword ? 'text' : 'password'}
                       value={authPassword}
                       onChange={(e) => setAuthPassword(e.target.value)}
-                      className="w-full bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl pl-10 pr-10 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
+                      className="w-full bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl pl-10 pr-10 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
                       placeholder={t('auth.login.passwordPlaceholder')}
                       required
                     />
@@ -1546,7 +1678,7 @@ export default function EventDetail() {
                 <button
                   type="submit"
                   disabled={authLoading}
-                  className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black py-3 rounded-xl font-semibold hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-md"
+                  className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] py-3 rounded-xl font-semibold hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-md"
                 >
                   {authLoading ? <LogIn className="w-5 h-5 animate-spin" /> : <LogIn className="w-5 h-5" />}
                   {t('nav.login')}
@@ -1594,50 +1726,50 @@ export default function EventDetail() {
               }} className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-gray-700 dark:text-white/60 text-sm block mb-2 font-medium">{t('common.firstName') || 'First Name'} *</label>
+                    <label className="text-gray-700 dark:text-[#D4DDD4] text-sm block mb-2 font-medium">{t('common.firstName') || 'First Name'} *</label>
                     <input
                       type="text"
                       value={authFirstName}
                       onChange={(e) => setAuthFirstName(e.target.value)}
-                      className="w-full bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
+                      className="w-full bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl px-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
                       placeholder="John"
                       required
                     />
                   </div>
                   <div>
-                    <label className="text-gray-700 dark:text-white/60 text-sm block mb-2 font-medium">{t('common.lastName') || 'Last Name'}</label>
+                    <label className="text-gray-700 dark:text-[#D4DDD4] text-sm block mb-2 font-medium">{t('common.lastName') || 'Last Name'}</label>
                     <input
                       type="text"
                       value={authLastName}
                       onChange={(e) => setAuthLastName(e.target.value)}
-                      className="w-full bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
+                      className="w-full bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl px-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
                       placeholder="Doe"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="text-gray-700 dark:text-white/60 text-sm block mb-2 font-medium">{t('auth.login.emailLabel')}</label>
+                  <label className="text-gray-700 dark:text-[#D4DDD4] text-sm block mb-2 font-medium">{t('auth.login.emailLabel')}</label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-white/30" />
                     <input
                       type="email"
                       value={authEmail}
                       onChange={(e) => setAuthEmail(e.target.value)}
-                      className="w-full bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl pl-10 pr-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
+                      className="w-full bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl pl-10 pr-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
                       placeholder={t('auth.login.emailPlaceholder')}
                       required
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="text-gray-700 dark:text-white/60 text-sm block mb-2 font-medium">{t('auth.login.passwordLabel')}</label>
+                  <label className="text-gray-700 dark:text-[#D4DDD4] text-sm block mb-2 font-medium">{t('auth.login.passwordLabel')}</label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-white/30" />
                     <input
                       type={showAuthPassword ? 'text' : 'password'}
                       value={authPassword}
                       onChange={(e) => setAuthPassword(e.target.value)}
-                      className="w-full bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl pl-10 pr-10 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
+                      className="w-full bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl pl-10 pr-10 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
                       placeholder={t('auth.login.passwordPlaceholder')}
                       required
                     />
@@ -1653,7 +1785,7 @@ export default function EventDetail() {
                 <button
                   type="submit"
                   disabled={authLoading}
-                  className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black py-3 rounded-xl font-semibold hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-md"
+                  className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] py-3 rounded-xl font-semibold hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-md"
                 >
                   {authLoading ? <UserPlus className="w-5 h-5 animate-spin" /> : <UserPlus className="w-5 h-5" />}
                   {t('nav.register')}

@@ -35,9 +35,11 @@ self.addEventListener('pushsubscriptionchange', (event) => {
 // Sound It - Service Worker for Push Notifications & PWA Cache
 // Must be at the root scope: /service-worker.js
 
-const CACHE_NAME = 'soundit-v26';
+const CACHE_NAME = 'soundit-v48';
+const FOREIGN_BRAND_RE = /\b(ladida+a?|deck\s*salone)\b|com\.ladidaa\.app/i;
 const urlsToCache = [
   '/',
+  '/auth-halftone-bg.png',
   '/logo-dark.png',
   '/logo-light.png',
   '/intro_sound.png',
@@ -76,6 +78,70 @@ self.addEventListener('activate', (event) => {
     })
   );
   self.clients.claim();
+});
+
+// ========== FETCH (PWA Installability & Offline Shell) ==========
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/static/') ||
+    url.pathname.startsWith('/uploads/') ||
+    url.pathname === '/service-worker.js'
+  ) {
+    return;
+  }
+
+  // Network-first for HTML page navigations so deployments apply immediately,
+  // with cached root shell fallback when offline.
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then(async (response) => {
+          if (response && response.ok && url.pathname === '/') {
+            const copy = response.clone();
+            try {
+              const html = await response.clone().text();
+              if (!FOREIGN_BRAND_RE.test(html)) {
+                caches.open(CACHE_NAME).then((cache) => cache.put('/', copy)).catch(() => {});
+              }
+            } catch (e) {}
+          }
+          return response;
+        })
+        .catch(() => caches.match('/') || caches.match(request))
+    );
+    return;
+  }
+
+  // Cache-first with background refresh for PWA icons and static public shell files
+  if (
+    url.pathname.endsWith('.webmanifest') ||
+    url.pathname.startsWith('/assets/icons/') ||
+    url.pathname === '/android-chrome-192x192.png' ||
+    url.pathname === '/android-chrome-512x512.png' ||
+    url.pathname === '/apple-touch-icon.png'
+  ) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const networkPromise = fetch(request)
+          .then((response) => {
+            if (response && response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+            }
+            return response;
+          })
+          .catch(() => cached);
+        return cached || networkPromise;
+      })
+    );
+  }
 });
 
 // ========== PUSH NOTIFICATIONS ==========

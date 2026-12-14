@@ -4,6 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
 import { Share as CapShare } from '@capacitor/share';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import { toast } from 'sonner';
 import { useThemeStore } from '@/store/themeStore';
 import {
@@ -80,11 +82,19 @@ export default function UniversalShareModal({
     }
   }, [isOpen]);
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://sounditent.com';
+  const isNative = Capacitor.isNativePlatform();
+  const rawOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://sounditent.com';
+  const origin =
+    isNative ||
+    rawOrigin.startsWith('capacitor://') ||
+    rawOrigin.startsWith('file://') ||
+    rawOrigin.includes('localhost')
+      ? 'https://sounditent.com'
+      : rawOrigin;
   
   // Resolve image URL cleanly
   const resolveImageUrl = (imgUrl?: string) => {
-    if (!imgUrl) return isDark ? '/brand-logo-dark.png' : '/brand-logo-light.png';
+    if (!imgUrl) return `${origin}/android-chrome-512x512.png`;
     if (imgUrl.startsWith('http://') || imgUrl.startsWith('https://') || imgUrl.startsWith('data:')) {
       return imgUrl;
     }
@@ -140,20 +150,106 @@ export default function UniversalShareModal({
     return text;
   };
 
-  // Copy Link to Clipboard
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(shareUrl);
+  // Copy Link to Clipboard (with fallback for WKWebView / iOS PWA where clipboard API may fail)
+  const copyTextSilently = async (text: string) => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Fall through to textarea fallback
+    }
+    try {
+      const el = document.createElement('textarea');
+      el.value = text;
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.focus();
+      el.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(el);
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleCopyLink = async () => {
+    await copyTextSilently(shareUrl);
     setCopied(true);
     toast.success(t('common.linkCopied', 'Link copied to clipboard!'));
     setTimeout(() => setCopied(false), 2500);
   };
 
-  // Native System Share (Hardened against WeChat and iOS UIActivityViewController failures)
+  // Detect mobile / iOS / Android for deep-link handoff
+  const isIOSDevice = () => {
+    if (Capacitor.getPlatform() === 'ios') return true;
+    if (typeof navigator === 'undefined') return false;
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  };
+
+  const isMobileDevice = () => {
+    if (isNative) return true;
+    if (typeof navigator === 'undefined') return false;
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  };
+
+  /**
+   * Reliably launch a native social app on Capacitor iOS/Android & Standalone PWAs.
+   * Avoids `window.open(..., '_blank')` which WKWebView and iOS/Android PWAs block.
+   */
+  const openSocialApp = async (deepLinkUrl: string, webFallbackUrl?: string) => {
+    if (isMobileDevice()) {
+      // Direct location navigation hands off custom URL schemes (whatsapp://, sms:, weixin://,
+      // instagram://, twitter://, tiktok://, xhsdiscover://) directly to the OS app handler
+      // in Capacitor WKWebView, Android WebView, iOS Safari, and Standalone PWAs.
+      let appOpened = false;
+      const onVisibilityChange = () => {
+        if (document.hidden) appOpened = true;
+      };
+      document.addEventListener('visibilitychange', onVisibilityChange);
+
+      window.location.href = deepLinkUrl;
+
+      if (webFallbackUrl) {
+        setTimeout(async () => {
+          document.removeEventListener('visibilitychange', onVisibilityChange);
+          if (!appOpened && !document.hidden) {
+            if (isNative) {
+              try {
+                await Browser.open({ url: webFallbackUrl });
+                return;
+              } catch {
+                // fallback below
+              }
+            }
+            window.open(webFallbackUrl, '_blank', 'noopener,noreferrer');
+          }
+        }, 1200);
+      } else {
+        setTimeout(() => {
+          document.removeEventListener('visibilitychange', onVisibilityChange);
+        }, 1500);
+      }
+      return;
+    }
+
+    // Desktop browser fallback
+    if (webFallbackUrl) {
+      window.open(webFallbackUrl, '_blank', 'noopener,noreferrer');
+    } else {
+      window.location.href = deepLinkUrl;
+    }
+  };
+
+  // Native System Share Sheet (iOS UIActivityViewController / Android Intent / Web Share API)
   const handleNativeShare = async () => {
-    // When sharing a URL with native share, avoid repeating raw URL in text to prevent WeChat crash
     const nativeText = item.subtitle ? `${item.title} • ${item.subtitle}` : item.title;
-    try {
-      if (CapShare) {
+    if (isNative) {
+      try {
         await CapShare.share({
           title: item.title,
           text: nativeText,
@@ -161,47 +257,73 @@ export default function UniversalShareModal({
           dialogTitle: `Share ${item.title}`
         });
         return;
+      } catch (err: any) {
+        const msg = String(err?.message || '').toLowerCase();
+        if (msg.includes('cancel')) return;
       }
-    } catch {
-      // Fallback
     }
 
-    if (navigator.share) {
+    if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share({
           title: item.title,
           text: nativeText,
           url: shareUrl
         });
-      } catch {
-        handleCopyLink();
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
       }
-    } else {
-      handleCopyLink();
     }
+
+    await handleCopyLink();
   };
 
-  // Social Intent Helpers
+  // Social Intent Helpers (Native App Deep Links + Web Fallback)
   const shareToWhatsApp = () => {
     const text = encodeURIComponent(getShareText());
-    window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
+    openSocialApp(
+      `whatsapp://send?text=${text}`,
+      `https://api.whatsapp.com/send?text=${text}`
+    );
   };
 
   const shareToSMS = () => {
     const text = encodeURIComponent(getShareText());
-    window.open(`sms:?&body=${text}`, '_blank');
+    // iOS uses `sms:&body=...`, Android uses `sms:?body=...`
+    const smsUrl = isIOSDevice() ? `sms:&body=${text}` : `sms:?body=${text}`;
+    window.location.href = smsUrl;
   };
 
   const shareToX = () => {
-    const text = encodeURIComponent(`Check out ${item.title} on @SoundItApp!`);
+    const text = encodeURIComponent(`Check out ${item.title} on Sound It!`);
     const url = encodeURIComponent(shareUrl);
-    window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank');
+    const fullTweet = encodeURIComponent(`Check out ${item.title} on Sound It! ${shareUrl}`);
+    openSocialApp(
+      `twitter://post?message=${fullTweet}`,
+      `https://x.com/intent/tweet?text=${text}&url=${url}`
+    );
   };
 
-  const handlePlatformPosterShare = (platformName: string, instructions: string) => {
-    handleDownloadPoster();
-    handleCopyLink();
-    toast.info(`${platformName}: ${instructions}`, { duration: 5000 });
+  const shareToWeChat = async () => {
+    await copyTextSilently(getShareText());
+    if (isMobileDevice()) {
+      toast.success('Copied! Opening WeChat — paste to share.', { duration: 3500 });
+      openSocialApp('weixin://');
+    } else {
+      toast.success('Link copied! Scan QR code or paste in WeChat.');
+      setActiveTab('poster');
+    }
+  };
+
+  const handleSocialAppShare = async (
+    platformName: string,
+    appScheme: string,
+    webFallback: string
+  ) => {
+    await copyTextSilently(getShareText());
+    toast.success(`Link copied! Opening ${platformName}...`, { duration: 3500 });
+    openSocialApp(appScheme, webFallback);
   };
 
   // Generate HD PNG Share Poster using HTML5 Canvas
@@ -597,7 +719,7 @@ export default function UniversalShareModal({
     <AnimatePresence>
       <div
         data-modal-open="true"
-        className="fixed inset-0 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center z-[100000] p-0 sm:p-4 overflow-y-auto"
+        className="fixed inset-0 bg-black/65 dark:bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center z-[100000] p-0 sm:p-4 overflow-y-auto"
       >
         {/* Backdrop dismiss */}
         <div className="fixed inset-0" onClick={onClose} />
@@ -607,32 +729,32 @@ export default function UniversalShareModal({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 60, scale: 0.98 }}
           transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-          className="relative z-10 bg-[#0e110d] border-t sm:border border-white/10 rounded-t-[32px] sm:rounded-3xl max-w-md w-full overflow-hidden shadow-2xl flex flex-col max-h-[92dvh] pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 my-0 sm:my-auto"
+          className="relative z-10 bg-white dark:bg-[#0e110d] border-t sm:border border-black/10 dark:border-white/10 rounded-t-[32px] sm:rounded-3xl max-w-md w-full overflow-hidden shadow-2xl flex flex-col max-h-[92dvh] pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 my-0 sm:my-auto"
         >
           {/* Top Drag Handle */}
           <div className="pt-3 pb-1">
-            <div className="w-12 h-1 bg-white/20 rounded-full mx-auto" />
+            <div className="w-12 h-1 bg-black/15 dark:bg-white/20 rounded-full mx-auto" />
           </div>
 
           {/* Header Row */}
           <div className="flex items-center justify-between px-5 pt-2 pb-4">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-[#d3da0c]/10 border border-[#d3da0c]/30 flex items-center justify-center shrink-0">
-                <Share2 className="w-5 h-5 text-[#d3da0c]" />
+              <div className="w-10 h-10 rounded-2xl bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 border border-[#d3da0c]/40 dark:border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center shrink-0">
+                <Share2 className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-lg sm:text-xl font-black text-white leading-tight">
-                  Share this recap
+                <h3 className="text-lg sm:text-xl font-black text-[#020b00] dark:text-white leading-tight">
+                  {t('share.shareThis', 'Share this {{type}}', { type: item.type })}
                 </h3>
-                <p className="text-xs text-gray-400 mt-0.5 truncate">
-                  Let your friends experience what happened.
+                <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5 truncate">
+                  {t('share.subtitle', 'Let your friends experience what happened.')}
                 </p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-gray-300 hover:text-white transition-colors shrink-0 ml-2"
-              aria-label="Close"
+              className="w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-[#020b00] dark:hover:text-white transition-colors shrink-0 ml-2"
+              aria-label={t('common.close', 'Close')}
             >
               <X className="w-4 h-4" />
             </button>
@@ -640,28 +762,28 @@ export default function UniversalShareModal({
 
           {/* Two Balanced Tabs */}
           <div className="px-5 mb-4">
-            <div className="grid grid-cols-2 gap-2 p-1 bg-[#141812] border border-white/10 rounded-2xl">
+            <div className="grid grid-cols-2 gap-2 p-1 bg-neutral-100 dark:bg-[#141812] border border-black/10 dark:border-white/10 rounded-2xl">
               <button
                 onClick={() => setActiveTab('quick')}
                 className={`py-3 px-3 text-xs font-black rounded-xl transition-all flex items-center justify-center gap-2 ${
                   activeTab === 'quick'
                     ? 'bg-[#d3da0c] text-black shadow-md'
-                    : 'text-gray-300 hover:text-white'
+                    : 'text-gray-700 dark:text-gray-300 hover:text-[#020b00] dark:hover:text-white'
                 }`}
               >
                 <Share2 className="w-4 h-4 stroke-[2.5]" />
-                <span>Quick Share</span>
+                <span>{t('share.quickShare', 'Quick Share')}</span>
               </button>
               <button
                 onClick={() => setActiveTab('poster')}
                 className={`py-3 px-3 text-xs font-black rounded-xl transition-all flex items-center justify-center gap-2 ${
                   activeTab === 'poster'
                     ? 'bg-[#d3da0c] text-black shadow-md'
-                    : 'text-gray-300 hover:text-white'
+                    : 'text-gray-700 dark:text-gray-300 hover:text-[#020b00] dark:hover:text-white'
                 }`}
               >
                 <QrCode className="w-4 h-4 stroke-[2.5]" />
-                <span>Share Card</span>
+                <span>{t('share.shareCard', 'Share Card')}</span>
               </button>
             </div>
           </div>
@@ -671,8 +793,8 @@ export default function UniversalShareModal({
             {activeTab === 'quick' && (
               <>
                 {/* 1. Recap Preview Card */}
-                <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-[#131711] border border-white/10 shadow-lg">
-                  <div className="w-20 h-20 rounded-xl overflow-hidden bg-black shrink-0 relative border border-white/10">
+                <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-neutral-50 dark:bg-[#131711] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-lg">
+                  <div className="w-20 h-20 rounded-xl overflow-hidden bg-neutral-200 dark:bg-black shrink-0 relative border border-black/10 dark:border-white/10">
                     <img
                       src={displayImage}
                       alt={item.title}
@@ -691,112 +813,112 @@ export default function UniversalShareModal({
                   </div>
 
                   <div className="flex-1 min-w-0 space-y-1">
-                    <span className="inline-block px-2 py-0.5 text-[0.625rem] font-black bg-[#d3da0c]/15 text-[#d3da0c] border border-[#d3da0c]/40 rounded-full uppercase tracking-wider">
+                    <span className="inline-block px-2 py-0.5 text-[0.625rem] font-black bg-[#d3da0c]/20 dark:bg-[#d3da0c]/15 text-[#233818] dark:text-[#d3da0c] border border-[#d3da0c]/40 rounded-full uppercase tracking-wider">
                       {item.type === 'reel' ? 'REEL' : (item.type === 'post' ? 'POST' : item.type.toUpperCase())}
                     </span>
-                    <h4 className="text-sm font-black text-white truncate">{item.title}</h4>
-                    <p className="text-xs text-gray-400 truncate">
+                    <h4 className="text-sm font-black text-[#020b00] dark:text-white truncate">{item.title}</h4>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 truncate">
                       {item.subtitle ? (item.subtitle.startsWith('By') ? item.subtitle : `By ${item.subtitle}`) : 'By creator'}
                     </p>
-                    <div className="flex items-center gap-1.5 text-[#d3da0c] text-[0.6875rem] font-extrabold">
+                    <div className="flex items-center gap-1.5 text-[#233818] dark:text-[#d3da0c] text-[0.6875rem] font-extrabold">
                       <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
                         <path d="M4 10h2v4H4zm4-4h2v12H8zm4-2h2v16h-2zm4 4h2v12h-2zm4 4h2v4h-2z" />
                       </svg>
-                      <span>Sound It Recap</span>
+                      <span>Sound It</span>
                     </div>
                   </div>
 
-                  <ChevronRight className="w-5 h-5 text-gray-500 shrink-0" />
+                  <ChevronRight className="w-5 h-5 text-gray-400 dark:text-gray-500 shrink-0" />
                 </div>
 
                 {/* 2. Section Title */}
                 <div>
-                  <h4 className="text-sm font-extrabold text-white mb-2.5">
-                    Share with friends
+                  <h4 className="text-sm font-extrabold text-[#020b00] dark:text-white mb-2.5">
+                    {t('share.shareWithFriends', 'Share with friends')}
                   </h4>
 
-                  {/* 3. Social Sharing Grid (8 tiles, strictly neon-lime icons) */}
+                  {/* 3. Social Sharing Grid */}
                   <div className="grid grid-cols-4 gap-2.5">
                     {/* WeChat */}
                     <button
-                      onClick={() => setActiveTab('poster')}
-                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-[#141712] border border-white/10 hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
+                      onClick={shareToWeChat}
+                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-neutral-100 dark:bg-[#141712] border border-black/10 dark:border-white/10 hover:border-[#233818]/50 dark:hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
                     >
-                      <WeChatIcon className="w-7 h-7 text-[#d3da0c] group-hover:scale-110 transition-transform" />
-                      <span className="text-xs font-semibold text-gray-200">WeChat</span>
+                      <WeChatIcon className="w-7 h-7 text-[#233818] dark:text-[#d3da0c] group-hover:scale-110 transition-transform" />
+                      <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">WeChat</span>
                     </button>
 
                     {/* WhatsApp */}
                     <button
                       onClick={shareToWhatsApp}
-                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-[#141712] border border-white/10 hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
+                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-neutral-100 dark:bg-[#141712] border border-black/10 dark:border-white/10 hover:border-[#233818]/50 dark:hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
                     >
-                      <WhatsAppIcon className="w-7 h-7 text-[#d3da0c] group-hover:scale-110 transition-transform" />
-                      <span className="text-xs font-semibold text-gray-200">WhatsApp</span>
+                      <WhatsAppIcon className="w-7 h-7 text-[#233818] dark:text-[#d3da0c] group-hover:scale-110 transition-transform" />
+                      <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">WhatsApp</span>
                     </button>
 
-                    {/* iMessage */}
+                    {/* iMessage / SMS */}
                     <button
                       onClick={shareToSMS}
-                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-[#141712] border border-white/10 hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
+                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-neutral-100 dark:bg-[#141712] border border-black/10 dark:border-white/10 hover:border-[#233818]/50 dark:hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
                     >
-                      <IMessageIcon className="w-7 h-7 text-[#d3da0c] group-hover:scale-110 transition-transform" />
-                      <span className="text-xs font-semibold text-gray-200">iMessage</span>
+                      <IMessageIcon className="w-7 h-7 text-[#233818] dark:text-[#d3da0c] group-hover:scale-110 transition-transform" />
+                      <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">{isIOSDevice() ? 'iMessage' : 'Messages'}</span>
                     </button>
 
                     {/* X */}
                     <button
                       onClick={shareToX}
-                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-[#141712] border border-white/10 hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
+                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-neutral-100 dark:bg-[#141712] border border-black/10 dark:border-white/10 hover:border-[#233818]/50 dark:hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
                     >
-                      <XIcon className="w-6 h-6 text-[#d3da0c] group-hover:scale-110 transition-transform" />
-                      <span className="text-xs font-semibold text-gray-200">X</span>
+                      <XIcon className="w-6 h-6 text-[#233818] dark:text-[#d3da0c] group-hover:scale-110 transition-transform" />
+                      <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">X</span>
                     </button>
 
                     {/* Instagram */}
                     <button
-                      onClick={() => handlePlatformPosterShare('Instagram', 'Poster saved & link copied! Upload to Story or Feed.')}
-                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-[#141712] border border-white/10 hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
+                      onClick={() => handleSocialAppShare('Instagram', 'instagram://app', 'https://www.instagram.com/')}
+                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-neutral-100 dark:bg-[#141712] border border-black/10 dark:border-white/10 hover:border-[#233818]/50 dark:hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
                     >
-                      <InstagramIcon className="w-7 h-7 text-[#d3da0c] group-hover:scale-110 transition-transform" />
-                      <span className="text-xs font-semibold text-gray-200">Instagram</span>
+                      <InstagramIcon className="w-7 h-7 text-[#233818] dark:text-[#d3da0c] group-hover:scale-110 transition-transform" />
+                      <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">Instagram</span>
                     </button>
 
                     {/* TikTok */}
                     <button
-                      onClick={() => handlePlatformPosterShare('TikTok', 'Poster saved & link copied! Attach to your video post.')}
-                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-[#141712] border border-white/10 hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
+                      onClick={() => handleSocialAppShare('TikTok', 'tiktok://', 'https://www.tiktok.com/')}
+                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-neutral-100 dark:bg-[#141712] border border-black/10 dark:border-white/10 hover:border-[#233818]/50 dark:hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
                     >
-                      <TikTokIcon className="w-7 h-7 text-[#d3da0c] group-hover:scale-110 transition-transform" />
-                      <span className="text-xs font-semibold text-gray-200">TikTok</span>
+                      <TikTokIcon className="w-7 h-7 text-[#233818] dark:text-[#d3da0c] group-hover:scale-110 transition-transform" />
+                      <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">TikTok</span>
                     </button>
 
                     {/* 小红书 */}
                     <button
-                      onClick={() => handlePlatformPosterShare('小红书', 'Poster saved & link copied! Publish Note on 小红书.')}
-                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-[#141712] border border-white/10 hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
+                      onClick={() => handleSocialAppShare('小红书', 'xhsdiscover://home', 'https://www.xiaohongshu.com/')}
+                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-neutral-100 dark:bg-[#141712] border border-black/10 dark:border-white/10 hover:border-[#233818]/50 dark:hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
                     >
-                      <RedNoteIcon className="w-7 h-7 text-[#d3da0c] group-hover:scale-110 transition-transform" />
-                      <span className="text-xs font-semibold text-gray-200">小红书</span>
+                      <RedNoteIcon className="w-7 h-7 text-[#233818] dark:text-[#d3da0c] group-hover:scale-110 transition-transform" />
+                      <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">小红书</span>
                     </button>
 
                     {/* More / Native */}
                     <button
                       onClick={handleNativeShare}
-                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-[#141712] border border-white/10 hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
+                      className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl bg-neutral-100 dark:bg-[#141712] border border-black/10 dark:border-white/10 hover:border-[#233818]/50 dark:hover:border-[#d3da0c]/50 active:scale-95 transition-all aspect-square group"
                     >
-                      <Share2 className="w-6 h-6 text-[#d3da0c] group-hover:scale-110 transition-transform" />
-                      <span className="text-xs font-semibold text-gray-200">More</span>
+                      <Share2 className="w-6 h-6 text-[#233818] dark:text-[#d3da0c] group-hover:scale-110 transition-transform" />
+                      <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">{t('nav.more', 'More')}</span>
                     </button>
                   </div>
                 </div>
 
                 {/* 4. Recap Link Section */}
-                <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#141712] border border-white/10">
-                  <Link2 className="w-5 h-5 text-[#d3da0c] shrink-0 stroke-[2.5]" />
+                <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-neutral-100 dark:bg-[#141712] border border-black/10 dark:border-white/10">
+                  <Link2 className="w-5 h-5 text-[#233818] dark:text-[#d3da0c] shrink-0 stroke-[2.5]" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-extrabold text-white">Recap link</p>
-                    <p className="text-xs text-gray-400 truncate font-mono mt-0.5">
+                    <p className="text-xs font-extrabold text-[#020b00] dark:text-white">{t('share.shareLink', 'Share link')}</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 truncate font-mono mt-0.5">
                       {cleanDisplayUrl}
                     </p>
                   </div>
@@ -805,7 +927,7 @@ export default function UniversalShareModal({
                     className="px-4 py-2.5 rounded-xl bg-[#d3da0c] text-black font-black text-xs flex items-center gap-1.5 active:scale-95 transition-all shadow-md shrink-0 hover:bg-[#bbc10b]"
                   >
                     {copied ? <Check className="w-4 h-4 stroke-[2.5]" /> : <Copy className="w-4 h-4 stroke-[2.5]" />}
-                    <span>{copied ? 'Copied' : 'Copy'}</span>
+                    <span>{copied ? t('common.copied', 'Copied') : t('common.copy', 'Copy')}</span>
                   </button>
                 </div>
               </>
@@ -815,7 +937,7 @@ export default function UniversalShareModal({
             {activeTab === 'poster' && (
               <div className="space-y-4">
                 {/* Visual Poster Preview Card */}
-                <div className="relative bg-gradient-to-br from-[#181818] via-[#101010] to-[#080808] border border-[#d3da0c]/30 rounded-2xl overflow-hidden p-4 shadow-[0_0_35px_rgba(0,0,0,0.8)]">
+                <div className="relative bg-gradient-to-br from-[#181818] via-[#101010] to-[#080808] border border-[#233818]/25 dark:border-[#D4E600]/30 rounded-2xl overflow-hidden p-4 shadow-[0_0_35px_rgba(0,0,0,0.8)]">
                   {/* Neon top accent line */}
                   <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#d3da0c] to-transparent opacity-80" />
 
@@ -828,7 +950,7 @@ export default function UniversalShareModal({
                         className="h-6 w-auto object-contain drop-shadow-[0_0_10px_rgba(211,218,12,0.3)]"
                       />
                     </div>
-                    <span className="px-2.5 py-0.5 bg-[#d3da0c]/15 text-[#d3da0c] border border-[#d3da0c]/30 text-[0.625rem] font-bold rounded-full uppercase tracking-wider">
+                    <span className="px-2.5 py-0.5 bg-[#d3da0c]/15 text-[#d3da0c] border border-[#233818]/25 dark:border-[#D4E600]/30 text-[0.625rem] font-bold rounded-full uppercase tracking-wider">
                       OFFICIAL {item.type}
                     </span>
                   </div>
@@ -839,7 +961,7 @@ export default function UniversalShareModal({
                       src={displayImage}
                       alt={item.title}
                       className={`object-cover ${item.type === 'event' ? 'w-full h-48' : 'w-36 h-36 rounded-2xl my-3 shadow-[0_0_25px_rgba(211,218,12,0.35)] border-2 border-[#d3da0c]'}`}
-                      onError={(e) => { (e.target as HTMLImageElement).src = isDark ? '/brand-logo-dark.png' : '/brand-logo-light.png'; }}
+                      onError={(e) => { (e.target as HTMLImageElement).src = '/android-chrome-512x512.png'; }}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent pointer-events-none" />
                     <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between">
@@ -899,11 +1021,11 @@ export default function UniversalShareModal({
                 </button>
 
                 {/* WeChat / Social Media Sharing Tip */}
-                <div className="bg-white/5 border border-white/10 rounded-xl p-3 flex items-start gap-2.5">
-                  <ImageIcon className="w-4 h-4 text-[#d3da0c] shrink-0 mt-0.5" />
-                  <div className="text-xs text-gray-300 leading-relaxed">
-                    <p className="font-semibold text-white mb-0.5">Photo Gallery Access & Sharing:</p>
-                    <p className="text-gray-400">
+                <div className="bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl p-3 flex items-start gap-2.5">
+                  <ImageIcon className="w-4 h-4 text-[#233818] dark:text-[#d3da0c] shrink-0 mt-0.5" />
+                  <div className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
+                    <p className="font-semibold text-[#020b00] dark:text-white mb-0.5">{t('share.galleryTipTitle', 'Photo Gallery Access & Sharing:')}</p>
+                    <p className="text-gray-600 dark:text-gray-400">
                       {t('common.wechatShareTip', 'Saving the poster stores the image in your Photo Gallery / Downloads. Allow gallery access if prompted by your phone.')}
                     </p>
                   </div>

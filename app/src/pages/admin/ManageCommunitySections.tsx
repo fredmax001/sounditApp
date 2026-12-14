@@ -159,7 +159,7 @@ const ManageCommunitySections = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <AdminPageHeader chip="Community" title={t('admin.manageCommunitySections.title')} subtitle={t('admin.manageCommunitySections.subtitle')} />
+        <AdminPageHeader chip={t('admin.manageCommunitySections.chipCommunity', 'Community')} title={t('admin.manageCommunitySections.title')} subtitle={t('admin.manageCommunitySections.subtitle')} />
         <div className="flex bg-neutral-100 dark:bg-white/5 border border-black/5 dark:border-white/10 p-1 rounded-xl w-fit">
           {[
             { id: 'metrics', label: t('admin.communityMetrics.tabMetrics'), path: '/admin/community' },

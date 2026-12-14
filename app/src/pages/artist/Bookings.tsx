@@ -61,7 +61,7 @@ interface Booking {
 }
 
 export default function ArtistBookings() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { session } = useAuthStore();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -85,10 +85,10 @@ export default function ArtistBookings() {
         setBookings(data || []);
       } else {
         const err = await res.json().catch(() => ({}));
-        toast.error(err.detail || t('artist.bookings.loadFailed') || 'Failed to load bookings');
+        toast.error(err.detail || t('artist.bookings.loadFailed', 'Failed to load bookings'));
       }
     } catch {
-      toast.error(t('artist.bookings.loadError') || 'Error loading bookings');
+      toast.error(t('artist.bookings.loadError', 'Error loading bookings'));
     } finally {
       setLoading(false);
     }
@@ -117,10 +117,10 @@ export default function ArtistBookings() {
       if (res.ok) {
         toast.success(
           newStatus === 'accepted'
-            ? 'Booking accepted! Organizer notified.'
+            ? t('artist.bookings.acceptedToast', 'Booking accepted! Organizer notified.')
             : newStatus === 'rejected'
-            ? 'Booking declined.'
-            : `Booking marked as ${newStatus}`
+            ? t('artist.bookings.declinedToast', 'Booking declined.')
+            : t('artist.bookings.statusUpdated', 'Status updated to {{status}}', { status: newStatus })
         );
         setDecliningId(null);
         setRejectionReason('');
@@ -130,11 +130,11 @@ export default function ArtistBookings() {
         const errMsg =
           typeof error?.detail === 'string'
             ? error.detail
-            : error?.detail?.message || error?.message || t('artist.bookings.updateStatusFailed') || 'Failed to update booking status';
+            : error?.detail?.message || error?.message || t('artist.bookings.updateStatusFailed', 'Failed to update status');
         toast.error(errMsg);
       }
     } catch {
-      toast.error(t('artist.bookings.updateError') || 'Network error updating booking');
+      toast.error(t('artist.bookings.updateError', 'Error updating status'));
     } finally {
       setActionLoading(null);
     }
@@ -153,12 +153,16 @@ export default function ArtistBookings() {
         body
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.detail || 'Could not review payment');
+      if (!response.ok) throw new Error(data.detail || t('artist.bookings.reviewPaymentError', 'Could not review payment'));
       
       setBookings(current => current.map(item => item.id === bookingId ? { ...item, payment_status: decision } : item));
-      toast.success(decision === 'verified' ? 'Deposit payment marked as verified!' : 'Payment proof rejected');
+      toast.success(
+        decision === 'verified'
+          ? t('artist.bookings.paymentVerifiedToast', 'Deposit payment marked as verified!')
+          : t('artist.bookings.paymentRejectedToast', 'Payment proof rejected')
+      );
     } catch (error: any) {
-      toast.error(error.message || 'Could not review payment proof');
+      toast.error(error.message || t('artist.bookings.reviewPaymentProofError', 'Could not review payment proof'));
     } finally {
       setActionLoading(null);
     }
@@ -175,14 +179,14 @@ export default function ArtistBookings() {
 
   const formatDuration = (duration?: number | null) => {
     if (duration == null || Number.isNaN(duration)) return '–';
-    return `${duration}h`;
+    return t('artist.bookings.durationShort', '{{hours}}h', { hours: duration });
   };
 
   const formatDate = (dateString?: string | null) => {
     if (!dateString) return '–';
     const date = new Date(dateString);
     if (Number.isNaN(date.getTime())) return dateString;
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(i18n.language || undefined, {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -196,23 +200,23 @@ export default function ArtistBookings() {
   const completedCount = bookings.filter(b => b.status === 'completed').length;
 
   return (
-    <div className="min-h-dvh w-full max-w-4xl min-w-0 overflow-x-hidden bg-[#020b00] text-white pb-[calc(6rem+env(safe-area-inset-bottom,24px))] pt-2 px-4 sm:px-6 lg:px-8 mx-auto">
+    <div className="min-h-dvh w-full max-w-4xl min-w-0 overflow-x-hidden bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pb-[calc(6rem+env(safe-area-inset-bottom,24px))] pt-2 px-4 sm:px-6 lg:px-8 mx-auto">
       {/* Header & 3D Glowing Ticket Vector */}
       <div className="flex items-start justify-between gap-4 pt-2 pb-6">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Bookings
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#020b00] dark:text-white tracking-tight">
+            {t('artist.bookings.title', 'Bookings')}
           </h1>
-          <p className="text-xs sm:text-sm text-gray-400 mt-1.5 max-w-[17.5rem] sm:max-w-md leading-relaxed">
-            Review incoming gig requests, manage contracts, and confirm performance deposits.
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mt-1.5 max-w-[17.5rem] sm:max-w-md leading-relaxed">
+            {t('artist.bookings.subtitleDetailed', 'Review incoming gig requests, manage contracts, and confirm performance deposits.')}
           </p>
         </div>
 
         {/* 3D Glowing Ticket/Pass Illustration matching reference style */}
         <div className="relative shrink-0 w-20 h-16 sm:w-24 sm:h-20 flex items-center justify-center">
-          <div className="absolute inset-0 bg-emerald-500/25 blur-xl rounded-full" />
+          <div className="absolute inset-0 bg-emerald-500/20 dark:bg-emerald-500/25 blur-xl rounded-full" />
           <svg
-            className="w-16 h-16 sm:w-20 sm:h-20 relative z-10 drop-shadow-[0_0_16px_rgba(16,185,129,0.55)]"
+            className="w-16 h-16 sm:w-20 sm:h-20 relative z-10 drop-shadow-[0_0_16px_rgba(16,185,129,0.45)]"
             viewBox="0 0 100 80"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
@@ -229,8 +233,8 @@ export default function ArtistBookings() {
             {/* Foreground VIP pass card */}
             <rect x="18" y="14" width="64" height="50" rx="9" fill="url(#ticketGrad)" stroke="#34d399" strokeWidth="1.5" />
             {/* Notch cutouts */}
-            <circle cx="18" cy="39" r="6" fill="#020b00" />
-            <circle cx="82" cy="39" r="6" fill="#020b00" />
+            <circle cx="18" cy="39" r="6" className="fill-white dark:fill-[#020b00]" />
+            <circle cx="82" cy="39" r="6" className="fill-white dark:fill-[#020b00]" />
             {/* Star emblem inside ticket */}
             <path d="M50 25 L53 33 L61 33 L55 38 L57 46 L50 41 L43 46 L45 38 L39 33 L47 33 Z" fill="#d3da0c" />
             <circle cx="50" cy="54" r="2.5" fill="#ffffff" opacity="0.9" />
@@ -243,17 +247,17 @@ export default function ArtistBookings() {
         {/* Card 1: Availability Calendar */}
         <Link
           to="/dashboard/artist"
-          className="bg-[#0b140b] hover:bg-[#111e11] border border-white/5 hover:border-emerald-500/30 rounded-2xl p-3 sm:p-4 flex flex-col justify-between transition-all group active:scale-[0.98]"
+          className="bg-neutral-50 dark:bg-[#0b140b] hover:bg-neutral-100 dark:hover:bg-[#111e11] border border-black/10 dark:border-white/5 hover:border-emerald-500/40 dark:hover:border-emerald-500/30 rounded-2xl p-3 sm:p-4 flex flex-col justify-between transition-all group active:scale-[0.98] shadow-sm dark:shadow-none"
         >
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-2 text-emerald-400 group-hover:scale-105 transition-transform">
-            <CalendarDays className="w-4 h-4 text-emerald-400" />
+          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-2 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
+            <CalendarDays className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div>
-            <span className="block text-[0.6875rem] sm:text-xs font-semibold text-white/90 leading-tight">
-              Availability
+            <span className="block text-[0.6875rem] sm:text-xs font-semibold text-[#020b00] dark:text-white/90 leading-tight">
+              {t('artist.bookings.availability', 'Availability')}
             </span>
             <span className="text-[0.625rem] text-gray-500 mt-0.5 block">
-              Manage Calendar
+              {t('artist.bookings.manageCalendar', 'Manage Calendar')}
             </span>
           </div>
         </Link>
@@ -261,17 +265,17 @@ export default function ArtistBookings() {
         {/* Card 2: Messages */}
         <Link
           to="/dashboard/artist/messages"
-          className="bg-[#0b140b] hover:bg-[#111e11] border border-white/5 hover:border-emerald-500/30 rounded-2xl p-3 sm:p-4 flex flex-col justify-between transition-all group active:scale-[0.98]"
+          className="bg-neutral-50 dark:bg-[#0b140b] hover:bg-neutral-100 dark:hover:bg-[#111e11] border border-black/10 dark:border-white/5 hover:border-emerald-500/40 dark:hover:border-emerald-500/30 rounded-2xl p-3 sm:p-4 flex flex-col justify-between transition-all group active:scale-[0.98] shadow-sm dark:shadow-none"
         >
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-2 text-emerald-400 group-hover:scale-105 transition-transform">
-            <MessageSquare className="w-4 h-4 text-emerald-400" />
+          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-2 text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
+            <MessageSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div>
-            <span className="block text-[0.6875rem] sm:text-xs font-semibold text-white/90 leading-tight">
-              Messages
+            <span className="block text-[0.6875rem] sm:text-xs font-semibold text-[#020b00] dark:text-white/90 leading-tight">
+              {t('artist.bookings.messages', 'Messages')}
             </span>
             <span className="text-[0.625rem] text-gray-500 mt-0.5 block">
-              Direct Inquiries
+              {t('artist.bookings.directInquiries', 'Direct Inquiries')}
             </span>
           </div>
         </Link>
@@ -286,10 +290,10 @@ export default function ArtistBookings() {
           </div>
           <div>
             <span className="block text-[0.6875rem] sm:text-xs font-bold leading-tight">
-              Payment QR
+              {t('artist.bookings.paymentQr', 'Payment QR')}
             </span>
             <span className="text-[0.625rem] text-black/70 mt-0.5 block font-medium">
-              WeChat / Alipay
+              {t('artist.bookings.wechatAlipay', 'WeChat / Alipay')}
             </span>
           </div>
         </Link>
@@ -297,42 +301,42 @@ export default function ArtistBookings() {
 
       {/* 2x2 Real-Time Stats Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5 mb-6">
-        <div className="bg-[#0b140b] border border-white/5 rounded-2xl p-3.5 sm:p-4">
-          <div className="flex items-center gap-2 text-gray-400 mb-1.5">
-            <Calendar className="w-4 h-4 text-emerald-400" />
-            <span className="text-xs font-medium">Total Bookings</span>
+        <div className="bg-neutral-50 dark:bg-[#0b140b] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-2xl p-3.5 sm:p-4">
+          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 mb-1.5">
+            <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <span className="text-xs font-medium">{t('artist.bookings.totalBookings', 'Total Bookings')}</span>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-white">
+          <p className="text-2xl sm:text-3xl font-extrabold text-[#020b00] dark:text-white">
             {totalCount}
           </p>
         </div>
 
-        <div className="bg-[#0b140b] border border-white/5 rounded-2xl p-3.5 sm:p-4">
-          <div className="flex items-center gap-2 text-gray-400 mb-1.5">
-            <Clock3 className="w-4 h-4 text-yellow-400" />
-            <span className="text-xs font-medium">Pending</span>
+        <div className="bg-neutral-50 dark:bg-[#0b140b] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-2xl p-3.5 sm:p-4">
+          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 mb-1.5">
+            <Clock3 className="w-4 h-4 text-amber-600 dark:text-yellow-400" />
+            <span className="text-xs font-medium">{t('artist.bookings.stat.pending', 'Pending')}</span>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-yellow-400">
+          <p className="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-yellow-400">
             {pendingCount}
           </p>
         </div>
 
-        <div className="bg-[#0b140b] border border-white/5 rounded-2xl p-3.5 sm:p-4">
-          <div className="flex items-center gap-2 text-gray-400 mb-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span className="text-xs font-medium">Confirmed</span>
+        <div className="bg-neutral-50 dark:bg-[#0b140b] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-2xl p-3.5 sm:p-4">
+          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 mb-1.5">
+            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <span className="text-xs font-medium">{t('artist.bookings.confirmed', 'Confirmed')}</span>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-emerald-400">
+          <p className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
             {acceptedCount}
           </p>
         </div>
 
-        <div className="bg-[#0b140b] border border-white/5 rounded-2xl p-3.5 sm:p-4">
-          <div className="flex items-center gap-2 text-gray-400 mb-1.5">
-            <CheckCircle className="w-4 h-4 text-blue-400" />
-            <span className="text-xs font-medium">Completed</span>
+        <div className="bg-neutral-50 dark:bg-[#0b140b] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-2xl p-3.5 sm:p-4">
+          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 mb-1.5">
+            <CheckCircle className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <span className="text-xs font-medium">{t('artist.bookings.stat.completed', 'Completed')}</span>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-blue-400">
+          <p className="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400">
             {completedCount}
           </p>
         </div>
@@ -341,11 +345,11 @@ export default function ArtistBookings() {
       {/* Pill Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-4 hide-scrollbar">
         {[
-          { id: 'all', label: 'All Requests' },
-          { id: 'pending', label: 'Pending' },
-          { id: 'accepted', label: 'Confirmed' },
-          { id: 'completed', label: 'Completed' },
-          { id: 'rejected', label: 'Declined' },
+          { id: 'all', label: t('artist.bookings.tabAllRequests', 'All Requests') },
+          { id: 'pending', label: t('artist.bookings.filter.pending', 'Pending') },
+          { id: 'accepted', label: t('artist.bookings.confirmed', 'Confirmed') },
+          { id: 'completed', label: t('artist.bookings.filter.completed', 'Completed') },
+          { id: 'rejected', label: t('artist.bookings.declined', 'Declined') },
         ].map((tab) => {
           const isActive = filter === tab.id;
           return (
@@ -355,7 +359,7 @@ export default function ArtistBookings() {
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                 isActive
                   ? 'bg-[#d3da0c] text-black shadow-[0_0_12px_rgba(211,218,12,0.3)]'
-                  : 'bg-[#0a1506] border border-white/10 text-gray-300 hover:text-white hover:border-white/20'
+                  : 'bg-neutral-100 dark:bg-[#0a1506] border border-black/10 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:text-[#020b00] dark:hover:text-white hover:border-black/20 dark:hover:border-white/20'
               }`}
             >
               {tab.label}
@@ -367,27 +371,27 @@ export default function ArtistBookings() {
       {/* Bookings List Section */}
       <div className="space-y-3">
         <div className="flex items-center justify-between pb-1">
-          <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
-            Booking Requests
+          <h2 className="text-base sm:text-lg font-bold text-[#020b00] dark:text-white tracking-tight">
+            {t('artist.bookings.bookingRequests', 'Booking Requests')}
           </h2>
-          <span className="text-xs text-gray-400">
-            {filteredBookings.length} {filteredBookings.length === 1 ? 'Booking' : 'Bookings'}
+          <span className="text-xs text-gray-600 dark:text-gray-400">
+            {t('artist.bookings.bookingsCount', '{{count}} Bookings', { count: filteredBookings.length })}
           </span>
         </div>
 
         {loading ? (
-          <div className="bg-[#0a1209] rounded-2xl border border-white/5 p-12 text-center">
-            <Loader2 className="w-8 h-8 text-[#d3da0c] mx-auto mb-3 animate-spin" />
-            <p className="text-xs text-gray-400">Loading booking requests...</p>
+          <div className="bg-neutral-50 dark:bg-[#0a1209] rounded-2xl border border-black/10 dark:border-white/5 p-12 text-center">
+            <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] mx-auto mb-3 animate-spin" />
+            <p className="text-xs text-gray-600 dark:text-gray-400">{t('artist.bookings.loadingBookings', 'Loading booking requests...')}</p>
           </div>
         ) : filteredBookings.length === 0 ? (
-          <div className="bg-[#0a1209] rounded-2xl border border-white/5 p-10 text-center">
-            <Calendar className="w-10 h-10 text-gray-600 mx-auto mb-2" />
-            <p className="text-white font-medium text-sm">No booking requests found</p>
-            <p className="text-gray-400 text-xs mt-1">
+          <div className="bg-neutral-50 dark:bg-[#0a1209] rounded-2xl border border-black/10 dark:border-white/5 p-10 text-center">
+            <Calendar className="w-10 h-10 text-gray-400 dark:text-gray-600 mx-auto mb-2" />
+            <p className="text-[#020b00] dark:text-white font-medium text-sm">{t('artist.bookings.noRequestsFound', 'No booking requests found')}</p>
+            <p className="text-gray-600 dark:text-gray-400 text-xs mt-1">
               {filter === 'all'
-                ? 'When organizers submit booking requests for your performances, they will appear here.'
-                : `No bookings match the "${filter}" filter.`}
+                ? t('artist.bookings.noBookingsDescription', 'Booking requests from event organizers will appear here.')
+                : t('artist.bookings.noBookingsFilterMatch', 'No bookings match the "{{filter}}" filter.', { filter: t(`artist.bookings.filter.${filter}`, filter) })}
             </p>
           </div>
         ) : (
@@ -401,7 +405,7 @@ export default function ArtistBookings() {
               <motion.div
                 key={booking.id}
                 layout
-                className="bg-[#0b140b] border border-white/8 hover:border-emerald-500/30 rounded-2xl overflow-hidden transition-all shadow-xs"
+                className="bg-white dark:bg-[#0b140b] border border-black/10 dark:border-white/8 hover:border-emerald-500/40 dark:hover:border-emerald-500/30 rounded-2xl overflow-hidden transition-all shadow-sm dark:shadow-xs"
               >
                 {/* Header Summary Row */}
                 <div
@@ -416,23 +420,23 @@ export default function ArtistBookings() {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <h3 className="text-sm sm:text-base font-bold text-white truncate">
-                          {booking.event_name || 'Event Booking'}
+                        <h3 className="text-sm sm:text-base font-bold text-[#020b00] dark:text-white truncate">
+                          {booking.event_name || t('artist.bookings.eventBookingFallback', 'Event Booking')}
                         </h3>
                         {/* Status Badge */}
                         <span
                           className={`text-[0.625rem] sm:text-[0.6875rem] font-bold px-2 py-0.5 rounded-full capitalize border flex items-center gap-1 ${
                             booking.status === 'accepted' || booking.status === 'confirmed'
-                              ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                              ? 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
                               : booking.status === 'completed'
-                              ? 'bg-blue-500/20 text-blue-400 border-blue-500/30'
+                              ? 'bg-blue-500/15 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400 border-blue-500/30'
                               : booking.status === 'rejected' || booking.status === 'cancelled'
-                              ? 'bg-red-500/20 text-red-400 border-red-500/30'
-                              : 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30'
+                              ? 'bg-red-500/15 dark:bg-red-500/20 text-red-700 dark:text-red-400 border-red-500/30'
+                              : 'bg-amber-500/15 dark:bg-yellow-500/20 text-amber-700 dark:text-yellow-400 border-amber-500/30'
                           }`}
                         >
                           <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
-                          {booking.status}
+                          {t(`artist.bookings.statusLabel.${booking.status}`, booking.status)}
                         </span>
 
                         {/* Deposit Status Badge */}
@@ -440,40 +444,40 @@ export default function ArtistBookings() {
                           <span
                             className={`text-[0.625rem] font-semibold px-2 py-0.5 rounded-full border ${
                               isDepositVerified
-                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                                 : hasDepositSubmitted
-                                ? 'bg-yellow-500/15 text-yellow-300 border-yellow-500/30 animate-pulse'
-                                : 'bg-white/5 text-gray-400 border-white/10'
+                                ? 'bg-amber-500/15 dark:bg-yellow-500/15 text-amber-700 dark:text-yellow-300 border-amber-500/30 animate-pulse'
+                                : 'bg-black/5 dark:bg-white/5 text-gray-600 dark:text-gray-400 border-black/10 dark:border-white/10'
                             }`}
                           >
-                            Deposit: {booking.payment_status}
+                            {t('artist.bookings.depositBadge', 'Deposit: {{status}}', { status: t(`artist.bookings.paymentStatusLabel.${booking.payment_status}`, booking.payment_status) })}
                           </span>
                         )}
                       </div>
 
-                      <p className="text-xs text-gray-400 truncate mb-2">
-                        {booking.contact_name || 'Client'} • {booking.event_type || 'Performance'}
+                      <p className="text-xs text-gray-600 dark:text-gray-400 truncate mb-2">
+                        {booking.contact_name || t('artist.bookings.clientFallback', 'Client')} • {booking.event_type || t('artist.bookings.performanceFallback', 'Performance')}
                       </p>
 
                       {/* Chips / Pills */}
-                      <div className="flex flex-wrap gap-2 text-[0.6875rem] text-gray-300">
-                        <span className="inline-flex items-center gap-1 bg-white/5 border border-white/5 px-2 py-0.5 rounded-lg">
-                          <Calendar className="w-3 h-3 text-emerald-400" />
+                      <div className="flex flex-wrap gap-2 text-[0.6875rem] text-gray-700 dark:text-gray-300">
+                        <span className="inline-flex items-center gap-1 bg-black/[0.04] dark:bg-white/5 border border-black/8 dark:border-white/5 px-2 py-0.5 rounded-lg">
+                          <Calendar className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                           {formatDate(booking.event_date)}
                         </span>
 
-                        <span className="inline-flex items-center gap-1 bg-white/5 border border-white/5 px-2 py-0.5 rounded-lg">
-                          <MapPin className="w-3 h-3 text-emerald-400" />
+                        <span className="inline-flex items-center gap-1 bg-black/[0.04] dark:bg-white/5 border border-black/8 dark:border-white/5 px-2 py-0.5 rounded-lg">
+                          <MapPin className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                           {booking.event_city || 'Shanghai'}
                         </span>
 
-                        <span className="inline-flex items-center gap-1 bg-white/5 border border-white/5 px-2 py-0.5 rounded-lg font-bold text-[#d3da0c]">
-                          <DollarSign className="w-3 h-3 text-[#d3da0c]" />
+                        <span className="inline-flex items-center gap-1 bg-black/[0.04] dark:bg-white/5 border border-black/8 dark:border-white/5 px-2 py-0.5 rounded-lg font-bold text-[#233818] dark:text-[#d3da0c]">
+                          <DollarSign className="w-3 h-3 text-[#233818] dark:text-[#d3da0c]" />
                           {formatBudget(booking.budget)}
                         </span>
 
-                        <span className="inline-flex items-center gap-1 bg-white/5 border border-white/5 px-2 py-0.5 rounded-lg">
-                          <Clock className="w-3 h-3 text-gray-400" />
+                        <span className="inline-flex items-center gap-1 bg-black/[0.04] dark:bg-white/5 border border-black/8 dark:border-white/5 px-2 py-0.5 rounded-lg">
+                          <Clock className="w-3 h-3 text-gray-500 dark:text-gray-400" />
                           {formatDuration(booking.duration)}
                         </span>
                       </div>
@@ -481,7 +485,7 @@ export default function ArtistBookings() {
                   </div>
 
                   {/* Right: Expand Chevron */}
-                  <div className="shrink-0 pt-1 text-gray-400 hover:text-white">
+                  <div className="shrink-0 pt-1 text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white">
                     {isExpanded ? (
                       <ChevronUp className="w-5 h-5" />
                     ) : (
@@ -497,37 +501,37 @@ export default function ArtistBookings() {
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      className="px-4 pb-4 pt-2 border-t border-white/5 bg-[#081007]"
+                      className="px-4 pb-4 pt-2 border-t border-black/8 dark:border-white/5 bg-neutral-50 dark:bg-[#081007]"
                     >
                       <div className="grid sm:grid-cols-2 gap-4 py-3">
                         {/* Event Details */}
                         <div className="space-y-2 text-xs">
-                          <h4 className="text-[0.6875rem] font-bold text-gray-400 uppercase tracking-wider mb-2">
-                            Event Information
+                          <h4 className="text-[0.6875rem] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-2">
+                            {t('artist.bookings.eventInformation', 'Event Information')}
                           </h4>
-                          <div className="bg-white/5 rounded-xl p-3 space-y-1.5">
+                          <div className="bg-white dark:bg-white/5 border border-black/8 dark:border-transparent rounded-xl p-3 space-y-1.5">
                             <p className="flex justify-between">
-                              <span className="text-gray-400">Date & Time:</span>
-                              <span className="font-semibold text-white">{formatDate(booking.event_date)} {booking.event_time || ''}</span>
+                              <span className="text-gray-600 dark:text-gray-400">{t('artist.bookings.dateAndTime', 'Date & Time:')}</span>
+                              <span className="font-semibold text-[#020b00] dark:text-white">{formatDate(booking.event_date)} {booking.event_time || ''}</span>
                             </p>
                             <p className="flex justify-between">
-                              <span className="text-gray-400">Location:</span>
-                              <span className="font-semibold text-white">{booking.event_location || booking.event_city || '–'}</span>
+                              <span className="text-gray-600 dark:text-gray-400">{t('artist.bookings.locationLabel', 'Location:')}</span>
+                              <span className="font-semibold text-[#020b00] dark:text-white">{booking.event_location || booking.event_city || '–'}</span>
                             </p>
                             <p className="flex justify-between">
-                              <span className="text-gray-400">Offer Budget:</span>
-                              <span className="font-bold text-[#d3da0c]">{formatBudget(booking.budget)}</span>
+                              <span className="text-gray-600 dark:text-gray-400">{t('artist.bookings.offerBudget', 'Offer Budget:')}</span>
+                              <span className="font-bold text-[#233818] dark:text-[#d3da0c]">{formatBudget(booking.budget)}</span>
                             </p>
                             {booking.deposit_amount && (
                               <p className="flex justify-between">
-                                <span className="text-gray-400">Required Deposit:</span>
-                                <span className="font-bold text-emerald-400">{formatBudget(booking.deposit_amount)}</span>
+                                <span className="text-gray-600 dark:text-gray-400">{t('artist.bookings.requiredDeposit', 'Required Deposit:')}</span>
+                                <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatBudget(booking.deposit_amount)}</span>
                               </p>
                             )}
                             {booking.creative_role && (
                               <p className="flex justify-between">
-                                <span className="text-gray-400">Role:</span>
-                                <span className="font-semibold text-white">{booking.creative_role}</span>
+                                <span className="text-gray-600 dark:text-gray-400">{t('artist.bookings.roleLabel', 'Role:')}</span>
+                                <span className="font-semibold text-[#020b00] dark:text-white">{booking.creative_role}</span>
                               </p>
                             )}
                           </div>
@@ -535,18 +539,18 @@ export default function ArtistBookings() {
 
                         {/* Contact Information & Actions */}
                         <div className="space-y-2 text-xs">
-                          <h4 className="text-[0.6875rem] font-bold text-gray-400 uppercase tracking-wider mb-2">
-                            Organizer Contact
+                          <h4 className="text-[0.6875rem] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-2">
+                            {t('artist.bookings.organizerContact', 'Organizer Contact')}
                           </h4>
-                          <div className="bg-white/5 rounded-xl p-3 space-y-2">
+                          <div className="bg-white dark:bg-white/5 border border-black/8 dark:border-transparent rounded-xl p-3 space-y-2">
                             <div className="flex items-center justify-between">
-                              <span className="text-gray-400">Organizer Name:</span>
-                              <span className="font-semibold text-white">{booking.contact_name || 'Client'}</span>
+                              <span className="text-gray-600 dark:text-gray-400">{t('artist.bookings.organizerName', 'Organizer Name:')}</span>
+                              <span className="font-semibold text-[#020b00] dark:text-white">{booking.contact_name || t('artist.bookings.clientFallback', 'Client')}</span>
                             </div>
                             {booking.contact_email && (
                               <div className="flex items-center justify-between">
-                                <span className="text-gray-400">Email:</span>
-                                <a href={`mailto:${booking.contact_email}`} className="text-emerald-400 hover:underline flex items-center gap-1 font-medium">
+                                <span className="text-gray-600 dark:text-gray-400">{t('artist.bookings.emailLabel', 'Email:')}</span>
+                                <a href={`mailto:${booking.contact_email}`} className="text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-medium">
                                   <Mail className="w-3 h-3" />
                                   {booking.contact_email}
                                 </a>
@@ -554,8 +558,8 @@ export default function ArtistBookings() {
                             )}
                             {booking.contact_phone && (
                               <div className="flex items-center justify-between">
-                                <span className="text-gray-400">Phone:</span>
-                                <a href={`tel:${booking.contact_phone}`} className="text-emerald-400 hover:underline flex items-center gap-1 font-medium">
+                                <span className="text-gray-600 dark:text-gray-400">{t('artist.bookings.phoneLabel', 'Phone:')}</span>
+                                <a href={`tel:${booking.contact_phone}`} className="text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-medium">
                                   <Phone className="w-3 h-3" />
                                   {booking.contact_phone}
                                 </a>
@@ -566,16 +570,16 @@ export default function ArtistBookings() {
                               {booking.contact_phone && (
                                 <a
                                   href={`tel:${booking.contact_phone}`}
-                                  className="flex-1 py-1.5 bg-white/10 hover:bg-white/15 rounded-lg text-center font-bold text-white flex items-center justify-center gap-1.5 transition-colors"
+                                  className="flex-1 py-1.5 bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 rounded-lg text-center font-bold text-[#020b00] dark:text-white flex items-center justify-center gap-1.5 transition-colors"
                                 >
-                                  <Phone className="w-3.5 h-3.5" /> Call
+                                  <Phone className="w-3.5 h-3.5" /> {t('artist.bookings.call', 'Call')}
                                 </a>
                               )}
                               <Link
                                 to="/dashboard/artist/messages"
-                                className="flex-1 py-1.5 bg-white/10 hover:bg-white/15 rounded-lg text-center font-bold text-white flex items-center justify-center gap-1.5 transition-colors"
+                                className="flex-1 py-1.5 bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 rounded-lg text-center font-bold text-[#020b00] dark:text-white flex items-center justify-center gap-1.5 transition-colors"
                               >
-                                <MessageSquare className="w-3.5 h-3.5" /> Message
+                                <MessageSquare className="w-3.5 h-3.5" /> {t('artist.bookings.message', 'Message')}
                               </Link>
                             </div>
                           </div>
@@ -584,41 +588,41 @@ export default function ArtistBookings() {
 
                       {/* Organizer Notes / Message */}
                       {booking.message && (
-                        <div className="mb-4 bg-white/5 rounded-xl p-3 text-xs">
-                          <span className="text-gray-400 font-semibold block mb-1">Message from Organizer:</span>
-                          <p className="text-gray-200 leading-relaxed italic">"{booking.message}"</p>
+                        <div className="mb-4 bg-white dark:bg-white/5 border border-black/8 dark:border-transparent rounded-xl p-3 text-xs">
+                          <span className="text-gray-600 dark:text-gray-400 font-semibold block mb-1">{t('artist.bookings.messageFromOrganizerLabel', 'Message from Organizer:')}</span>
+                          <p className="text-gray-700 dark:text-gray-200 leading-relaxed italic">"{booking.message}"</p>
                         </div>
                       )}
 
                       {/* Deposit Proof Review Card (if submitted) */}
                       {booking.payment_screenshot_url && (
-                        <div className="mb-4 bg-emerald-950/20 border border-emerald-500/20 rounded-xl p-3.5 text-xs">
+                        <div className="mb-4 bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-500/25 dark:border-emerald-500/20 rounded-xl p-3.5 text-xs">
                           <div className="flex items-center justify-between mb-2">
-                            <span className="font-bold text-emerald-400 flex items-center gap-1.5">
-                              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                              Payment Proof Submitted
+                            <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                              {t('artist.bookings.paymentProofSubmitted', 'Payment Proof Submitted')}
                             </span>
                             <button
                               onClick={() => setPreviewScreenshotUrl(booking.payment_screenshot_url || null)}
-                              className="text-xs text-emerald-300 hover:text-white flex items-center gap-1 underline cursor-pointer"
+                              className="text-xs text-emerald-700 dark:text-emerald-300 hover:text-[#020b00] dark:hover:text-white flex items-center gap-1 underline cursor-pointer"
                             >
-                              <Eye className="w-3.5 h-3.5" /> View Full Screenshot
+                              <Eye className="w-3.5 h-3.5" /> {t('artist.bookings.viewFullScreenshot', 'View Full Screenshot')}
                             </button>
                           </div>
 
                           <div className="flex items-center gap-3">
                             <img
                               src={booking.payment_screenshot_url}
-                              alt="Payment Proof"
+                              alt={t('artist.bookings.paymentProofAlt', 'Payment Proof')}
                               onClick={() => setPreviewScreenshotUrl(booking.payment_screenshot_url || null)}
-                              className="w-16 h-16 object-cover rounded-lg border border-white/10 cursor-pointer hover:opacity-90"
+                              className="w-16 h-16 object-cover rounded-lg border border-black/10 dark:border-white/10 cursor-pointer hover:opacity-90"
                             />
                             <div className="flex-1">
-                              <p className="text-gray-300">
-                                Deposit Amount: <strong className="text-white">{formatBudget(booking.deposit_amount || booking.payment_amount)}</strong>
+                              <p className="text-gray-700 dark:text-gray-300">
+                                {t('artist.bookings.depositAmountLabel', 'Deposit Amount:')} <strong className="text-[#020b00] dark:text-white">{formatBudget(booking.deposit_amount || booking.payment_amount)}</strong>
                               </p>
-                              <p className="text-gray-400 text-[0.6875rem] mt-0.5">
-                                Status: <span className="capitalize font-semibold text-white">{booking.payment_status}</span>
+                              <p className="text-gray-600 dark:text-gray-400 text-[0.6875rem] mt-0.5">
+                                {t('artist.bookings.statusLabelPrefix', 'Status:')} <span className="capitalize font-semibold text-[#020b00] dark:text-white">{t(`artist.bookings.paymentStatusLabel.${booking.payment_status}`, booking.payment_status || '')}</span>
                               </p>
                             </div>
 
@@ -631,15 +635,15 @@ export default function ArtistBookings() {
                                   className="px-3 py-1.5 bg-[#d3da0c] hover:bg-[#c2c80b] text-black font-bold rounded-lg transition-all text-xs flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                 >
                                   <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                  Verify
+                                  {t('artist.bookings.verify', 'Verify')}
                                 </button>
                                 <button
                                   onClick={() => reviewPayment(booking.id, 'rejected')}
                                   disabled={isActionBusy}
-                                  className="px-3 py-1.5 bg-red-500/20 hover:bg-red-500/30 text-red-400 font-bold rounded-lg transition-all text-xs flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                  className="px-3 py-1.5 bg-red-500/15 dark:bg-red-500/20 hover:bg-red-500/25 dark:hover:bg-red-500/30 text-red-600 dark:text-red-400 font-bold rounded-lg transition-all text-xs flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                 >
                                   <X className="w-3.5 h-3.5" />
-                                  Reject
+                                  {t('artist.bookings.reject', 'Reject')}
                                 </button>
                               </div>
                             )}
@@ -649,11 +653,11 @@ export default function ArtistBookings() {
 
                       {/* Rejection reason displayed if rejected */}
                       {booking.rejection_reason && (
-                        <div className="mb-4 bg-red-950/20 border border-red-500/20 rounded-xl p-3 text-xs text-red-300 flex items-start gap-2">
-                          <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                        <div className="mb-4 bg-red-50 dark:bg-red-950/20 border border-red-500/25 dark:border-red-500/20 rounded-xl p-3 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
+                          <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                           <div>
-                            <span className="font-bold block">Decline Reason:</span>
-                            <p className="mt-0.5 text-gray-300">{booking.rejection_reason}</p>
+                            <span className="font-bold block">{t('artist.bookings.declineReasonLabel', 'Decline Reason:')}</span>
+                            <p className="mt-0.5 text-gray-700 dark:text-gray-300">{booking.rejection_reason}</p>
                           </div>
                         </div>
                       )}
@@ -665,9 +669,9 @@ export default function ArtistBookings() {
                             <button
                               onClick={() => setDecliningId(booking.id)}
                               disabled={isActionBusy}
-                              className="px-4 py-2 rounded-xl text-xs font-bold border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all cursor-pointer disabled:opacity-50"
+                              className="px-4 py-2 rounded-xl text-xs font-bold border border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer disabled:opacity-50"
                             >
-                              Decline
+                              {t('artist.bookings.decline', 'Decline')}
                             </button>
                             <button
                               onClick={() => handleStatusChange(booking.id, 'accepted')}
@@ -675,7 +679,7 @@ export default function ArtistBookings() {
                               className="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#d3da0c] hover:bg-[#c2c80b] text-black transition-all shadow-[0_0_12px_rgba(211,218,12,0.3)] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                             >
                               {isActionBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-4 h-4 stroke-[3]" />}
-                              Accept Booking
+                              {t('artist.bookings.acceptBooking', 'Accept Booking')}
                             </button>
                           </>
                         )}
@@ -684,10 +688,10 @@ export default function ArtistBookings() {
                           <button
                             onClick={() => handleStatusChange(booking.id, 'completed')}
                             disabled={isActionBusy}
-                            className="px-5 py-2 rounded-xl text-xs font-extrabold bg-blue-500 hover:bg-blue-600 text-white transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            className="px-5 py-2 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-700 text-white transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                           >
                             {isActionBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                            Mark as Completed
+                            {t('artist.bookings.markCompleted', 'Mark as completed')}
                           </button>
                         )}
                       </div>
@@ -715,36 +719,36 @@ export default function ArtistBookings() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-[#0e160d] rounded-2xl border border-white/10 shadow-2xl p-6 w-full max-w-md text-white"
+              className="bg-white dark:bg-[#0e160d] rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-6 w-full max-w-md text-[#020b00] dark:text-white"
             >
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-white">Decline Booking Request</h3>
+                <h3 className="text-lg font-bold text-[#020b00] dark:text-white">{t('artist.bookings.declineModalTitle', 'Decline Booking Request')}</h3>
                 <button
                   onClick={() => setDecliningId(null)}
-                  className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white"
+                  className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <p className="text-xs text-gray-400 mb-4">
-                Please provide a brief reason for declining so the organizer understands (e.g., schedule conflict, travel constraints).
+              <p className="text-xs text-gray-600 dark:text-gray-400 mb-4">
+                {t('artist.bookings.declineModalDesc', 'Please provide a brief reason for declining so the organizer understands (e.g., schedule conflict, travel constraints).')}
               </p>
 
               <textarea
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
-                placeholder="Reason for declining this booking..."
+                placeholder={t('artist.bookings.rejectionReasonPlaceholder', 'Reason for declining (optional)')}
                 rows={3}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c] mb-5"
+                className="w-full bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c] mb-5"
               />
 
               <div className="flex items-center justify-end gap-3">
                 <button
                   onClick={() => setDecliningId(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:text-white bg-white/5 hover:bg-white/10"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-[#020b00] dark:hover:text-white bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10"
                 >
-                  Cancel
+                  {t('artist.bookings.cancel', 'Cancel')}
                 </button>
                 <button
                   onClick={() => handleStatusChange(decliningId, 'rejected', rejectionReason)}
@@ -752,7 +756,7 @@ export default function ArtistBookings() {
                   className="px-5 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white flex items-center gap-1.5"
                 >
                   {actionLoading === decliningId ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-4 h-4" />}
-                  Confirm Decline
+                  {t('artist.bookings.confirmDeclineBtn', 'Confirm Decline')}
                 </button>
               </div>
             </motion.div>
@@ -779,7 +783,7 @@ export default function ArtistBookings() {
               </button>
               <img
                 src={previewScreenshotUrl}
-                alt="Payment proof full"
+                alt={t('artist.bookings.paymentProofFullAlt', 'Payment proof full')}
                 className="max-h-[80dvh] w-auto object-contain rounded-xl border border-white/10 shadow-2xl"
               />
             </div>

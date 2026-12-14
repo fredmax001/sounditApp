@@ -106,8 +106,8 @@ const ResetPassword = () => {
   if (isVerifying) {
     return (
       <div className="text-center py-12">
-        <Loader2 className="w-10 h-10 animate-spin mx-auto mb-4 text-[#d3da0c]" />
-        <p className="text-gray-400">{t('auth.resetPassword.verifyingResetLink')}</p>
+        <Loader2 className="w-10 h-10 animate-spin mx-auto mb-4 text-[#233818] dark:text-[#d3da0c]" />
+        <p className="text-gray-600 dark:text-gray-400">{t('auth.resetPassword.verifyingResetLink')}</p>
       </div>
     );
   }

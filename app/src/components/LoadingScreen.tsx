@@ -1,9 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
-import { ExternalLink, X } from 'lucide-react';
-import { HolidayDecorations } from './intro/HolidayDecorations';
+import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
+import { ExternalLink } from 'lucide-react';
+import { HolidayDecorations, SeasonalBadge } from './intro/HolidayDecorations';
+import { getActiveSeasonalTheme } from '@/lib/seasonalTheme';
+import { applyTheme, useThemeStore } from '@/store/themeStore';
 
 interface IntroSettings {
   enabled?: boolean;
@@ -25,27 +28,76 @@ interface LoadingScreenProps {
 
 export const DEFAULT_SPLASH_TAGLINE = 'YOUR GATEWAY TO ENTERTAINMENT IN CHINA.';
 
+const BLOCKED_BRAND_PATTERN = /\b(ladida+a?|deck\s*salone)\b|com\.ladidaa\.app|ladidaa:\/\//i;
+
+function isBlockedForeignBrand(value?: string | null): boolean {
+  if (!value) return false;
+  return BLOCKED_BRAND_PATTERN.test(value);
+}
+
+export function sanitizeIntroSettings(raw?: IntroSettings | null): IntroSettings {
+  if (!raw || typeof raw !== 'object') return {};
+  const cleaned: IntroSettings = { ...raw };
+
+  if (isBlockedForeignBrand(cleaned.title)) {
+    cleaned.title = '';
+  }
+  if (isBlockedForeignBrand(cleaned.tagline)) {
+    cleaned.tagline = DEFAULT_SPLASH_TAGLINE;
+  }
+  if (isBlockedForeignBrand(cleaned.logo_url)) {
+    cleaned.logo_url = '';
+  }
+  if (
+    isBlockedForeignBrand(cleaned.ad_title) ||
+    isBlockedForeignBrand(cleaned.ad_badge) ||
+    isBlockedForeignBrand(cleaned.ad_link_url) ||
+    isBlockedForeignBrand(cleaned.ad_image_url)
+  ) {
+    cleaned.show_ad = false;
+    cleaned.ad_title = '';
+    cleaned.ad_badge = '';
+    cleaned.ad_link_url = '';
+    cleaned.ad_image_url = '';
+  }
+
+  return cleaned;
+}
+
 /**
- * SCREEN 1: FLASH INTRO / SPLASH SCREEN
- * - Official Sound It animated logo in the centre (Drum emblem + SOUND IT wordmark)
- * - Original Sound It brand identity (#020b00 dark green/black + #d3da0c yellow accent)
- * - Tagline: "YOUR GATEWAY TO ENTERTAINMENT IN CHINA."
- * - Animated circular loading indicator at the bottom
- * - Text: "Loading Sound It…"
- * - Smooth logo appearance, subtle brand-colour glow, gentle fade-in, and smooth automatic transition to onboarding
+ * SCREEN 1: LUXURY EDITORIAL SPLASH SCREEN (iOS, Android & PWA)
+ * - Full-bleed #060D06 obsidian canvas extending behind the translucent status bar
+ * - Single frosted dark Skip pill safely below status bar inset (no status-bar holiday banners)
+ * - Centered brand lockup: optional Seasonal Badge (24px above emblem), Drum Emblem, SOUND It wordmark, tagline
+ * - GPU canvas bokeh particle layer tinted by date-driven seasonal accent (zero Unicode emojis)
+ * - Bottom #D4E600 circular progress ring + Loading Sound It... above bottom safe area
  */
 const LoadingScreen = ({ settings, onFinish }: LoadingScreenProps) => {
+  const safeSettings = sanitizeIntroSettings(settings);
   const [showAdCard, setShowAdCard] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
+  const [logoSrc, setLogoSrc] = useState(() => safeSettings.logo_url || '/intro_drum.png');
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
 
-  const hasAd = Boolean(settings?.show_ad && settings?.ad_image_url);
+  const seasonalTheme = useMemo(() => getActiveSeasonalTheme(), []);
+  const glowTint = seasonalTheme?.glowRgba || 'rgba(212, 230, 0, 0.22)';
+
+  useEffect(() => {
+    setLogoSrc(safeSettings.logo_url || '/intro_drum.png');
+  }, [safeSettings.logo_url]);
+
+  const hasAd = Boolean(safeSettings.show_ad && safeSettings.ad_image_url);
   const totalDuration = hasAd
-    ? Math.max(Number(settings?.duration_seconds || 3.0) * 1000, 3000)
+    ? Math.max(Number(safeSettings.duration_seconds || 3.0) * 1000, 3000)
     : 1900;
 
   useEffect(() => {
-    // Hide native OS launch screen smoothly once our animated splash is mounted
     if (Capacitor.isNativePlatform()) {
+      StatusBar.setOverlaysWebView({ overlay: true }).catch(() => undefined);
+      StatusBar.setStyle({ style: StatusBarStyle.Dark }).catch(() => undefined);
+      StatusBar.setBackgroundColor({ color: '#060D06' }).catch(() => undefined);
+
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           SplashScreen.hide().catch(() => undefined);
@@ -53,6 +105,14 @@ const LoadingScreen = ({ settings, onFinish }: LoadingScreenProps) => {
       });
     }
 
+    return () => {
+      if (Capacitor.isNativePlatform()) {
+        applyTheme(useThemeStore.getState().isDark);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     let tAd: ReturnType<typeof setTimeout> | null = null;
     if (hasAd) {
       tAd = setTimeout(() => {
@@ -60,14 +120,12 @@ const LoadingScreen = ({ settings, onFinish }: LoadingScreenProps) => {
       }, 1000);
     }
 
-    // Begin gentle fade-out transition before completing
     const tExit = setTimeout(() => {
       setIsExiting(true);
     }, totalDuration - 300);
 
-    // Trigger completion to transition smoothly into Onboarding / App
     const tFinish = setTimeout(() => {
-      onFinish?.();
+      onFinishRef.current?.();
     }, totalDuration);
 
     return () => {
@@ -75,31 +133,30 @@ const LoadingScreen = ({ settings, onFinish }: LoadingScreenProps) => {
       clearTimeout(tExit);
       clearTimeout(tFinish);
     };
-  }, [onFinish, hasAd, totalDuration]);
+  }, [hasAd, totalDuration]);
 
   const handleSkip = () => {
     if (isExiting) return;
     setIsExiting(true);
     setTimeout(() => {
-      onFinish?.();
+      onFinishRef.current?.();
     }, 200);
   };
 
   const handleAdClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (settings?.ad_link_url) {
-      if (settings.ad_link_url.startsWith('http://') || settings.ad_link_url.startsWith('https://')) {
-        window.open(settings.ad_link_url, '_blank', 'noopener,noreferrer');
+    if (safeSettings.ad_link_url) {
+      if (safeSettings.ad_link_url.startsWith('http://') || safeSettings.ad_link_url.startsWith('https://')) {
+        window.open(safeSettings.ad_link_url, '_blank', 'noopener,noreferrer');
       } else {
-        window.location.href = settings.ad_link_url;
+        window.location.href = safeSettings.ad_link_url;
       }
     }
     handleSkip();
   };
 
-  const customLogo = settings?.logo_url;
-  const customTitle = settings?.title;
-  const rawTagline = settings?.tagline?.trim();
+  const customTitle = safeSettings.title;
+  const rawTagline = safeSettings.tagline?.trim();
   const tagline =
     rawTagline &&
     rawTagline.toLowerCase() !== '5 years of excellence in entertainment'
@@ -116,123 +173,110 @@ const LoadingScreen = ({ settings, onFinish }: LoadingScreenProps) => {
         isExiting ? 'pointer-events-none' : ''
       }`}
       style={{
-        backgroundColor: '#020b00',
-        paddingTop: 'max(1rem, env(safe-area-inset-top))',
-        paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))',
+        backgroundColor: '#060D06',
+        height: '100dvh',
       }}
     >
-      {/* Holiday Seasonal Decorations (if active) */}
-      <HolidayDecorations />
+      {/* GPU Canvas Ambient Bokeh Particle Layer (Zero Emojis) */}
+      <HolidayDecorations theme={seasonalTheme} />
 
-      {/* Top Right Skip Pill */}
-      <div className="w-full flex justify-end px-6 pt-2 z-30 pointer-events-auto">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleSkip();
-          }}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 border border-white/10 backdrop-blur-md text-xs font-medium text-white/85 hover:text-white transition-all shadow-md cursor-pointer"
-        >
-          <span>Skip</span>
-          <X className="w-3.5 h-3.5" />
-        </button>
-      </div>
+      {/* Clean Top-Right Frosted Skip Pill Safely Below Status Bar */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          handleSkip();
+        }}
+        className="fixed z-30 backdrop-blur-md active:scale-95 transition-transform cursor-pointer"
+        style={{
+          top: 'calc(env(safe-area-inset-top, 0px) + 12px)',
+          right: '20px',
+          backgroundColor: 'rgba(13, 22, 13, 0.92)',
+          borderWidth: '1px',
+          borderStyle: 'solid',
+          borderColor: 'rgba(212, 230, 0, 0.14)',
+          borderRadius: '9999px',
+          paddingLeft: '16px',
+          paddingRight: '16px',
+          paddingTop: '7px',
+          paddingBottom: '7px',
+          color: '#FFFFFF',
+          fontSize: '13px',
+          fontWeight: 500,
+          lineHeight: 1.2,
+        }}
+      >
+        Skip
+      </button>
 
-      {/* Subtle Brand-Colour Glow Layers Behind Centre Logo */}
+      {/* Subtle Ambient Glow Layer Behind Centre Lockup */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        {/* Soft wide ambient aura */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.85 }}
-          animate={{
-            scale: [0.95, 1.12, 0.95],
-            opacity: [0.16, 0.28, 0.16],
+        <div
+          className="w-80 h-80 sm:w-96 sm:h-96 rounded-full"
+          style={{
+            background: `radial-gradient(circle, ${glowTint} 0%, rgba(212, 230, 0, 0.06) 45%, transparent 72%)`,
           }}
-          transition={{
-            opacity: { duration: 2.8, repeat: Infinity, ease: 'easeInOut' },
-            scale: { duration: 2.8, repeat: Infinity, ease: 'easeInOut' },
-          }}
-          className="w-80 h-80 sm:w-96 sm:h-96 rounded-full bg-[#d3da0c] blur-[120px]"
-        />
-        {/* Focused warm core glow behind drum */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{
-            scale: [1, 1.08, 1],
-            opacity: [0.22, 0.36, 0.22],
-          }}
-          transition={{
-            duration: 2.2,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-          className="absolute w-44 h-44 rounded-full bg-[#d3da0c] blur-[75px] -translate-y-6"
         />
       </div>
 
-      {/* Centre Animated Official Brand Lockup */}
-      <div className="relative z-10 flex flex-col items-center justify-center px-6 max-w-md w-full text-center my-auto">
-        {/* 1. Official Sound It Drum Emblem */}
+      {/* Centered Brand Stack */}
+      <div className="relative z-20 flex-1 flex flex-col items-center justify-center px-6 max-w-md w-full text-center">
+        {/* Optional Date-Driven Seasonal Badge (24px above drum emblem) */}
+        <SeasonalBadge theme={seasonalTheme} />
+
+        {/* 1. #D4E600 Vertical Djembe Drum Emblem */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.86, y: 10 }}
+          initial={{ opacity: 0, scale: 0.88, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           className="relative flex items-center justify-center mb-5"
         >
           <motion.img
-            src={customLogo || '/intro_drum.png'}
+            src={logoSrc}
             alt="Sound It Drum Emblem"
-            animate={{
-              scale: [1, 1.03, 1],
+            onError={() => {
+              if (logoSrc !== '/intro_drum.png') {
+                setLogoSrc('/intro_drum.png');
+              }
             }}
-            transition={{
-              duration: 2.4,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
-            className="h-32 sm:h-36 w-auto object-contain drop-shadow-[0_0_32px_rgba(211,218,12,0.55)]"
+            animate={{ scale: [1, 1.03, 1] }}
+            transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+            className="h-32 sm:h-36 w-auto object-contain drop-shadow-[0_0_30px_rgba(212,230,0,0.45)]"
           />
         </motion.div>
 
-        {/* 2. Official "SOUND it" Wordmark Logo */}
+        {/* 2. #D4E600 SOUND It Wordmark */}
         <motion.div
           initial={{ opacity: 0, y: 10, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{
-            duration: 0.55,
-            delay: 0.15,
-            ease: [0.22, 1, 0.36, 1],
-          }}
+          transition={{ duration: 0.55, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
           className="flex flex-col items-center justify-center"
         >
           {customTitle ? (
-            <h1 className="text-3xl sm:text-4xl font-black text-[#d3da0c] tracking-wider mb-3 drop-shadow-[0_0_24px_rgba(211,218,12,0.55)]">
+            <h1 className="text-3xl sm:text-4xl font-black text-[#D4E600] tracking-wider mb-3 drop-shadow-[0_0_24px_rgba(212,230,0,0.45)]">
               {customTitle}
             </h1>
           ) : (
             <img
               src="/intro_sound.png"
-              alt="SOUND IT"
-              className="h-12 sm:h-14 w-auto object-contain drop-shadow-[0_0_26px_rgba(211,218,12,0.5)] mb-3.5"
+              alt="SOUND It"
+              className="h-12 sm:h-14 w-auto object-contain drop-shadow-[0_0_24px_rgba(212,230,0,0.45)] mb-3.5"
             />
           )}
         </motion.div>
 
-        {/* 3. Tagline: "YOUR GATEWAY TO ENTERTAINMENT IN CHINA." */}
+        {/* 3. Wide-Tracked Tagline */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 0.5,
-            delay: 0.28,
-            ease: [0.22, 1, 0.36, 1],
-          }}
+          transition={{ duration: 0.5, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
           className="flex flex-col items-center"
         >
           <p
-            className="text-[0.6875rem] sm:text-xs font-extrabold tracking-[0.14em] uppercase text-[#d3da0c] px-3 leading-relaxed text-center"
+            className="text-[0.6875rem] sm:text-xs font-extrabold uppercase text-[#D4E600] px-3 leading-relaxed text-center"
             style={{
-              textShadow: '0 2px 10px rgba(0, 0, 0, 0.85), 0 0 18px rgba(211, 218, 12, 0.35)',
+              letterSpacing: '1.8px',
+              textShadow: '0 2px 12px rgba(0, 0, 0, 0.85)',
             }}
           >
             {tagline}
@@ -248,14 +292,14 @@ const LoadingScreen = ({ settings, onFinish }: LoadingScreenProps) => {
               exit={{ opacity: 0, scale: 0.94, y: 10 }}
               transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
               onClick={handleAdClick}
-              className="mt-5 w-full bg-[#0a1605]/90 hover:bg-[#0e1f07]/95 border border-[#d3da0c]/40 hover:border-[#d3da0c] rounded-2xl p-3 shadow-2xl backdrop-blur-xl transition-all cursor-pointer group text-left relative overflow-hidden"
+              className="mt-5 w-full bg-[#0D160D]/95 hover:bg-[#142014] border border-[#D4E600]/35 hover:border-[#D4E600] rounded-2xl p-3 shadow-2xl backdrop-blur-xl transition-all cursor-pointer group text-left relative overflow-hidden"
             >
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#d3da0c]/15 text-[#d3da0c] text-[0.625rem] font-bold uppercase tracking-wider">
-                  {settings?.ad_badge || 'Featured Sponsor'}
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D4E600]/15 text-[#D4E600] text-[0.625rem] font-bold uppercase tracking-wider">
+                  {safeSettings.ad_badge || 'Featured Sponsor'}
                 </span>
-                {settings?.ad_link_url && (
-                  <span className="text-gray-400 group-hover:text-white flex items-center gap-1 text-[0.6875rem] font-medium transition-colors">
+                {safeSettings.ad_link_url && (
+                  <span className="text-[#9AA89A] group-hover:text-white flex items-center gap-1 text-[0.6875rem] font-medium transition-colors">
                     <span>Visit</span>
                     <ExternalLink className="w-3 h-3" />
                   </span>
@@ -263,14 +307,14 @@ const LoadingScreen = ({ settings, onFinish }: LoadingScreenProps) => {
               </div>
               <div className="relative w-full h-28 rounded-xl overflow-hidden mb-2 bg-black/40">
                 <img
-                  src={settings?.ad_image_url}
-                  alt={settings?.ad_title || 'Advertisement'}
+                  src={safeSettings.ad_image_url}
+                  alt={safeSettings.ad_title || 'Advertisement'}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
-              {settings?.ad_title && (
-                <p className="text-white text-sm font-bold line-clamp-1 group-hover:text-[#d3da0c] transition-colors">
-                  {settings.ad_title}
+              {safeSettings.ad_title && (
+                <p className="text-white text-sm font-bold line-clamp-1 group-hover:text-[#D4E600] transition-colors">
+                  {safeSettings.ad_title}
                 </p>
               )}
             </motion.div>
@@ -278,25 +322,28 @@ const LoadingScreen = ({ settings, onFinish }: LoadingScreenProps) => {
         </AnimatePresence>
       </div>
 
-      {/* Bottom Animated Circular Loading Indicator & "Loading Sound It…" */}
+      {/* Bottom #D4E600 Progress Ring & Status Text Above Bottom Safe Area */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.25 }}
-        className="flex flex-col items-center gap-3 z-20 pointer-events-none pb-4"
-        style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
+        className="flex flex-col items-center gap-3 z-20 pointer-events-none"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 28px)' }}
       >
         <div className="relative flex items-center justify-center">
           <div
-            className="w-8 h-8 rounded-full border-[2.5px] border-[#d3da0c]/20 border-t-[#d3da0c] animate-spin"
+            className="w-8 h-8 rounded-full border-[2.5px] border-[#D4E600]/20 border-t-[#D4E600] animate-spin"
             style={{
               animationDuration: '0.85s',
-              boxShadow: '0 0 14px rgba(211, 218, 12, 0.25)',
+              boxShadow: '0 0 14px rgba(212, 230, 0, 0.22)',
             }}
           />
         </div>
-        <p className="text-white/75 text-xs font-medium tracking-wider m-0 whitespace-nowrap">
-          Loading Sound It…
+        <p
+          className="m-0 whitespace-nowrap font-medium tracking-wider"
+          style={{ color: '#9AA89A', fontSize: '13px' }}
+        >
+          Loading Sound It...
         </p>
       </motion.div>
     </motion.div>

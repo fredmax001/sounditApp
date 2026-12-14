@@ -1,7 +1,8 @@
-import { useEffect, useState, lazy, Suspense } from 'react';
+import { useCallback, useEffect, useState, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import { Toaster } from 'sonner';
+import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { chinaCities } from './data/constants';
 import { captureUtmParams } from './lib/utm';
@@ -30,10 +31,7 @@ import Register from './pages/auth/Register';
 const EventDetail = lazy(() => import('./pages/EventDetail'));
 const Artists = lazy(() => import('./pages/Artists'));
 const ArtistDetail = lazy(() => import('./pages/ArtistDetail'));
-const Vendors = lazy(() => import('./pages/Vendors'));
-const VendorDetail = lazy(() => import('./pages/VendorDetail'));
 const PublicProfile = lazy(() => import('./pages/PublicProfile'));
-const Food = lazy(() => import('./pages/Food'));
 const Community = lazy(() => import('./pages/Community'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
@@ -49,7 +47,7 @@ const VerifyOTP = lazy(() => import('./pages/auth/VerifyOTP'));
 const EmailVerification = lazy(() => import('./pages/auth/EmailVerification'));
 
 // Components
-import LoadingScreen from './components/LoadingScreen';
+import LoadingScreen, { sanitizeIntroSettings } from './components/LoadingScreen';
 import GlobalAudioPlayer from './components/ui/GlobalAudioPlayer';
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -60,10 +58,14 @@ import AndroidAppPrompt from './components/AndroidAppPrompt';
 import CookieConsent from './components/CookieConsent';
 import { MobileViewportManager } from './hooks/useMobileViewport';
 import { NavigationScrollManager, resetAllScrollContainers } from './components/NavigationScrollManager';
+import RouteDefaultsManager from './components/RouteDefaultsManager';
+import SurveyPromptModal from './components/SurveyPromptModal';
+import PullToRefreshManager, { SKIP_SPLASH_ONCE_KEY } from './components/PullToRefreshManager';
 import LiveNotificationBridge from './components/notifications/LiveNotificationBridge';
 import UploadProgressHUD from './components/notifications/UploadProgressHUD';
 import NativeProductTour from './components/onboarding/NativeProductTour';
 import { isNativeMobileApp } from './lib/platform';
+import { useTranslation } from 'react-i18next';
 
 // ── Lazy-loaded pages (code-split by route) ──
 
@@ -116,18 +118,6 @@ const BusinessTableReservations = lazy(() => import('./pages/business/TableReser
 const BusinessTicketOrders = lazy(() => import('./pages/business/TicketOrders'));
 const BusinessFinanceWorkspace = lazy(() => import('./pages/business/FinanceWorkspace'));
 
-// Vendor Dashboard
-const VendorDashboard = lazy(() => import('./pages/vendor/Dashboard'));
-const VendorProducts = lazy(() => import('./pages/vendor/Products'));
-const VendorOrders = lazy(() => import('./pages/vendor/Orders'));
-const VendorEvents = lazy(() => import('./pages/vendor/Events'));
-const VendorEarnings = lazy(() => import('./pages/vendor/Earnings'));
-const VendorProfile = lazy(() => import('./pages/vendor/Profile'));
-const VendorCommunity = lazy(() => import('./pages/vendor/Community'));
-const VendorPaymentSettings = lazy(() => import('./pages/vendor/PaymentSettings'));
-const VendorMenuImport = lazy(() => import('./pages/vendor/MenuImport'));
-const VendorAnalytics = lazy(() => import('./pages/vendor/Analytics'));
-
 // Artist Dashboard
 const ArtistDashboard = lazy(() => import('./pages/artist/Dashboard'));
 const ArtistBookings = lazy(() => import('./pages/artist/Bookings'));
@@ -150,7 +140,6 @@ const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
 const AdminDashboard = lazy(() => import('./pages/admin/DashboardOverview'));
 const ManageUsers = lazy(() => import('./pages/admin/ManageUsers'));
 const ManageArtists = lazy(() => import('./pages/admin/ManageArtists'));
-const ManageVendors = lazy(() => import('./pages/admin/ManageVendors'));
 const ManageBusinesses = lazy(() => import('./pages/admin/ManageBusinesses'));
 const AdminManageEvents = lazy(() => import('./pages/admin/ManageEvents'));
 const ManageBookings = lazy(() => import('./pages/admin/ManageBookings'));
@@ -173,6 +162,8 @@ const CommunityMetrics = lazy(() => import('./pages/admin/CommunityMetrics'));
 const ManageCommunitySections = lazy(() => import('./pages/admin/ManageCommunitySections'));
 const ManageCommunityPosts = lazy(() => import('./pages/admin/ManageCommunityPosts'));
 const ManageCommunityComments = lazy(() => import('./pages/admin/ManageCommunityComments'));
+const SurveyManager = lazy(() => import('./pages/admin/SurveyManager'));
+const Survey = lazy(() => import('./pages/Survey'));
 
 // Payment & Subscriptions
 const Subscriptions = lazy(() => import('./pages/Subscriptions'));
@@ -180,9 +171,6 @@ const Subscriptions = lazy(() => import('./pages/Subscriptions'));
 const Checkout = lazy(() => import('./pages/payment/Checkout'));
 const PaymentSuccess = lazy(() => import('./pages/payment/PaymentSuccess'));
 const Cart = lazy(() => import('./pages/Cart'));
-
-// Vendor marketplace (user-facing ordering flow)
-const VendorStore = lazy(() => import('./pages/VendorStore'));
 const ProductCheckout = lazy(() => import('./pages/ProductCheckout'));
 const MyOrders = lazy(() => import('./pages/user/MyOrders'));
 const OrderTracking = lazy(() => import('./pages/user/OrderTracking'));
@@ -254,13 +242,25 @@ const AdminSessionIsolationGuard = () => {
 };
 
 function App() {
+  const { t } = useTranslation();
   const isApp = isNativeApp();
-  const [isLoading, setIsLoading] = useState(isApp);
+  const [isLoading, setIsLoading] = useState(() => {
+    try {
+      if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SKIP_SPLASH_ONCE_KEY) === '1') {
+        sessionStorage.removeItem(SKIP_SPLASH_ONCE_KEY);
+        return false;
+      }
+    } catch {
+      // Ignore storage access errors in restricted contexts
+    }
+    return isApp;
+  });
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [introScreen, setIntroScreen] = useState<{ enabled?: boolean; logo_url?: string; title?: string; tagline?: string } | null>(null);
   const initialize = useAuthStore((state) => state.initialize);
   const profile = useAuthStore((state) => state.profile);
   const initTheme = useThemeStore((state) => state.initTheme);
+  const isDark = useThemeStore((state) => state.isDark);
 
   useEffect(() => {
     // Initialize theme system
@@ -279,7 +279,7 @@ function App() {
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         clearTimeout(introTimeout);
-        setIntroScreen(data || {});
+        setIntroScreen(sanitizeIntroSettings(data));
       })
       .catch(() => {
         clearTimeout(introTimeout);
@@ -339,24 +339,29 @@ function App() {
   }, [introScreen]);
 
   const isAdminUser = profile?.role_type === 'admin' || profile?.role_type === 'super_admin' || profile?.role === 'admin' || profile?.role === 'super_admin';
+  const handleLoadingFinish = useCallback(() => setIsLoading(false), []);
 
   if (maintenanceMode && !isAdminUser) {
     return (
-      <div className="min-h-dvh bg-[#020b00] flex items-center justify-center px-4">
+      <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white flex items-center justify-center px-4 transition-colors duration-200">
         <div className="text-center max-w-md">
-          <div className="w-20 h-20 bg-[#d3da0c]/10 rounded-full flex items-center justify-center mx-auto mb-6">
-            <svg className="w-10 h-10 text-[#d3da0c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="w-20 h-20 bg-[#d3da0c]/15 rounded-full flex items-center justify-center mx-auto mb-6">
+            <svg className="w-10 h-10 text-[#8a8f04] dark:text-[#d3da0c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-white mb-4">Under Maintenance</h1>
-          <p className="text-gray-400 mb-8">We are currently performing scheduled maintenance. Please check back soon.</p>
+          <h1 className="text-3xl font-bold text-[#020b00] dark:text-white mb-4">
+            {t('system.underMaintenance', 'Under Maintenance')}
+          </h1>
+          <p className="text-gray-600 dark:text-gray-400 mb-8">
+            {t('system.maintenanceMessage', 'We are currently performing scheduled maintenance. Please check back soon.')}
+          </p>
           <button
             onClick={() => window.location.reload()}
             className="px-6 py-3 bg-[#d3da0c] text-black font-bold rounded-lg hover:bg-[#bbc10b] transition-colors"
           >
-            Refresh Page
+            {t('system.refreshPage', 'Refresh Page')}
           </button>
         </div>
       </div>
@@ -368,9 +373,10 @@ function App() {
     <MobileViewportManager />
     {/* Native splash screen renders as an overlay while Router mounts and prefetches Home data in parallel */}
     {isLoading && isNativeApp() && (
-      <LoadingScreen settings={introScreen} onFinish={() => setIsLoading(false)} />
+      <LoadingScreen settings={introScreen} onFinish={handleLoadingFinish} />
     )}
     <Router>
+      <RouteDefaultsManager />
       <AdminSessionIsolationGuard />
       <NavigationScrollManager />
       <LiveNotificationBridge />
@@ -378,16 +384,45 @@ function App() {
       <NativeProductTour />
       <GlobalAudioPlayer />
       <Toaster
-        position="top-right"
+        position="top-center"
+        icons={{
+          success: <CheckCircle2 className="w-4 h-4 text-[#7a8000] dark:text-[#D4E600] shrink-0" />,
+          error: <AlertCircle className="w-4 h-4 text-[#FF4D4F] shrink-0" />,
+          info: <Info className="w-4 h-4 text-[#38BDF8] shrink-0" />,
+        }}
         toastOptions={{
-          style: {
-            background: '#111111',
-            color: '#FFFFFF',
-            border: '1px solid rgba(211, 218, 12, 0.3)',
-            zIndex: 110,
-          },
+          style: isDark
+            ? {
+                background: 'rgba(13, 22, 13, 0.96)',
+                color: '#FFFFFF',
+                border: '1px solid rgba(212, 230, 0, 0.4)',
+                borderRadius: '9999px',
+                fontSize: '13.5px',
+                fontWeight: 600,
+                width: 'max-content',
+                minWidth: '120px',
+                maxWidth: 'calc(100vw - 32px)',
+                padding: '10px 16px',
+                boxShadow: '0 12px 32px rgba(0, 0, 0, 0.55)',
+                zIndex: 9999,
+              }
+            : {
+                background: 'rgba(255, 255, 255, 0.96)',
+                color: '#060D06',
+                border: '1px solid rgba(6, 13, 6, 0.14)',
+                borderRadius: '9999px',
+                fontSize: '13.5px',
+                fontWeight: 600,
+                width: 'max-content',
+                minWidth: '120px',
+                maxWidth: 'calc(100vw - 32px)',
+                padding: '10px 16px',
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+                zIndex: 9999,
+              },
         }}
       />
+      <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#060D06] dark:text-white transition-colors duration-200 flex-1 flex flex-col">
       <Suspense fallback={<PageLoader />}>
       <Routes>
           {/* Onboarding Flow (Native Apps Only) */}
@@ -412,8 +447,9 @@ function App() {
             <Route path="/events/:id" element={<EventDetail />} />
             <Route path="/artists" element={<Artists />} />
             <Route path="/artists/:id" element={<ArtistDetail />} />
-            <Route path="/vendors" element={<Vendors />} />
-            <Route path="/vendors/:id" element={<VendorDetail />} />
+            <Route path="/vendors" element={<Navigate to="/events" replace />} />
+            <Route path="/vendors/:id" element={<Navigate to="/events" replace />} />
+            <Route path="/marketplace" element={<Navigate to="/events" replace />} />
             <Route path="/profiles/:id" element={<PublicProfile />} />
             <Route path="/organizers/:id" element={<PublicProfile />} />
             <Route path="/business/:id" element={<PublicProfile />} />
@@ -421,10 +457,12 @@ function App() {
             <Route path="/city-guide" element={<CityGuide />} />
             <Route path="/discovery" element={<CityGuide />} />
             <Route path="/recaps" element={<Suspense fallback={<PageLoader />}><Recaps /></Suspense>} />
-            <Route path="/food" element={<Food />} />
+            <Route path="/food" element={<Navigate to="/discovery" replace />} />
             <Route path="/community" element={<Suspense fallback={<PageLoader />}><Recaps /></Suspense>} />
             <Route path="/reels" element={<Suspense fallback={<PageLoader />}><Recaps /></Suspense>} />
             <Route path="/about" element={<About />} />
+            <Route path="/survey" element={<Suspense fallback={<PageLoader />}><Survey /></Suspense>} />
+            <Route path="/2026-experience" element={<Suspense fallback={<PageLoader />}><Survey /></Suspense>} />
             <Route path="/download" element={<Download />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/press" element={<Suspense fallback={<PageLoader />}><Press /></Suspense>} />
@@ -440,8 +478,8 @@ function App() {
             <Route path="/cross-border-consent" element={<Suspense fallback={<PageLoader />}><CrossBorderConsent /></Suspense>} />
             <Route path="/verification-policy" element={<Suspense fallback={<PageLoader />}><VerificationPolicy /></Suspense>} />
             <Route path="/cart" element={<Suspense fallback={<PageLoader />}><Cart /></Suspense>} />
-            <Route path="/vendor-store/:vendorId" element={<Suspense fallback={<PageLoader />}><VendorStore /></Suspense>} />
-            <Route path="/checkout/vendor/:vendorId" element={<Suspense fallback={<PageLoader />}><ProductCheckout /></Suspense>} />
+            <Route path="/vendor-store/:vendorId" element={<Navigate to="/events" replace />} />
+            <Route path="/checkout/vendor/:vendorId" element={<Navigate to="/events" replace />} />
             <Route path="/orders" element={<Suspense fallback={<PageLoader />}><MyOrders /></Suspense>} />
             <Route path="/orders/:orderId" element={<Suspense fallback={<PageLoader />}><OrderTracking /></Suspense>} />
             <Route path="/checkout/:eventId" element={<Suspense fallback={<PageLoader />}><Checkout /></Suspense>} />
@@ -568,62 +606,9 @@ function App() {
               </ResponsiveLayout>
             } />
 
-            {/* Vendor Routes */}
-            <Route path="/dashboard/vendor" element={
-              <ResponsiveLayout>
-                <Suspense fallback={<PageLoader />}><VendorDashboard /></Suspense>
-              </ResponsiveLayout>
-            } />
-            <Route path="/dashboard/vendor/products" element={
-              <ResponsiveLayout>
-                <Suspense fallback={<PageLoader />}><VendorProducts /></Suspense>
-              </ResponsiveLayout>
-            } />
-            <Route path="/dashboard/vendor/orders" element={
-              <ResponsiveLayout>
-                <Suspense fallback={<PageLoader />}><VendorOrders /></Suspense>
-              </ResponsiveLayout>
-            } />
-            <Route path="/dashboard/vendor/events" element={
-              <ResponsiveLayout>
-                <Suspense fallback={<PageLoader />}><VendorEvents /></Suspense>
-              </ResponsiveLayout>
-            } />
-            <Route path="/dashboard/vendor/earnings" element={
-              <ResponsiveLayout>
-                <Suspense fallback={<PageLoader />}><VendorEarnings /></Suspense>
-              </ResponsiveLayout>
-            } />
-            <Route path="/dashboard/vendor/profile" element={
-              <ResponsiveLayout>
-                <Suspense fallback={<PageLoader />}><VendorProfile /></Suspense>
-              </ResponsiveLayout>
-            } />
-            <Route path="/dashboard/vendor/community" element={
-              <ResponsiveLayout>
-                <Suspense fallback={<PageLoader />}><VendorCommunity /></Suspense>
-              </ResponsiveLayout>
-            } />
-            <Route path="/dashboard/vendor/messages" element={
-              <ResponsiveLayout>
-                <Suspense fallback={<PageLoader />}><ArtistMessages /></Suspense>
-              </ResponsiveLayout>
-            } />
-            <Route path="/dashboard/vendor/payment-settings" element={
-              <ResponsiveLayout>
-                <Suspense fallback={<PageLoader />}><VendorPaymentSettings /></Suspense>
-              </ResponsiveLayout>
-            } />
-            <Route path="/dashboard/vendor/menu-import" element={
-              <ResponsiveLayout>
-                <Suspense fallback={<PageLoader />}><VendorMenuImport /></Suspense>
-              </ResponsiveLayout>
-            } />
-            <Route path="/dashboard/vendor/analytics" element={
-              <ResponsiveLayout>
-                <Suspense fallback={<PageLoader />}><VendorAnalytics /></Suspense>
-              </ResponsiveLayout>
-            } />
+            {/* Legacy Vendor Routes (disabled — entertainment-only platform) */}
+            <Route path="/dashboard/vendor/*" element={<Navigate to="/" replace />} />
+            <Route path="/dashboard/vendor" element={<Navigate to="/" replace />} />
 
             {/* Artist Routes */}
             <Route path="/dashboard/artist" element={
@@ -692,11 +677,7 @@ function App() {
                 <Suspense fallback={<PageLoader />}><ManageArtists /></Suspense>
               </AdminLayout>
             } />
-            <Route path="/admin/vendors" element={
-              <AdminLayout>
-                <Suspense fallback={<PageLoader />}><ManageVendors /></Suspense>
-              </AdminLayout>
-            } />
+            <Route path="/admin/vendors" element={<Navigate to="/admin/users" replace />} />
             <Route path="/admin/businesses" element={
               <AdminLayout>
                 <Suspense fallback={<PageLoader />}><ManageBusinesses /></Suspense>
@@ -802,6 +783,11 @@ function App() {
                 <Suspense fallback={<PageLoader />}><ManageCommunityComments /></Suspense>
               </AdminLayout>
             } />
+            <Route path="/admin/survey" element={
+              <AdminLayout>
+                <Suspense fallback={<PageLoader />}><SurveyManager /></Suspense>
+              </AdminLayout>
+            } />
 
             {/* Legacy & alias redirects */}
             <Route path="/admin/dashboard" element={<Navigate to="/admin" replace />} />
@@ -817,8 +803,11 @@ function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
+      </div>
       <PWAInstallPrompt />
       <AndroidAppPrompt />
+      <SurveyPromptModal />
+      <PullToRefreshManager />
       <CookieConsent />
     </Router>
     </ErrorBoundary>

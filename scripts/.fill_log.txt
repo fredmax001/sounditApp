@@ -1,0 +1,9 @@
+[ar]
+    ar: 1800/2863
+    ar: 2000/2863
+    ar: 2863/2863
+  ar: wrote 3935/3935 translations (95 requests, 1 fallbacks)
+[ru]
+    ru: 1800/2863
+    ru: 2000/2863
+    ru: 2863/2863

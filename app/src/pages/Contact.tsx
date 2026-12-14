@@ -85,17 +85,17 @@ const Contact = () => {
 
   if (isSent) {
     return (
-      <div className="min-h-dvh pt-20 pb-24 flex items-center justify-center">
+      <div className="min-h-dvh w-full max-w-full min-w-0 overflow-x-clip bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pt-20 pb-24 flex items-center justify-center">
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="text-center"
+          className="text-center px-4"
         >
           <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-[#d3da0c]/20 flex items-center justify-center">
-            <Check className="w-10 h-10 text-[#d3da0c]" />
+            <Check className="w-10 h-10 text-[#233818] dark:text-[#d3da0c]" />
           </div>
-          <h2 className="text-3xl font-display text-white mb-4">{t('contact.messageSentTitle')}</h2>
-          <p className="text-gray-400 mb-8">
+          <h2 className="text-3xl font-display text-[#020b00] dark:text-white mb-4">{t('contact.messageSentTitle')}</h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-8">
             {t('contact.thankYouMessage')}
           </p>
           <button
@@ -113,23 +113,23 @@ const Contact = () => {
   }
 
   return (
-    <div className="min-h-dvh pt-20 pb-24">
+    <div className="min-h-dvh w-full max-w-full min-w-0 overflow-x-clip bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pt-20 pb-24">
       {/* Hero */}
-      <section className="relative py-16 bg-[#111111]">
+      <section className="relative py-16 bg-neutral-50 dark:bg-[#111111]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             className="text-center"
           >
-            <span className="inline-block text-[#d3da0c] text-sm font-medium tracking-wider uppercase mb-4">
+            <span className="inline-block text-[#233818] dark:text-[#d3da0c] text-sm font-medium tracking-wider uppercase mb-4">
               {t('contact.getInTouch')}
             </span>
-            <h1 className="text-4xl md:text-6xl font-display text-white mb-6">
+            <h1 className="text-4xl md:text-6xl font-display text-[#020b00] dark:text-white mb-6">
               {t('contact.title')}{' '}
-              <span className="text-[#d3da0c]">{t('contact.titleHighlight')}</span>
+              <span className="text-[#233818] dark:text-[#d3da0c]">{t('contact.titleHighlight')}</span>
             </h1>
-            <p className="text-gray-400 text-lg max-w-2xl mx-auto">
+            <p className="text-gray-600 dark:text-gray-400 text-lg max-w-2xl mx-auto">
               {t('contact.subtitle')}
             </p>
           </motion.div>
@@ -139,16 +139,16 @@ const Contact = () => {
       {/* Contact Section */}
       <section className="py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-3 gap-12">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
             {/* Contact Info */}
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-1 min-w-0">
               <motion.div
                 initial={{ opacity: 0, x: -30 }}
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 className="space-y-6"
               >
-                <h2 className="text-2xl font-semibold text-white mb-6">
+                <h2 className="text-2xl font-semibold text-[#020b00] dark:text-white mb-6">
                   {t('contact.contactInformation')}
                 </h2>
 
@@ -158,14 +158,14 @@ const Contact = () => {
                     <a
                       key={item.label}
                       href={item.href}
-                      className="flex items-start gap-4 p-4 glass rounded-xl hover:bg-white/10 transition-colors"
+                      className="flex items-start gap-4 p-4 glass rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
                     >
-                      <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/10 flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-6 h-6 text-[#d3da0c]" />
+                      <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center flex-shrink-0">
+                        <Icon className="w-6 h-6 text-[#233818] dark:text-[#d3da0c]" />
                       </div>
-                      <div>
-                        <p className="text-gray-400 text-sm">{item.label}</p>
-                        <p className="text-white">{item.value}</p>
+                      <div className="min-w-0">
+                        <p className="text-gray-600 dark:text-gray-400 text-sm">{item.label}</p>
+                        <p className="text-[#020b00] dark:text-white break-words">{item.value}</p>
                       </div>
                     </a>
                   );
@@ -173,13 +173,13 @@ const Contact = () => {
 
                 {/* Social Links */}
                 <div className="pt-6">
-                  <p className="text-gray-400 text-sm mb-4">{t('contact.followUs')}</p>
+                  <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">{t('contact.followUs')}</p>
                   <div className="flex gap-3">
                     <a
                       href={instagramHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:bg-[#d3da0c] hover:text-black transition-colors"
+                      className="w-10 h-10 rounded-full bg-black/5 dark:bg-white/5 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:bg-[#d3da0c] hover:text-black transition-colors"
                       title={t('contact.instagram')}
                     >
                       <Instagram className="w-5 h-5" />
@@ -188,7 +188,7 @@ const Contact = () => {
                       href="https://x.com/soundit_ent"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:bg-[#d3da0c] hover:text-black transition-colors"
+                      className="w-10 h-10 rounded-full bg-black/5 dark:bg-white/5 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:bg-[#d3da0c] hover:text-black transition-colors"
                       title={t('contact.xTwitter')}
                     >
                       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
@@ -199,7 +199,7 @@ const Contact = () => {
                       href="https://tiktok.com/@soundit_ent"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:bg-[#d3da0c] hover:text-black transition-colors"
+                      className="w-10 h-10 rounded-full bg-black/5 dark:bg-white/5 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:bg-[#d3da0c] hover:text-black transition-colors"
                       title={t('contact.tikTok')}
                     >
                       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
@@ -210,7 +210,7 @@ const Contact = () => {
                       href="https://facebook.com/soundit_ent"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:bg-[#d3da0c] hover:text-black transition-colors"
+                      className="w-10 h-10 rounded-full bg-black/5 dark:bg-white/5 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:bg-[#d3da0c] hover:text-black transition-colors"
                       title={t('contact.facebook')}
                     >
                       <Facebook className="w-5 h-5" />
@@ -225,17 +225,17 @@ const Contact = () => {
               initial={{ opacity: 0, x: 30 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
-              className="lg:col-span-2"
+              className="lg:col-span-2 min-w-0"
             >
               <div className="glass rounded-2xl p-8">
-                <h2 className="text-2xl font-semibold text-white mb-6">
+                <h2 className="text-2xl font-semibold text-[#020b00] dark:text-white mb-6">
                   {t('contact.sendUsAMessage')}
                 </h2>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
-                  <div className="grid md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className="block text-gray-400 text-sm mb-2">
+                      <label className="block text-gray-600 dark:text-gray-400 text-sm mb-2">
                         {t('contact.yourName')} <span className="text-[#FF2D8F]">*</span>
                       </label>
                       <input
@@ -244,11 +244,11 @@ const Contact = () => {
                         value={formData.name}
                         onChange={handleChange}
                         placeholder={t('contact.namePlaceholder')}
-                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none transition-colors"
+                        className="w-full px-4 py-3 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none transition-colors"
                       />
                     </div>
                     <div>
-                      <label className="block text-gray-400 text-sm mb-2">
+                      <label className="block text-gray-600 dark:text-gray-400 text-sm mb-2">
                         {t('contact.yourEmail')} <span className="text-[#FF2D8F]">*</span>
                       </label>
                       <input
@@ -257,29 +257,29 @@ const Contact = () => {
                         value={formData.email}
                         onChange={handleChange}
                         placeholder={t('contact.emailPlaceholder')}
-                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none transition-colors"
+                        className="w-full px-4 py-3 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none transition-colors"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-gray-400 text-sm mb-2">{t('contact.subjectLabel')}</label>
+                    <label className="block text-gray-600 dark:text-gray-400 text-sm mb-2">{t('contact.subjectLabel')}</label>
                     <select
                       name="subject"
                       value={formData.subject}
                       onChange={handleChange}
-                      className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:border-[#d3da0c] focus:outline-none transition-colors appearance-none"
+                      className="w-full px-4 py-3 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none transition-colors appearance-none"
                     >
-                      <option value="" className="bg-[#111111]">{t('contact.selectSubject')}</option>
-                      <option value="general" className="bg-[#111111]">{t('contact.subjectGeneralInquiry')}</option>
-                      <option value="support" className="bg-[#111111]">{t('contact.subjectSupport')}</option>
-                      <option value="partnership" className="bg-[#111111]">{t('contact.subjectPartnership')}</option>
-                      <option value="press" className="bg-[#111111]">{t('contact.subjectPress')}</option>
+                      <option value="" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('contact.selectSubject')}</option>
+                      <option value="general" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('contact.subjectGeneralInquiry')}</option>
+                      <option value="support" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('contact.subjectSupport')}</option>
+                      <option value="partnership" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('contact.subjectPartnership')}</option>
+                      <option value="press" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('contact.subjectPress')}</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="block text-gray-400 text-sm mb-2">
+                    <label className="block text-gray-600 dark:text-gray-400 text-sm mb-2">
                       {t('contact.messageLabel')} <span className="text-[#FF2D8F]">*</span>
                     </label>
                     <textarea
@@ -288,7 +288,7 @@ const Contact = () => {
                       onChange={handleChange}
                       rows={5}
                       placeholder={t('contact.messagePlaceholder')}
-                      className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none transition-colors resize-none"
+                      className="w-full px-4 py-3 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none transition-colors resize-none"
                     />
                   </div>
 

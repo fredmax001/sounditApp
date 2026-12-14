@@ -40,7 +40,7 @@ export default function ManageRecaps() {
   };
 
   const handleReject = async (id: number) => {
-    const reason = prompt('Enter rejection reason (optional):');
+    const reason = prompt(t('admin.manageRecaps.enterRejectionReason', 'Enter rejection reason (optional):'));
     try {
       await rejectRecap(id, reason || undefined);
     } catch (error) {
@@ -203,14 +203,14 @@ export default function ManageRecaps() {
                         className="flex items-center gap-1.5 px-3 py-1.5 bg-green-500/10 text-green-600 dark:text-green-400 rounded-lg text-sm font-medium hover:bg-green-500/20 transition-colors"
                       >
                         <CheckCircle className="w-4 h-4" />
-                        Approve
+                        {t('admin.manageRecaps.approve', 'Approve')}
                       </button>
                       <button
                         onClick={() => handleReject(recap.id)}
                         className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 text-red-600 dark:text-red-400 rounded-lg text-sm font-medium hover:bg-red-500/20 transition-colors"
                       >
                         <XCircle className="w-4 h-4" />
-                        Reject
+                        {t('admin.manageRecaps.reject', 'Reject')}
                       </button>
                     </div>
                   )}

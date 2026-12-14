@@ -167,7 +167,7 @@ const Payments = () => {
     return (
         <div className="space-y-8">
             <div className="flex items-center justify-between">
-                <AdminPageHeader chip="Finance" title={t('admin.payments.title')} subtitle={t('admin.payments.subtitle')} />
+                <AdminPageHeader chip={t('admin.payments.chipFinance', 'Finance')} title={t('admin.payments.title')} subtitle={t('admin.payments.subtitle')} />
                 {/* Export button hidden until backend export endpoint is implemented */}
             </div>
 

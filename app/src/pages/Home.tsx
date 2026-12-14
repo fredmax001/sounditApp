@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -25,10 +26,10 @@ import {
   Code,
   Palette,
   PartyPopper,
-  Radio,
+  Video,
+  FileText,
   Headphones,
   Disc3,
-  Store,
   Play,
   Plus,
   MoreHorizontal,
@@ -145,17 +146,22 @@ const Home = () => {
     title?: string;
     caption?: string;
     thumbnail_url?: string;
+    poster_url?: string;
     video_url?: string;
     likes_count?: number;
+    event_id?: number;
+    event?: {
+      id?: number;
+      title?: string;
+      flyer_image?: string;
+      flyer_url?: string;
+      cover_image?: string;
+      banner_url?: string;
+    };
     author?: { name?: string; username?: string; avatar_url?: string };
   }>>([]);
-  const [activeStoryPreview, setActiveStoryPreview] = useState<{
-    title: string;
-    image: string;
-    subtitle: string;
-    ctaPath: string;
-    ctaLabel: string;
-  } | null>(null);
+  const [showCreateSheet, setShowCreateSheet] = useState(false);
+  const [homeSearchQuery, setHomeSearchQuery] = useState('');
 
   const fetchTrendingReels = useCallback(async () => {
     const cityKey = queryCache.normalizeCity(selectedCity);
@@ -312,7 +318,6 @@ const Home = () => {
     { icon: Ticket, title: 'Buy Tickets', path: '/events', color: '#FF2D8F' },
     { icon: Music, title: 'Book DJs', path: '/artists', color: '#00E5FF' },
     { icon: Mic2, title: 'Find Artists', path: '/artists', color: '#C8A000' },
-    { icon: Utensils, title: 'Find Vendors', path: '/marketplace', color: '#d3da0c' },
     { icon: Handshake, title: 'Connect with Businesses', path: '/city-guide', color: '#FF2D8F' },
     { icon: Camera, title: 'Hire Photographers', path: '/artists', color: '#00E5FF' },
     { icon: Star, title: 'Discover Dancers', path: '/artists', color: '#C8A000' },
@@ -323,43 +328,43 @@ const Home = () => {
     {
       icon: Calendar,
       iconColor: '#00E5FF',
-      title: 'Live Events & Festivals',
-      description: 'Curated parties, cultural showcases, nightlife experiences, and premium festival concepts.',
+      title: t('home.whatWeDoItems.eventsTitle', 'Live Events & Festivals'),
+      description: t('home.whatWeDoItems.eventsDesc', 'Curated parties, cultural showcases, nightlife experiences, and premium festival concepts.'),
       image: '/web-hero/C48A0775.jpg',
     },
     {
       icon: Music,
       iconColor: '#FF2D8F',
-      title: 'Music & Cultural Experiences',
-      description: 'Signature event series like RNB & Slow Sessions that celebrate timeless music and culture.',
+      title: t('home.whatWeDoItems.musicTitle', 'Music & Cultural Experiences'),
+      description: t('home.whatWeDoItems.musicDesc', 'Signature event series like RNB & Slow Sessions that celebrate timeless music and culture.'),
       image: '/web-hero/C48A0758.jpg',
     },
     {
       icon: Users,
       iconColor: '#d3da0c',
-      title: 'Artist & DJ Collaborations',
-      description: 'Bookings and collaborations with artists and DJs across Africa, China, and international markets.',
+      title: t('home.whatWeDoItems.artistTitle', 'Artist & DJ Collaborations'),
+      description: t('home.whatWeDoItems.artistDesc', 'Bookings and collaborations with artists and DJs across Africa, China, and international markets.'),
       image: '/web-hero/C48A0916.jpg',
     },
     {
       icon: Palette,
       iconColor: '#a855f7',
-      title: 'Creative Services',
-      description: 'Graphic design, branding, and creative production through Sound It Tech.',
+      title: t('home.whatWeDoItems.creativeTitle', 'Creative Services'),
+      description: t('home.whatWeDoItems.creativeDesc', 'Graphic design, branding, and creative production through Sound It Tech.'),
       image: '/web-hero/C48A0903.jpg',
     },
     {
       icon: Users,
       iconColor: '#00E5FF',
-      title: 'Community & Cultural Initiatives',
-      description: 'Community-focused events and programs that connect and celebrate culture.',
+      title: t('home.whatWeDoItems.communityTitle', 'Community & Cultural Initiatives'),
+      description: t('home.whatWeDoItems.communityDesc', 'Community-focused events and programs that connect and celebrate culture.'),
       image: '/web-hero/C48A0779.jpg',
     },
     {
       icon: Globe,
       iconColor: '#a855f7',
-      title: 'Brand Partnerships & International Collaborations',
-      description: 'Partnerships with brands, venues, and international entertainment personalities.',
+      title: t('home.whatWeDoItems.brandTitle', 'Brand Partnerships & International Collaborations'),
+      description: t('home.whatWeDoItems.brandDesc', 'Partnerships with brands, venues, and international entertainment personalities.'),
       image: '/web-hero/C48A0811.jpg',
     },
   ];
@@ -435,13 +440,12 @@ const Home = () => {
   ];
 
   const joinItems = [
-    { icon: Heart, title: 'Join Sound it', description: 'Create a free account and become part of the community.', action: 'Join Now', path: '/register' },
-    { icon: Mic2, title: 'Become an Artist', description: 'Showcase your talent, get booked, and grow your audience.', action: 'Get Started', path: '/register' },
-    { icon: Calendar, title: 'Become an Organizer', description: 'Host events, sell tickets, and manage your events with our tools.', action: 'Get Started', path: '/register' },
-    { icon: Store, title: 'Join as a Vendor', description: 'Sell products and services to the Sound It community.', action: 'Get Started', path: '/register' },
-    { icon: Handshake, title: 'Partner With Us', description: 'Collaborate with Sound It Events and our brands.', action: 'Contact Us', path: '/contact' },
-    { icon: Code, title: 'Work With Sound It Tech', description: 'Software, apps, design, and IT solutions for your business.', action: 'Contact Us', path: '/contact' },
-    { icon: Ticket, title: 'Attend an Event', description: 'Discover upcoming events and get your tickets.', action: 'Explore Events', path: '/events' },
+    { icon: Heart, title: t('home.join.memberTitle', 'Join Sound it'), description: t('home.join.memberDesc', 'Create a free account and become part of the community.'), action: t('home.join.joinNow', 'Join Now'), path: '/register' },
+    { icon: Mic2, title: t('home.join.artistTitle', 'Become an Artist'), description: t('home.join.artistDesc', 'Showcase your talent, get booked, and grow your audience.'), action: t('home.join.getStarted', 'Get Started'), path: '/register' },
+    { icon: Calendar, title: t('home.join.organizerTitle', 'Become an Organizer'), description: t('home.join.organizerDesc', 'Host events, sell tickets, and manage your events with our tools.'), action: t('home.join.getStarted', 'Get Started'), path: '/register' },
+    { icon: Handshake, title: t('home.join.partnerTitle', 'Partner With Us'), description: t('home.join.partnerDesc', 'Collaborate with Sound It Events and our brands.'), action: t('home.join.contactUs', 'Contact Us'), path: '/contact' },
+    { icon: Code, title: t('home.join.techTitle', 'Work With Sound It Tech'), description: t('home.join.techDesc', 'Software, apps, design, and IT solutions for your business.'), action: t('home.join.contactUs', 'Contact Us'), path: '/contact' },
+    { icon: Ticket, title: t('home.join.attendTitle', 'Attend an Event'), description: t('home.join.attendDesc', 'Discover upcoming events and get your tickets.'), action: t('home.join.exploreEvents', 'Explore Events'), path: '/events' },
   ];
 
   const statusLabels: Record<string, string> = {
@@ -488,7 +492,10 @@ const Home = () => {
     if (mobileDateFilter === 'current') {
       const isToday = eventDate.toDateString() === now.toDateString();
       const isLiveNow = eventDate <= now && eventEnd >= now;
-      passDate = (isToday || isLiveNow || event.status === 'live') && !isCompleted;
+      const daysUntil = (eventDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+      const dayOfWeek = eventDate.getDay();
+      const isThisWeekend = daysUntil >= 0 && daysUntil <= 6 && (dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0);
+      passDate = (isToday || isLiveNow || isThisWeekend || event.status === 'live') && !isCompleted;
     } else if (mobileDateFilter === 'upcoming') {
       const isToday = eventDate.toDateString() === now.toDateString();
       passDate = eventDate > now && !isToday && !isCompleted;
@@ -519,21 +526,46 @@ const Home = () => {
     ? pastEvents
     : (filteredMobileEvents.length > 0 ? filteredMobileEvents : pastEvents);
 
+  const REEL_POSTER_FALLBACKS = [
+    '/web-hero/C48A0758.jpg',
+    '/web-hero/C48A0775.jpg',
+    '/web-hero/C48A0916.jpg',
+    '/web-hero/C48A0889.jpg',
+  ];
+
+  const getReelPoster = (
+    reel: (typeof trendingReels)[number],
+    idx: number
+  ): string => {
+    const candidate =
+      reel.thumbnail_url ||
+      reel.poster_url ||
+      reel.event?.flyer_image ||
+      reel.event?.flyer_url ||
+      reel.event?.cover_image ||
+      reel.event?.banner_url ||
+      featuredEvents[idx % Math.max(featuredEvents.length, 1)]?.flyer_image ||
+      featuredEvents[0]?.banner_url;
+    return resolveServerMedia(candidate, REEL_POSTER_FALLBACKS[idx % REEL_POSTER_FALLBACKS.length]);
+  };
+
   return (
-    <div className="relative">
+    <div className="relative bg-[#F4F6F0] dark:bg-[#060D06]">
 
       {/* ==================== MOBILE HOME (hidden on desktop) ==================== */}
-      <section className="md:hidden pt-1 pb-4">
-        {/* Headline matching reference visual */}
+      <section className="md:hidden pt-1 pb-[calc(env(safe-area-inset-bottom,0px)+96px)]">
+        {/* Headline */}
         <div className="px-4 mb-3">
           {profile?.first_name && (
-            <p className="text-gray-600 dark:text-gray-400 text-xs font-medium mb-0.5">
+            <p className="text-[#4A554A] dark:text-[#9AA89A] text-xs font-medium mb-0.5">
               {t(greetingKey)}, {profile.first_name}
             </p>
           )}
-          <h1 className="text-[#020b00] dark:text-white font-display font-extrabold text-[1.375rem] tracking-tight leading-tight uppercase">
+          <h1 className="text-[#060D06] dark:text-white font-display font-extrabold text-[1.375rem] tracking-tight leading-tight uppercase">
             {t('home.headlineFind', 'FIND YOUR NEXT')}{' '}
-            <span className="text-[#9fa505] dark:text-[#d3da0c]">{t('home.headlineExperience', 'EXPERIENCE')}</span>
+            <span className="inline-block text-[#060D06] dark:text-[#D4E600] border-b-[4px] border-[#D4E600] dark:border-transparent pb-0.5 dark:pb-0">
+              {t('home.headlineExperience', 'EXPERIENCE')}
+            </span>
           </h1>
         </div>
 
@@ -542,81 +574,67 @@ const Home = () => {
           <NativeGettingStartedChecklist />
         </div>
 
-        {/* Search bar + Location Filter */}
-        <div className="px-4 mb-4 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigate('/events')}
-            className="flex-1 min-w-0 flex items-center gap-2.5 h-11 px-3.5 bg-neutral-100 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 rounded-xl shadow-xs text-left active:scale-[0.99] transition-transform"
-          >
-            <Search className="w-4 h-4 text-gray-500 dark:text-gray-400 flex-shrink-0" />
-            <span className="flex-1 text-gray-500 dark:text-gray-400 text-sm truncate">
-              {t('home.searchPlaceholder', 'Search events, artists, venues...')}
-            </span>
-          </button>
-
-          {/* Location / City Filter (moved from top-left header) */}
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('open-city-picker'))}
-            aria-label="Filter by location"
-            className="flex items-center gap-1.5 h-11 px-3 rounded-xl bg-neutral-100 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 text-xs font-bold text-[#020b00] dark:text-white shrink-0 active:scale-95 transition-transform shadow-xs cursor-pointer"
-          >
-            <MapPin className="w-3.5 h-3.5 text-[#d3da0c] shrink-0" />
-            <span className="max-w-[4.6875rem] truncate">
-              {(chinaCities.find((c) => c.id === selectedCity) || chinaCities[0]).name.split(' ')[0]}
-            </span>
-            <ChevronDown className="w-3 h-3 text-gray-400 shrink-0" />
-          </button>
-        </div>
-
-        {/* Stories & Quick Discovery Circles Row */}
-        <div className="px-4 mb-5">
-          <div className="flex items-center justify-between gap-2 overflow-x-auto hide-scrollbar pb-1">
-            {/* Your Story */}
+        {/* Unified Search Bar with Integrated City Dropdown Pill */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = homeSearchQuery.trim();
+            navigate(q ? `/events?search=${encodeURIComponent(q)}` : '/events');
+          }}
+          className="px-4 mb-4"
+        >
+          <div className="flex items-center gap-2 h-12 pl-3.5 pr-1.5 bg-white dark:bg-[#142014] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] rounded-2xl focus-within:border-[#233818] dark:focus-within:border-[#D4E600] transition-colors shadow-xs dark:shadow-none">
+            <Search className="w-4 h-4 text-[#233818] dark:text-[#9AA89A] flex-shrink-0" />
+            <input
+              type="search"
+              value={homeSearchQuery}
+              onChange={(e) => setHomeSearchQuery(e.target.value)}
+              placeholder={t('home.searchPlaceholder', 'Search events, artists, venues...')}
+              className="flex-1 min-w-0 bg-transparent text-base text-[#060D06] dark:text-white placeholder:text-[#4A554A] dark:placeholder:text-[#9AA89A] focus:outline-none"
+            />
             <button
               type="button"
-              onClick={() =>
-                setActiveStoryPreview({
-                  title: profile?.first_name ? `${profile.first_name}'s Story` : 'Sound It Stories',
-                  image: featuredEvents[0]?.banner_url || featuredEvents[0]?.cover_image || '/web-hero/C48A0758.jpg',
-                  subtitle: 'Share your nightlife moments & event recaps with the Sound It community.',
-                  ctaPath: '/reels',
-                  ctaLabel: 'Post a Reel or Story',
-                })
-              }
-              className="flex flex-col items-center gap-1.5 flex-shrink-0 group"
+              onClick={() => window.dispatchEvent(new CustomEvent('open-city-picker'))}
+              aria-label={t('home.filterByLocation', 'Filter by location')}
+              className="flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#EBF0DC] dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] text-xs font-bold text-[#233818] dark:text-white shrink-0 active:scale-95 transition-transform cursor-pointer"
             >
-              <div className="relative w-14 h-14 rounded-full p-[2px] bg-gradient-to-tr from-[#d3da0c] to-[#65a30d]">
-                <div className="w-full h-full rounded-full overflow-hidden bg-[#0a1207] border-2 border-white dark:border-[#020b00]">
-                  <img
-                    src={resolveServerMedia(profile?.avatar_url, '/web-hero/C48A0758.jpg')}
-                    alt="Your Story"
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      const img = e.currentTarget as HTMLImageElement;
-                      if (!img.dataset.fallback) {
-                        img.dataset.fallback = '1';
-                        img.src = '/hero-slide-1.jpg';
-                      }
-                    }}
-                  />
-                </div>
-                <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#d3da0c] text-black flex items-center justify-center border border-white dark:border-[#020b00]">
-                  <Plus className="w-2.5 h-2.5 stroke-[3]" />
-                </span>
+              <MapPin className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600] shrink-0" />
+              <span className="whitespace-nowrap truncate">
+                {(chinaCities.find((c) => c.id === selectedCity) || chinaCities[0]).id === 'all'
+                  ? t('events.allCities', 'All Cities')
+                  : (chinaCities.find((c) => c.id === selectedCity) || chinaCities[0]).name.split(' ')[0]}
+              </span>
+              <ChevronDown className="w-3 h-3 text-[#233818] dark:text-[#9AA89A] shrink-0" />
+            </button>
+          </div>
+        </form>
+
+        {/* Create & Quick Categories Circles Row */}
+        <div className="px-4 mb-5">
+          <div className="flex items-center justify-between gap-2 overflow-x-auto hide-scrollbar pb-1">
+            {/* Create Action Circle */}
+            <button
+              type="button"
+              onClick={() => setShowCreateSheet(true)}
+              className="flex flex-col items-center gap-1.5 flex-shrink-0 group"
+              aria-label={t('home.create', 'Create')}
+            >
+              <div className="w-14 h-14 rounded-full bg-white dark:bg-[#142014] border-2 border-[#060D06] dark:border-[#D4E600] flex items-center justify-center text-[#060D06] dark:text-[#D4E600] group-active:scale-95 transition-transform shadow-sm">
+                <Plus className="w-6 h-6 stroke-[2.25]" />
               </div>
-              <span className="text-[0.6875rem] font-medium text-gray-700 dark:text-gray-300">Your Story</span>
+              <span className="text-[0.6875rem] font-semibold text-[#060D06] dark:text-[#D4DDD4]">
+                {t('home.create', 'Create')}
+              </span>
             </button>
 
-            {/* Events Story Circle */}
+            {/* Events Category Circle */}
             <button
               type="button"
               onClick={() => navigate('/events')}
               className="flex flex-col items-center gap-1.5 flex-shrink-0"
             >
-              <div className="w-14 h-14 rounded-full p-[2px] bg-gradient-to-tr from-[#d3da0c] via-[#a3e635] to-[#d3da0c]">
-                <div className="w-full h-full rounded-full overflow-hidden bg-[#0a1207] border-2 border-white dark:border-[#020b00]">
+              <div className="w-14 h-14 rounded-full p-[2px] bg-[#233818] dark:bg-[#D4E600]">
+                <div className="w-full h-full rounded-full overflow-hidden bg-[#EBF0DC] dark:bg-[#0D160D] border-2 border-[#F4F6F0] dark:border-[#060D06]">
                   <img
                     src={resolveServerMedia(featuredEvents[0]?.banner_url || featuredEvents[0]?.cover_image, '/web-hero/C48A0775.jpg')}
                     alt="Events"
@@ -631,17 +649,17 @@ const Home = () => {
                   />
                 </div>
               </div>
-              <span className="text-[0.6875rem] font-medium text-gray-700 dark:text-gray-300">Events</span>
+              <span className="text-[0.6875rem] font-medium text-gray-700 dark:text-[#D4DDD4]">{t('nav.events', 'Events')}</span>
             </button>
 
-            {/* Artists Story Circle */}
+            {/* Artists Category Circle */}
             <button
               type="button"
               onClick={() => navigate('/discovery?tab=artists')}
               className="flex flex-col items-center gap-1.5 flex-shrink-0"
             >
-              <div className="w-14 h-14 rounded-full p-[2px] bg-gradient-to-tr from-[#d3da0c] via-[#a3e635] to-[#d3da0c]">
-                <div className="w-full h-full rounded-full overflow-hidden bg-[#0a1207] border-2 border-white dark:border-[#020b00]">
+              <div className="w-14 h-14 rounded-full p-[2px] bg-[#233818] dark:bg-[#D4E600]">
+                <div className="w-full h-full rounded-full overflow-hidden bg-[#EBF0DC] dark:bg-[#0D160D] border-2 border-[#F4F6F0] dark:border-[#060D06]">
                   <img
                     src={resolveServerMedia(featuredDJs[0]?.avatar_url, '/web-hero/C48A0916.jpg')}
                     alt="Artists"
@@ -656,17 +674,17 @@ const Home = () => {
                   />
                 </div>
               </div>
-              <span className="text-[0.6875rem] font-medium text-gray-700 dark:text-gray-300">Artists</span>
+              <span className="text-[0.6875rem] font-medium text-gray-700 dark:text-[#D4DDD4]">{t('nav.artists', 'Artists')}</span>
             </button>
 
-            {/* Venues Story Circle */}
+            {/* Venues Category Circle */}
             <button
               type="button"
               onClick={() => navigate('/discovery?tab=venues')}
               className="flex flex-col items-center gap-1.5 flex-shrink-0"
             >
-              <div className="w-14 h-14 rounded-full p-[2px] bg-gradient-to-tr from-[#d3da0c] via-[#a3e635] to-[#d3da0c]">
-                <div className="w-full h-full rounded-full overflow-hidden bg-[#0a1207] border-2 border-white dark:border-[#020b00]">
+              <div className="w-14 h-14 rounded-full p-[2px] bg-[#233818] dark:bg-[#D4E600]">
+                <div className="w-full h-full rounded-full overflow-hidden bg-[#EBF0DC] dark:bg-[#0D160D] border-2 border-[#F4F6F0] dark:border-[#060D06]">
                   <img
                     src="/web-hero/C48A0889.jpg"
                     alt="Venues"
@@ -681,7 +699,7 @@ const Home = () => {
                   />
                 </div>
               </div>
-              <span className="text-[0.6875rem] font-medium text-gray-700 dark:text-gray-300">Venues</span>
+              <span className="text-[0.6875rem] font-medium text-gray-700 dark:text-[#D4DDD4]">{t('cityGuide.venues', 'Venues')}</span>
             </button>
 
             {/* More Circle */}
@@ -690,17 +708,15 @@ const Home = () => {
               onClick={() => navigate('/discovery')}
               className="flex flex-col items-center gap-1.5 flex-shrink-0"
             >
-              <div className="w-14 h-14 rounded-full p-[1.5px] bg-black/15 dark:bg-white/20">
-                <div className="w-full h-full rounded-full bg-neutral-100 dark:bg-[#0d140a] border-2 border-white dark:border-[#020b00] flex items-center justify-center text-[#020b00] dark:text-white">
-                  <MoreHorizontal className="w-5 h-5" />
-                </div>
+              <div className="w-14 h-14 rounded-full bg-neutral-100 dark:bg-[#142014] border border-black/15 dark:border-white/[0.12] flex items-center justify-center text-[#020b00] dark:text-[#D4DDD4]">
+                <MoreHorizontal className="w-5 h-5" />
               </div>
-              <span className="text-[0.6875rem] font-medium text-gray-700 dark:text-gray-300">More</span>
+              <span className="text-[0.6875rem] font-medium text-gray-700 dark:text-[#D4DDD4]">{t('nav.more', 'More')}</span>
             </button>
           </div>
         </div>
 
-        {/* Primary Featured Event Hero Card (Matches Reference Visual & Past Events Slideshow) */}
+        {/* Primary Featured Event Hero Card */}
         {!isLoading && (
           <div className="px-4 mb-5">
             {(() => {
@@ -708,14 +724,18 @@ const Home = () => {
               if (hasActiveUpcoming) {
                 const heroEvent = activeUpcomingEvents[0];
                 const heroSlug = getEntitySlug(heroEvent);
-                const eventDateStr = heroEvent.start_date
-                  ? new Date(heroEvent.start_date).toLocaleDateString('en-US', {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                    })
+                const heroDateObj = heroEvent.start_date ? new Date(heroEvent.start_date) : null;
+                const eventDateStr = heroDateObj && !isNaN(heroDateObj.getTime())
+                  ? `${heroDateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} • ${heroDateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`
                   : 'Upcoming';
-                const heroVenue = heroEvent.venue_name || heroEvent.city_name || userCity;
+                const heroCity = (heroEvent.city || heroEvent.venue_name || userCity || '').replace(/^\w/, (c) => c.toUpperCase());
+                const heroTierPrices = (heroEvent.ticket_tiers || [])
+                  .map((tier) => Number(tier?.price))
+                  .filter((p) => Number.isFinite(p) && p > 0);
+                const heroStartPrice = heroTierPrices.length > 0
+                  ? Math.min(...heroTierPrices)
+                  : Number((heroEvent as any).ticket_price || 0);
+                const heroCurrency = heroEvent.ticket_tiers?.[0]?.currency === 'USD' ? '$' : '¥';
                 const heroImage =
                   heroEvent.flyer_image ||
                   heroEvent.cover_image ||
@@ -725,39 +745,58 @@ const Home = () => {
                 return (
                   <div
                     onClick={() => navigate(`/events/${heroSlug}`)}
-                    className="relative h-[205px] rounded-2xl overflow-hidden border border-white/10 shadow-xl cursor-pointer group active:scale-[0.99] transition-transform"
+                    className="relative min-h-[220px] rounded-2xl overflow-hidden bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.14] shadow-xl cursor-pointer group active:scale-[0.99] transition-transform"
                   >
                     <img
                       src={heroImage}
                       alt={heroEvent.title}
                       className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).src = '/web-hero/C48A0775.jpg';
+                      }}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent" />
-                    <div className="absolute bottom-0 left-0 right-0 p-4 flex items-end justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <span className="inline-block px-2 py-0.5 rounded-full bg-[#d3da0c]/20 text-[#d3da0c] text-[0.625rem] font-extrabold uppercase mb-1">
-                          Upcoming Event
+                    <div
+                      className="absolute inset-0 pointer-events-none"
+                      style={{
+                        background:
+                          'linear-gradient(to top, #060D06 0%, rgba(6, 13, 6, 0.78) 52%, rgba(6, 13, 6, 0.12) 100%)',
+                      }}
+                    />
+                    <div className="relative z-10 min-h-[220px] p-4 flex flex-col justify-between gap-6">
+                      <div>
+                        <span className="inline-block px-2.5 py-1 rounded-full bg-[#060D06]/75 backdrop-blur-md border border-white/15 text-[#D4E600] text-[0.625rem] font-extrabold uppercase tracking-wider">
+                          {t('home.upcomingEventBadge', 'Upcoming Event')}
                         </span>
-                        <h2 className="text-white font-display font-extrabold text-xl leading-tight truncate mb-1">
+                      </div>
+
+                      <div className="space-y-2.5">
+                        <h2 className="text-white font-display font-extrabold text-xl leading-snug line-clamp-2 break-words drop-shadow-sm">
                           {heroEvent.title}
                         </h2>
-                        <div className="flex items-center gap-1.5 text-gray-300 text-xs">
-                          <Calendar className="w-3.5 h-3.5 text-[#d3da0c] flex-shrink-0" />
+                        <div className="flex items-center gap-1.5 text-[#D4DDD4] text-xs">
+                          <Calendar className="w-3.5 h-3.5 text-[#D4E600] flex-shrink-0" />
                           <span className="truncate">
-                            {eventDateStr} • {heroVenue}
+                            {eventDateStr}{heroCity ? ` • ${heroCity}` : ''}
                           </span>
                         </div>
+                        <div className="flex items-center justify-between gap-3 pt-0.5">
+                          <span className="text-white font-bold text-sm">
+                            {heroStartPrice > 0
+                              ? `${t('events.fromPrefix', 'From')} ${heroCurrency}${heroStartPrice}`
+                              : t('events.free', 'Free')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/events/${heroSlug}`);
+                            }}
+                            className="flex-shrink-0 px-4 py-2 rounded-full bg-[#060D06] text-[#D4E600] border border-[#D4E600]/45 dark:border-transparent dark:bg-[#D4E600] dark:text-[#060D06] font-bold text-xs shadow-lg active:scale-95 transition-transform"
+                          >
+                            {t('eventCard.getTickets', 'Get Tickets')}
+                          </button>
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/events/${heroSlug}`);
-                        }}
-                        className="flex-shrink-0 px-4 py-2 rounded-full bg-[#d3da0c] text-black font-extrabold text-xs shadow-lg active:scale-95 transition-transform"
-                      >
-                        Get Tickets
-                      </button>
                     </div>
                   </div>
                 );
@@ -800,7 +839,7 @@ const Home = () => {
                     <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-[#d3da0c]/40 text-[#d3da0c] text-[0.625rem] font-extrabold uppercase">
                         <Star className="w-3 h-3 text-[#d3da0c] fill-[#d3da0c]" />
-                        Featured Event
+                        {t('home.featuredEventBadge', 'Featured Event')}
                       </span>
 
                       {/* Dots pagination */}
@@ -858,7 +897,7 @@ const Home = () => {
                         </h2>
                         <div className="flex items-center gap-1.5 text-gray-300 text-xs">
                           <Camera className="w-3.5 h-3.5 text-[#d3da0c] flex-shrink-0" />
-                          <span className="truncate">View Photos & Highlights</span>
+                          <span className="truncate">{t('home.viewPhotosHighlights', 'View Photos & Highlights')}</span>
                         </div>
                       </div>
                       <button
@@ -869,7 +908,7 @@ const Home = () => {
                         }}
                         className="flex-shrink-0 px-4 py-2 rounded-full bg-[#d3da0c] text-black font-extrabold text-xs shadow-lg active:scale-95 transition-transform"
                       >
-                        View Event
+                        {t('home.viewEvent', 'View Event')}
                       </button>
                     </div>
                   </div>
@@ -885,14 +924,14 @@ const Home = () => {
                   <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <h2 className="text-white font-display font-extrabold text-lg leading-tight truncate mb-1">
-                        Discover Events & Nightlife
+                        {t('home.discoverNightlifeTitle', 'Discover Events & Nightlife')}
                       </h2>
                       <p className="text-gray-400 text-xs">
-                        Stay tuned for upcoming parties, club nights and live performances.
+                        {t('home.discoverNightlifeDesc', 'Stay tuned for upcoming parties, club nights and live performances.')}
                       </p>
                     </div>
                     <span className="flex-shrink-0 px-3.5 py-1.5 rounded-full bg-[#d3da0c] text-black font-extrabold text-xs shadow-lg">
-                      Explore
+                      {t('nav.explore', 'Explore')}
                     </span>
                   </div>
                 </div>
@@ -912,7 +951,7 @@ const Home = () => {
         {trendingReels.length > 0 && (
           <div className="mb-6">
             <div className="px-4 mb-2.5 flex items-center justify-between">
-              <h2 className="text-[#020b00] dark:text-white font-bold text-base tracking-tight">Trending Reels</h2>
+              <h2 className="text-[#020b00] dark:text-white font-bold text-base tracking-tight">{t('home.trendingReels', 'Trending Reels')}</h2>
               <button
                 type="button"
                 onClick={() => navigate('/reels')}
@@ -923,33 +962,49 @@ const Home = () => {
               </button>
             </div>
             <div className="flex gap-3 overflow-x-auto hide-scrollbar px-4 pb-1">
-              {trendingReels.slice(0, 6).map((reel) => (
-                <button
-                  key={reel.id}
-                  type="button"
-                  onClick={() => navigate(`/reels?id=${reel.id}`)}
-                  className="relative w-28 h-40 rounded-2xl overflow-hidden flex-shrink-0 border border-white/10 group active:scale-95 transition-transform text-left"
-                >
-                  <img
-                    src={reel.thumbnail_url || '/web-hero/C48A0758.jpg'}
-                    alt={reel.title || 'Reel'}
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    loading="lazy"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
-                  <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 backdrop-blur-md flex items-center justify-center border border-white/15">
-                    <Play className="w-3 h-3 text-[#d3da0c] fill-[#d3da0c] ml-0.5" />
-                  </div>
-                  <div className="absolute bottom-2 left-2 right-2">
-                    <p className="text-[0.625rem] font-bold text-[#d3da0c] truncate">
-                      @{reel.author?.username || 'soundit'}
-                    </p>
-                    <p className="text-[0.6875rem] font-semibold text-white leading-tight line-clamp-2">
-                      {reel.title || reel.caption || 'Watch Reel'}
-                    </p>
-                  </div>
-                </button>
-              ))}
+              {trendingReels.slice(0, 6).map((reel, idx) => {
+                const posterSrc = getReelPoster(reel, idx);
+                return (
+                  <button
+                    key={reel.id}
+                    type="button"
+                    onClick={() => navigate(`/reels?id=${reel.id}`)}
+                    className="relative w-32 h-24 rounded-2xl overflow-hidden flex-shrink-0 bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.14] group active:scale-95 transition-transform text-left"
+                  >
+                    <img
+                      src={posterSrc}
+                      alt={reel.title || 'Reel'}
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                      onError={(e) => {
+                        const img = e.currentTarget as HTMLImageElement;
+                        if (!img.dataset.fallback) {
+                          img.dataset.fallback = '1';
+                          img.src = REEL_POSTER_FALLBACKS[idx % REEL_POSTER_FALLBACKS.length];
+                        }
+                      }}
+                    />
+                    <div
+                      className="absolute inset-0 pointer-events-none"
+                      style={{
+                        background:
+                          'linear-gradient(to top, rgba(6, 13, 6, 0.92) 0%, rgba(6, 13, 6, 0.35) 55%, rgba(6, 13, 6, 0.1) 100%)',
+                      }}
+                    />
+                    <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#060D06]/70 backdrop-blur-md flex items-center justify-center border border-white/15">
+                      <Play className="w-3 h-3 text-[#D4E600] fill-[#D4E600] ml-0.5" />
+                    </div>
+                    <div className="absolute bottom-2 left-2.5 right-2.5">
+                      <p className="text-[0.625rem] font-bold text-[#D4E600] truncate">
+                        @{reel.author?.username || 'soundit'}
+                      </p>
+                      <p className="text-[0.6875rem] font-semibold text-white leading-tight line-clamp-2">
+                        {reel.title || reel.caption || 'Watch Reel'}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -969,8 +1024,8 @@ const Home = () => {
         {!isLoading && mobileDateFilter === 'all' && featuredEvents.length > 0 && (
           <div className="mb-6">
             <MobileSectionHeader
-              label="Hot this week"
-              title="Popular Events"
+              label={t('home.hotThisWeek', 'Hot this week')}
+              title={t('home.popularEvents', 'Popular Events')}
               seeAllPath="/events"
               accentColor="#d3da0c"
             />
@@ -988,11 +1043,11 @@ const Home = () => {
             <MobileSectionHeader
               title={
                 mobileDateFilter === 'past' || (!hasActiveUpcoming && filteredMobileEvents.length === 0)
-                  ? 'Past Events'
-                  : 'Upcoming Events'
+                  ? t('events.pastEvents', 'Past Events')
+                  : t('home.upcomingEvents', 'Upcoming Events')
               }
               seeAllPath="/events"
-              seeAllLabel="View all"
+              seeAllLabel={t('home.viewAll', 'View all')}
               accentColor="#d3da0c"
             />
             {displayListEvents.length > 0 ? (
@@ -1003,7 +1058,7 @@ const Home = () => {
               </div>
             ) : (
               <p className="px-4 text-sm text-gray-400">
-                {mobileDateFilter === 'past' ? 'No past events found in this city.' : 'No events match this filter.'}
+                {mobileDateFilter === 'past' ? t('home.noPastEventsInCity', 'No past events found in this city.') : t('home.noEventsMatchFilter', 'No events match this filter.')}
               </p>
             )}
           </div>
@@ -1013,8 +1068,8 @@ const Home = () => {
         {featuredDJs.length > 0 && (
           <div className="mb-6">
             <MobileSectionHeader
-              label="Top performers"
-              title="Featured Artists"
+              label={t('home.topPerformers', 'Top performers')}
+              title={t('home.featuredArtists', 'Featured Artists')}
               seeAllPath="/discovery?tab=artists"
               accentColor="#d3da0c"
             />
@@ -1034,17 +1089,17 @@ const Home = () => {
         {/* Discover Categories mini grid */}
         <div className="mb-6">
           <MobileSectionHeader
-            label="Explore"
-            title="Discover Ecosystem"
+            label={t('nav.explore', 'Explore')}
+            title={t('home.discoverEcosystem', 'Discover Ecosystem')}
             seeAllPath="/discovery"
             accentColor="#d3da0c"
           />
           <div className="grid grid-cols-2 gap-3 px-4">
             {[
-              { title: 'Artists', image: '/web-hero/C48A0916.jpg', count: `${cityGuideCounts.artists || 0}`, path: '/discovery?tab=artists' },
-              { title: 'Businesses', image: '/party_crowd_bg.jpg', count: `${cityGuideCounts.businesses || 0}`, path: '/discovery?tab=businesses' },
-              { title: 'Venues', image: '/web-hero/C48A0889.jpg', count: `${cityGuideCounts.venues || 0}`, path: '/discovery?tab=venues' },
-              { title: 'Vendors', image: '/about-bg.jpg', count: `${cityGuideCounts.vendors || 0}`, path: '/discovery?tab=vendors' },
+              { title: t('nav.artists', 'Artists'), image: '/web-hero/C48A0916.jpg', count: `${cityGuideCounts.artists || 0}`, path: '/discovery?tab=artists' },
+              { title: t('discovery.businesses', 'Businesses'), image: '/party_crowd_bg.jpg', count: `${cityGuideCounts.businesses || 0}`, path: '/discovery?tab=businesses' },
+              { title: t('cityGuide.venues', 'Venues'), image: '/web-hero/C48A0889.jpg', count: `${cityGuideCounts.venues || 0}`, path: '/discovery?tab=venues' },
+              { title: t('nav.events', 'Events'), image: '/about-bg.jpg', count: `${cityGuideCounts.events || 0}`, path: '/events' },
             ].map((item) => (
               <Link
                 key={item.title}
@@ -1058,7 +1113,7 @@ const Home = () => {
                     <div className="text-white font-bold text-sm">{item.title}</div>
                     <div className="flex items-center gap-1">
                       <div className="w-1.5 h-1.5 rounded-full bg-[#d3da0c]" />
-                      <span className="text-gray-300 text-[0.6875rem]">{item.count} listed</span>
+                      <span className="text-gray-300 text-[0.6875rem]">{item.count} {t('home.listed', 'listed')}</span>
                     </div>
                   </div>
                   <ArrowRight className="w-4 h-4 text-[#d3da0c]" />
@@ -1068,59 +1123,101 @@ const Home = () => {
           </div>
         </div>
 
-        {/* Story Preview Modal */}
-        {activeStoryPreview && (
-          <div className="fixed inset-0 z-[80] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
-            <div className="relative w-full max-w-sm rounded-3xl overflow-hidden border border-white/15 bg-[#091206] shadow-2xl">
-              <div className="relative h-80">
-                <img
-                  src={activeStoryPreview.image}
-                  alt={activeStoryPreview.title}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#091206] via-black/30 to-black/40" />
-                <button
-                  type="button"
-                  onClick={() => setActiveStoryPreview(null)}
-                  className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center border border-white/15"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-                <div className="absolute bottom-4 left-4 right-4">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#d3da0c] text-black text-[0.625rem] font-extrabold uppercase tracking-wider mb-2">
-                    <Radio className="w-3 h-3" /> Sound It Story
-                  </span>
-                  <h3 className="text-white font-bold text-xl">{activeStoryPreview.title}</h3>
-                  <p className="text-gray-300 text-xs mt-1">{activeStoryPreview.subtitle}</p>
-                </div>
-              </div>
-              <div className="p-4 flex gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const target = activeStoryPreview.ctaPath;
-                    setActiveStoryPreview(null);
-                    navigate(target);
-                  }}
-                  className="flex-1 py-3 rounded-full bg-[#d3da0c] text-black font-extrabold text-xs uppercase tracking-wider"
-                >
-                  {activeStoryPreview.ctaLabel}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveStoryPreview(null)}
-                  className="px-4 py-3 rounded-full bg-white/10 text-white font-semibold text-xs"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Create Bottom Action Sheet (Post a Recap / Upload a Reel / Create a Post) */}
+        {typeof document !== 'undefined' &&
+          createPortal(
+            <AnimatePresence>
+              {showCreateSheet && (
+                <>
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={() => setShowCreateSheet(false)}
+                    className="fixed inset-0 bg-black/65 backdrop-blur-sm z-[100]"
+                  />
+                  <motion.div
+                    data-modal-open="true"
+                    initial={{ y: '100%' }}
+                    animate={{ y: 0 }}
+                    exit={{ y: '100%' }}
+                    transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+                    className="fixed inset-x-0 bottom-0 z-[100] rounded-t-3xl bg-white dark:bg-[#0D160D] border-t border-black/10 dark:border-[#D4E600]/[0.14] p-5 text-[#020b00] dark:text-white pb-[calc(2rem+env(safe-area-inset-bottom,0px))]"
+                  >
+                    <div className="w-12 h-1 bg-black/15 dark:bg-white/20 rounded-full mx-auto mb-4" />
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <h3 className="text-lg font-extrabold text-[#020b00] dark:text-white">
+                          {t('home.createSheetTitle', 'Create & Share')}
+                        </h3>
+                        <p className="text-xs text-gray-600 dark:text-[#9AA89A]">
+                          {t('home.createSheetSubtitle', 'Share event moments, video highlights, or community posts')}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowCreateSheet(false)}
+                        aria-label={t('common.close', 'Close')}
+                        className="w-8 h-8 rounded-full bg-black/5 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] flex items-center justify-center text-gray-600 dark:text-gray-300"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {[
+                        {
+                          title: t('home.postRecap', 'Post a Recap'),
+                          desc: t('home.postRecapDesc', 'Share photo highlights & memories from an event'),
+                          icon: Camera,
+                          path: '/recaps?create=post&kind=recap',
+                        },
+                        {
+                          title: t('home.uploadReel', 'Upload a Reel'),
+                          desc: t('home.uploadReelDesc', 'Share a vertical nightlife or DJ video clip'),
+                          icon: Video,
+                          path: '/recaps?create=reel',
+                        },
+                        {
+                          title: t('home.createPost', 'Create a Post'),
+                          desc: t('home.createPostDesc', 'Start a discussion or share a community update'),
+                          icon: FileText,
+                          path: '/recaps?create=post',
+                        },
+                      ].map((action) => {
+                        const Icon = action.icon;
+                        return (
+                          <button
+                            key={action.title}
+                            type="button"
+                            onClick={() => {
+                              setShowCreateSheet(false);
+                              navigate(action.path);
+                            }}
+                            className="w-full flex items-center gap-3.5 p-3.5 rounded-2xl bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] hover:border-[#233818] dark:hover:border-[#D4E600] active:scale-[0.99] transition-all text-left"
+                          >
+                            <div className="w-11 h-11 rounded-xl bg-[#d3da0c]/20 dark:bg-[#D4E600]/15 border border-[#233818]/30 dark:border-[#D4E600]/30 flex items-center justify-center text-[#233818] dark:text-[#D4E600] shrink-0">
+                              <Icon className="w-5 h-5" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-sm font-bold text-[#020b00] dark:text-white">{action.title}</div>
+                              <div className="text-xs text-gray-600 dark:text-[#9AA89A] truncate">{action.desc}</div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-gray-400 dark:text-[#9AA89A] shrink-0" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>,
+            document.body
+          )}
       </section>
 
       {/* ==================== DESKTOP HOME (hidden on mobile) ==================== */}
-      <div className="hidden md:block bg-[#060608]">
+      <div className="hidden md:block bg-white dark:bg-[#060608] text-[#020b00] dark:text-white transition-colors duration-200">
         {/* ==================== 1. HERO SECTION ==================== */}
         <section ref={heroRef} className="relative min-h-[88dvh] flex items-center overflow-hidden bg-[#050507]">
           {/* Right-weighted DJ & Crowd Photography Slideshow */}
@@ -1261,7 +1358,7 @@ const Home = () => {
         </section>
 
         {/* ==================== 2. WHAT WE DO (Reference 6-Card Photo Grid — Informational Only) ==================== */}
-        <section className="py-16 lg:py-20 relative border-t border-white/5">
+        <section className="py-16 lg:py-20 relative border-t border-black/5 dark:border-[#D4E600]/[0.14]">
           <div className="max-w-7xl mx-auto px-6 lg:px-10">
             {/* Section Header Row matching Reference Image */}
             <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 mb-12">
@@ -1274,16 +1371,16 @@ const Home = () => {
                 className="max-w-xl"
               >
                 <div className="flex items-center gap-3 mb-3">
-                  <span className="text-[#38bdf8] text-xs font-bold tracking-[0.25em] uppercase">
-                    WHAT WE DO
+                  <span className="text-[#0284c7] dark:text-[#38bdf8] text-xs font-bold tracking-[0.25em] uppercase">
+                    {t('home.whatWeDoKicker', 'WHAT WE DO')}
                   </span>
-                  <span className="h-[1.5px] w-10 bg-[#38bdf8]/60 rounded-full" />
+                  <span className="h-[1.5px] w-10 bg-[#0284c7]/60 dark:bg-[#38bdf8]/60 rounded-full" />
                 </div>
                 <h2 className="text-3xl lg:text-4xl font-extrabold text-[#020b00] dark:text-white tracking-tight mb-2.5">
-                  One company, many ways to create
+                  {t('home.whatWeDoTitle', 'One company, many ways to create')}
                 </h2>
                 <p className="text-gray-600 dark:text-gray-400 text-base">
-                  Connecting people through music, culture and unforgettable experiences.
+                  {t('home.whatWeDoSubtitle', 'Connecting people through music, culture and unforgettable experiences.')}
                 </p>
               </motion.div>
 
@@ -1299,7 +1396,7 @@ const Home = () => {
                 {/* Decorative Neon Yellow Brush Stroke SVG */}
                 <svg
                   viewBox="0 0 140 42"
-                  className="w-28 h-9 shrink-0 text-[#d3da0c]"
+                  className="w-28 h-9 shrink-0 text-[#233818] dark:text-[#d3da0c]"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
                   aria-hidden="true"
@@ -1344,7 +1441,7 @@ const Home = () => {
                     whileInView="visible"
                     viewport={{ once: true }}
                     variants={sectionVariants}
-                    className="group relative rounded-2xl bg-[#0d0f14] border border-white/10 hover:border-white/20 overflow-hidden min-h-[245px] p-6 flex flex-col justify-between transition-all duration-300 shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
+                    className="group relative rounded-2xl bg-neutral-50 dark:bg-[#0d0f14] border border-black/10 dark:border-[#D4E600]/[0.14] hover:border-black/20 dark:hover:border-white/20 overflow-hidden min-h-[245px] p-6 flex flex-col justify-between transition-all duration-300 shadow-sm dark:shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
                   >
                     {/* Right/Top Background Photo from /web-hero/ */}
                     <div className="absolute top-0 right-0 w-[78%] h-[78%] overflow-hidden pointer-events-none">
@@ -1355,14 +1452,14 @@ const Home = () => {
                         loading="lazy"
                       />
                       {/* Smooth blend into card background */}
-                      <div className="absolute inset-0 bg-gradient-to-r from-[#0d0f14] via-[#0d0f14]/45 to-transparent" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0d0f14] via-[#0d0f14]/35 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-r from-neutral-50 via-neutral-50/75 to-transparent dark:from-[#0d0f14] dark:via-[#0d0f14]/45 dark:to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-neutral-50 via-neutral-50/75 to-transparent dark:from-[#0d0f14] dark:via-[#0d0f14]/35 dark:to-transparent" />
                     </div>
 
                     {/* Top Row: Icon Badge Only */}
                     <div className="relative z-10 flex items-start justify-between gap-3">
                       <div
-                        className="w-12 h-12 rounded-xl bg-[#131722]/90 border border-white/10 flex items-center justify-center shadow-lg"
+                        className="w-12 h-12 rounded-xl bg-white/90 dark:bg-[#131722]/90 border border-black/10 dark:border-[#D4E600]/[0.14] flex items-center justify-center shadow-lg"
                         style={{ boxShadow: `0 0 20px ${item.iconColor}20` }}
                       >
                         <Icon className="w-6 h-6" style={{ color: item.iconColor }} />
@@ -1371,10 +1468,10 @@ const Home = () => {
 
                     {/* Bottom Row: Title + Description */}
                     <div className="relative z-10 mt-14">
-                      <h3 className="text-white font-bold text-lg mb-1.5">
+                      <h3 className="text-[#020b00] dark:text-white font-bold text-lg mb-1.5">
                         {item.title}
                       </h3>
-                      <p className="text-gray-400 text-sm leading-relaxed">
+                      <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
                         {item.description}
                       </p>
                     </div>
@@ -1408,17 +1505,16 @@ const Home = () => {
                 className="lg:col-span-6"
               >
                 <span className="inline-block text-[#d3da0c] text-xs font-bold tracking-[0.28em] uppercase mb-3">
-                  THE APP
+                  {t('home.theAppKicker', 'THE APP')}
                 </span>
                 <h2 className="text-4xl lg:text-6xl font-extrabold text-white tracking-tight mb-2">
-                  Sound It App
+                  {t('home.theAppTitle', 'Sound It App')}
                 </h2>
                 <p className="text-xl lg:text-2xl font-bold text-white/95 mb-4">
-                  Events. DJs. Vendors. Venues. Spots.
+                  {t('home.theAppTagline', 'Events. DJs. Venues. Entertainment.')}
                 </p>
                 <p className="text-gray-300/85 text-base lg:text-lg leading-relaxed max-w-md mb-8">
-                  Discover what&apos;s happening around you, connect with the community, and never
-                  miss a vibe.
+                  {t('home.theAppDesc', "Discover what's happening around you, connect with the community, and never miss a vibe.")}
                 </p>
 
                 {/* Google Play Testing Button matching reference image */}
@@ -1527,28 +1623,28 @@ const Home = () => {
             <div className="flex items-end justify-between mb-10">
               <div>
                 <div className="flex items-center gap-3 mb-2.5">
-                  <span className="text-[#d3da0c] text-xs font-bold tracking-[0.25em] uppercase">
-                    UPCOMING EVENTS
+                  <span className="text-[#233818] dark:text-[#d3da0c] text-xs font-bold tracking-[0.25em] uppercase">
+                    {t('home.upcomingEventsUpper', 'UPCOMING EVENTS')}
                   </span>
-                  <span className="h-[1.5px] w-10 bg-[#d3da0c]/70 rounded-full" />
+                  <span className="h-[1.5px] w-10 bg-[#233818]/70 dark:bg-[#d3da0c]/70 rounded-full" />
                 </div>
                 <h2 className="text-3xl lg:text-4xl font-extrabold text-[#020b00] dark:text-white tracking-tight">
-                  Events You Don&apos;t Want to Miss
+                  {t('home.dontMissTitle', "Events You Don't Want to Miss")}
                 </h2>
               </div>
               <div className="flex items-center gap-4">
                 <Link
                   to="/recaps"
-                  className="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-gray-300 hover:text-white hover:border-[#d3da0c]/50 transition-all"
+                  className="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/5 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-[#020b00] dark:hover:text-white hover:border-[#233818] dark:hover:border-[#d3da0c]/50 transition-all"
                 >
-                  <Camera className="w-3.5 h-3.5 text-[#d3da0c]" />
-                  <span>Past Events Recaps</span>
+                  <Camera className="w-3.5 h-3.5 text-[#233818] dark:text-[#d3da0c]" />
+                  <span>{t('home.pastEventsRecaps', 'Past Events Recaps')}</span>
                 </Link>
                 <Link
                   to="/events"
-                  className="inline-flex items-center gap-2 text-[#d3da0c] text-sm font-bold hover:gap-3 transition-all"
+                  className="inline-flex items-center gap-2 text-[#233818] dark:text-[#d3da0c] text-sm font-bold hover:gap-3 transition-all"
                 >
-                  <span>View All Events</span>
+                  <span>{t('home.viewAllEvents', 'View All Events')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
@@ -1564,7 +1660,7 @@ const Home = () => {
                       onClick={() =>
                         upcomingScrollRef.current?.scrollBy({ left: -340, behavior: 'smooth' })
                       }
-                      className="hidden lg:flex absolute -left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#141720]/90 border border-white/15 text-white items-center justify-center hover:border-[#d3da0c] hover:text-[#d3da0c] transition-all shadow-xl"
+                      className="hidden lg:flex absolute -left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/95 dark:bg-[#141720]/90 border border-black/10 dark:border-white/15 text-[#020b00] dark:text-white items-center justify-center hover:border-[#233818] dark:hover:border-[#d3da0c] hover:text-[#233818] dark:hover:text-[#d3da0c] transition-all shadow-xl"
                     >
                       <ChevronLeft className="w-5 h-5" />
                     </button>
@@ -1575,7 +1671,7 @@ const Home = () => {
                       onClick={() =>
                         upcomingScrollRef.current?.scrollBy({ left: 340, behavior: 'smooth' })
                       }
-                      className="hidden lg:flex absolute -right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#141720]/90 border border-white/15 text-white items-center justify-center hover:border-[#d3da0c] hover:text-[#d3da0c] transition-all shadow-xl"
+                      className="hidden lg:flex absolute -right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/95 dark:bg-[#141720]/90 border border-black/10 dark:border-white/15 text-[#020b00] dark:text-white items-center justify-center hover:border-[#233818] dark:hover:border-[#d3da0c] hover:text-[#233818] dark:hover:text-[#d3da0c] transition-all shadow-xl"
                     >
                       <ChevronRight className="w-5 h-5" />
                     </button>
@@ -1601,7 +1697,7 @@ const Home = () => {
 
                     return (
                       <Link key={ev.id} to={`/events/${ev.id}`}>
-                        <div className="group relative h-[280px] rounded-2xl overflow-hidden bg-[#101218] border border-white/10 hover:border-[#d3da0c]/60 transition-all duration-300 shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
+                        <div className="group relative h-[280px] rounded-2xl overflow-hidden bg-neutral-900 dark:bg-[#101218] border border-black/10 dark:border-[#D4E600]/[0.14] hover:border-[#233818] dark:hover:border-[#d3da0c]/60 transition-all duration-300 shadow-lg dark:shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
                           <img
                             src={ev.flyer_image || '/web-hero/C48A0889.jpg'}
                             alt={ev.title}
@@ -1638,7 +1734,7 @@ const Home = () => {
                 </div>
               </div>
             ) : (
-              <div className="rounded-2xl bg-[#0d0f14] border border-white/10 p-10 text-center text-gray-400">
+              <div className="rounded-2xl bg-neutral-50 dark:bg-[#0d0f14] border border-black/10 dark:border-[#D4E600]/[0.14] p-10 text-center text-gray-600 dark:text-gray-400">
                 No upcoming live events at the moment. Check back soon!
               </div>
             )}
@@ -1646,7 +1742,7 @@ const Home = () => {
         </section>
 
         {/* ==================== 5. FEATURED DJS ==================== */}
-        <section className="py-12 relative border-t border-white/5">
+        <section className="py-12 relative border-t border-black/5 dark:border-[#D4E600]/[0.14]">
           <div className="max-w-7xl mx-auto px-6 lg:px-10">
             <motion.div
               custom={0}
@@ -1657,13 +1753,13 @@ const Home = () => {
               className="flex items-end justify-between mb-6"
             >
               <div>
-                <span className="inline-block text-[#00E5FF] text-xs font-bold tracking-[0.22em] uppercase mb-1">
-                  Top Performers
+                <span className="inline-block text-[#0891b2] dark:text-[#00E5FF] text-xs font-bold tracking-[0.22em] uppercase mb-1">
+                  {t('home.topPerformers', 'Top Performers')}
                 </span>
-                <h2 className="text-2xl lg:text-3xl font-extrabold text-[#020b00] dark:text-white">Featured DJs &amp; Artists</h2>
+                <h2 className="text-2xl lg:text-3xl font-extrabold text-[#020b00] dark:text-white">{t('home.featuredDjsTitle', 'Featured DJs & Artists')}</h2>
               </div>
-              <Link to="/artists" className="flex items-center gap-1 text-[#00E5FF] text-sm font-semibold">
-                All Artists <ChevronRight className="w-4 h-4" />
+              <Link to="/artists" className="flex items-center gap-1 text-[#0891b2] dark:text-[#00E5FF] text-sm font-semibold">
+                {t('home.allArtists', 'All Artists')} <ChevronRight className="w-4 h-4" />
               </Link>
             </motion.div>
 
@@ -1692,7 +1788,7 @@ const Home = () => {
         </section>
 
         {/* ==================== 6. OUR PLATFORMS & WEBSITES (Single Section with the 4 External Links) ==================== */}
-        <section className="py-16 relative border-t border-white/5">
+        <section className="py-16 relative border-t border-black/5 dark:border-[#D4E600]/[0.14]">
           <div className="max-w-7xl mx-auto px-6 lg:px-10 relative">
             <motion.div
               custom={0}
@@ -1703,14 +1799,14 @@ const Home = () => {
               className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8"
             >
               <div>
-                <span className="inline-block text-[#d3da0c] text-xs font-bold tracking-[0.22em] uppercase mb-1.5">
+                <span className="inline-block text-[#233818] dark:text-[#d3da0c] text-xs font-bold tracking-[0.22em] uppercase mb-1.5">
                   {t('home.brand.ecoKicker') || 'THE SOUND IT ECOSYSTEM'}
                 </span>
                 <h2 className="text-2xl lg:text-4xl font-extrabold text-[#020b00] dark:text-white">
                   {t('home.brand.ecoTitle') || 'One brand, many platforms'}
                 </h2>
               </div>
-              <Link to="/about" className="hidden sm:flex items-center gap-1 text-[#d3da0c] text-sm font-semibold">
+              <Link to="/about" className="hidden sm:flex items-center gap-1 text-[#233818] dark:text-[#d3da0c] text-sm font-semibold">
                 {t('home.brand.ecoLink') || 'Explore the full ecosystem'} <ChevronRight className="w-4 h-4" />
               </Link>
             </motion.div>
@@ -1727,23 +1823,23 @@ const Home = () => {
                   whileInView="visible"
                   viewport={{ once: true }}
                   variants={sectionVariants}
-                  className="group rounded-2xl bg-[#0d0f14] border border-white/10 hover:border-[#d3da0c]/70 overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
+                  className="group rounded-2xl bg-white dark:bg-[#0d0f14] border border-black/10 dark:border-[#D4E600]/[0.14] hover:border-[#233818]/70 dark:hover:border-[#d3da0c]/70 overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1.5 shadow-sm hover:shadow-md dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
                 >
                   {/* Browser Chrome Header */}
-                  <div className="px-3.5 py-2.5 bg-[#141720] border-b border-white/10 flex items-center justify-between gap-2">
+                  <div className="px-3.5 py-2.5 bg-neutral-100 dark:bg-[#141720] border-b border-black/10 dark:border-[#D4E600]/[0.14] flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
                       <span className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
                       <span className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
                     </div>
-                    <div className="flex-1 mx-2 px-2.5 py-0.5 rounded-md bg-black/50 border border-white/10 text-[0.6875rem] text-gray-300 truncate font-mono text-center">
+                    <div className="flex-1 mx-2 px-2.5 py-0.5 rounded-md bg-white dark:bg-black/50 border border-black/10 dark:border-[#D4E600]/[0.14] text-[0.6875rem] text-gray-600 dark:text-gray-300 truncate font-mono text-center">
                       {site.domain}
                     </div>
-                    <ExternalLink className="w-3.5 h-3.5 text-gray-400 group-hover:text-[#d3da0c] transition-colors shrink-0" />
+                    <ExternalLink className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 group-hover:text-[#233818] dark:group-hover:text-[#d3da0c] transition-colors shrink-0" />
                   </div>
 
                   {/* Actual Website Landing Page Preview (Static optimized preview image — avoids loading 6 live external iframes) */}
-                  <div className="relative h-44 w-full bg-black overflow-hidden">
+                  <div className="relative h-44 w-full bg-neutral-900 dark:bg-black overflow-hidden">
                     <img
                       src={site.screenshot}
                       alt={`${site.name} Landing Page`}
@@ -1754,7 +1850,7 @@ const Home = () => {
                       }}
                       className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0d0f14] via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent dark:from-[#0d0f14]" />
                     <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between">
                       <span
                         className="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold uppercase tracking-wider bg-black/80 backdrop-blur-md border border-white/15"
@@ -1763,7 +1859,7 @@ const Home = () => {
                         {site.badge}
                       </span>
                       <span className="px-2.5 py-1 rounded-full bg-[#d3da0c] text-black text-[0.6875rem] font-bold opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 shadow-lg">
-                        Visit Site <ArrowRight className="w-3 h-3" />
+                        {t('home.visitSite', 'Visit Site')} <ArrowRight className="w-3 h-3" />
                       </span>
                     </div>
                   </div>
@@ -1771,17 +1867,17 @@ const Home = () => {
                   {/* Site Info Footer */}
                   <div className="p-4 flex-1 flex flex-col justify-between">
                     <div>
-                      <h4 className="text-white font-bold text-base group-hover:text-[#d3da0c] transition-colors mb-1">
+                      <h4 className="text-[#020b00] dark:text-white font-bold text-base group-hover:text-[#233818] dark:group-hover:text-[#d3da0c] transition-colors mb-1">
                         {site.name}
                       </h4>
-                      <p className="text-gray-400 text-xs leading-relaxed line-clamp-2">
+                      <p className="text-gray-600 dark:text-gray-400 text-xs leading-relaxed line-clamp-2">
                         {site.description}
                       </p>
                     </div>
-                    <div className="mt-3 pt-2.5 border-t border-white/5 flex items-center justify-between text-xs font-semibold text-[#d3da0c]">
+                    <div className="mt-3 pt-2.5 border-t border-black/5 dark:border-[#D4E600]/[0.14] flex items-center justify-between text-xs font-semibold text-[#233818] dark:text-[#d3da0c]">
                       <span>{site.domain}</span>
                       <span className="inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                        Explore <ArrowRight className="w-3.5 h-3.5" />
+                        {t('nav.explore', 'Explore')} <ArrowRight className="w-3.5 h-3.5" />
                       </span>
                     </div>
                   </div>
@@ -1792,7 +1888,7 @@ const Home = () => {
         </section>
 
         {/* ==================== 7. PLATFORM FEATURES & CITY GUIDE ==================== */}
-        <section className="py-12 relative border-t border-white/5">
+        <section className="py-12 relative border-t border-black/5 dark:border-[#D4E600]/[0.14]">
           <div className="max-w-7xl mx-auto px-6 lg:px-10">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
               {stats.map((stat, index) => {
@@ -1805,13 +1901,13 @@ const Home = () => {
                     whileInView="visible"
                     viewport={{ once: true }}
                     variants={sectionVariants}
-                    className="rounded-2xl bg-[#0d0f14] border border-white/10 p-5 text-center"
+                    className="rounded-2xl bg-neutral-50 dark:bg-[#0d0f14] border border-black/10 dark:border-[#D4E600]/[0.14] p-5 text-center"
                   >
-                    <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#d3da0c]/10 mb-2">
-                      <Icon className="w-5 h-5 text-[#d3da0c]" />
+                    <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#d3da0c]/20 dark:bg-[#d3da0c]/10 mb-2">
+                      <Icon className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
                     </div>
-                    <div className="text-2xl lg:text-3xl font-display text-white mb-0.5">{stat.value}</div>
-                    <div className="text-gray-400 text-xs">{stat.label}</div>
+                    <div className="text-2xl lg:text-3xl font-display text-[#020b00] dark:text-white mb-0.5">{stat.value}</div>
+                    <div className="text-gray-600 dark:text-gray-400 text-xs">{stat.label}</div>
                   </motion.div>
                 );
               })}
@@ -1850,7 +1946,7 @@ const Home = () => {
                   to="/events"
                   className="inline-flex items-center gap-2 px-8 py-4 rounded-full border border-white/25 bg-black/50 text-white font-semibold text-sm hover:border-[#d3da0c] hover:text-[#d3da0c] transition-all"
                 >
-                  Browse Events
+                  {t('home.browseEvents', 'Browse Events')}
                 </Link>
               </div>
             </motion.div>

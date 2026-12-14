@@ -201,11 +201,17 @@ const VerificationCenter = () => {
                 body: JSON.stringify({ action })
             });
             if (res.ok) {
-                toast.success(`Reel ${action}d`);
+                toast.success(
+                    action === 'approve'
+                        ? t('admin.verificationCenter.reelApproved', 'Reel approved')
+                        : action === 'hide'
+                        ? t('admin.verificationCenter.reelHidden', 'Reel hidden')
+                        : t('admin.verificationCenter.reelDeleted', 'Reel deleted')
+                );
                 loadAdminReels();
             }
         } catch {
-            toast.error('Failed to moderate reel');
+            toast.error(t('admin.verificationCenter.failedToModerateReel', 'Failed to moderate reel'));
         }
     };
 
@@ -227,17 +233,17 @@ const VerificationCenter = () => {
                 })
             });
             if (res.ok) {
-                toast.success('Points updated');
+                toast.success(t('admin.verificationCenter.pointsUpdated', 'Points updated'));
                 setAdjustUserId('');
                 setAdjustPointsDelta('');
                 setAdjustReason('');
                 loadPointsOverview();
             } else {
                 const err = await res.json();
-                toast.error(err.detail || 'Failed to adjust points');
+                toast.error(err.detail || t('admin.verificationCenter.failedToAdjustPoints', 'Failed to adjust points'));
             }
         } catch {
-            toast.error('Failed to adjust points');
+            toast.error(t('admin.verificationCenter.failedToAdjustPoints', 'Failed to adjust points'));
         }
     };
 
@@ -436,7 +442,7 @@ const VerificationCenter = () => {
             <div className="bg-white dark:bg-[#111111] rounded-2xl p-8 border border-black/8 dark:border-white/10 shadow-xs dark:shadow-none">
                 <h2 className="text-xl font-semibold text-[#020b00] dark:text-white mb-4 flex items-center gap-2">
                     <Search className="w-5 h-5 text-yellow-700 dark:text-[#d3da0c]" />
-                    Find User & Manage Badge
+                    {t('admin.verificationCenter.findUserManageBadge', 'Find User & Manage Badge')}
                 </h2>
                 <div className="relative mb-6">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
@@ -580,7 +586,7 @@ const VerificationCenter = () => {
     return (
         <div className="space-y-8">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <AdminPageHeader chip="Support" title={t('admin.verificationCenter.title')} subtitle={t('admin.verificationCenter.subtitle')} />
+                <AdminPageHeader chip={t('admin.verificationCenter.chipSupport', 'Support')} title={t('admin.verificationCenter.title')} subtitle={t('admin.verificationCenter.subtitle')} />
                 <div className="flex flex-wrap bg-neutral-100 dark:bg-white/5 border border-black/5 dark:border-white/5 p-1 rounded-xl gap-1">
                     {(['documents', 'badges', 'reels', 'points'] as const).map((tab) => (
                         <button
@@ -595,8 +601,8 @@ const VerificationCenter = () => {
                                 : tab === 'badges'
                                 ? t('admin.verificationCenter.tabBadges')
                                 : tab === 'reels'
-                                ? 'Reels Moderation'
-                                : 'Points & Rewards'}
+                                ? t('admin.verificationCenter.tabReelsModeration', 'Reels Moderation')
+                                : t('admin.verificationCenter.tabPointsRewards', 'Points & Rewards')}
                         </button>
                     ))}
                 </div>
@@ -608,7 +614,7 @@ const VerificationCenter = () => {
                 <div className="bg-white dark:bg-[#111111] rounded-2xl p-6 border border-black/8 dark:border-white/10">
                     <h2 className="text-xl font-semibold text-[#020b00] dark:text-white mb-4 flex items-center gap-2">
                         <Film className="w-5 h-5 text-[#d3da0c]" />
-                        Reels Moderation ({adminReels.length})
+                        {t('admin.verificationCenter.reelsModerationCount', 'Reels Moderation ({{count}})', { count: adminReels.length })}
                     </h2>
                     {isLoadingReels ? (
                         <div className="flex justify-center py-12">
@@ -621,7 +627,7 @@ const VerificationCenter = () => {
                                     <div className="flex gap-3">
                                         <img
                                             src={reel.thumbnail_url || '/web-hero/C48A0758.jpg'}
-                                            alt={reel.title || 'Reel'}
+                                            alt={reel.title || t('admin.verificationCenter.reelAlt', 'Reel')}
                                             className="w-20 h-28 rounded-xl object-cover shrink-0 bg-black"
                                         />
                                         <div className="min-w-0 flex-1">
@@ -631,13 +637,13 @@ const VerificationCenter = () => {
                                                 {reel.status || 'approved'}
                                             </span>
                                             <h3 className="text-sm font-bold text-[#020b00] dark:text-white truncate">
-                                                {reel.title || 'Untitled Reel'}
+                                                {reel.title || t('admin.verificationCenter.untitledReel', 'Untitled Reel')}
                                             </h3>
                                             <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mt-0.5">
                                                 {reel.caption}
                                             </p>
                                             <p className="text-[0.6875rem] text-[#d3da0c] mt-1">
-                                                @{reel.author?.username || 'creator'} • {reel.likes_count || 0} likes
+                                                @{reel.author?.username || t('admin.verificationCenter.creatorFallback', 'creator')} • {t('admin.verificationCenter.likesCount', '{{count}} likes', { count: reel.likes_count || 0 })}
                                             </p>
                                         </div>
                                     </div>
@@ -646,13 +652,13 @@ const VerificationCenter = () => {
                                             onClick={() => handleModerateReel(reel.id, 'approve')}
                                             className="flex-1 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold flex items-center justify-center gap-1"
                                         >
-                                            <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                                            <CheckCircle2 className="w-3.5 h-3.5" /> {t('admin.verificationCenter.approveButton', 'Approve')}
                                         </button>
                                         <button
                                             onClick={() => handleModerateReel(reel.id, 'hide')}
                                             className="flex-1 py-1.5 rounded-lg bg-amber-500/15 text-amber-400 text-xs font-bold"
                                         >
-                                            Hide
+                                            {t('admin.verificationCenter.hideButton', 'Hide')}
                                         </button>
                                         <button
                                             onClick={() => handleModerateReel(reel.id, 'delete')}
@@ -671,38 +677,38 @@ const VerificationCenter = () => {
                     <div className="lg:col-span-1 bg-white dark:bg-[#111111] rounded-2xl p-6 border border-black/8 dark:border-white/10">
                         <h2 className="text-lg font-bold text-[#020b00] dark:text-white mb-4 flex items-center gap-2">
                             <Coins className="w-5 h-5 text-[#d3da0c]" />
-                            Adjust User Points
+                            {t('admin.verificationCenter.adjustUserPointsHeading', 'Adjust User Points')}
                         </h2>
                         <form onSubmit={handleAdjustPoints} className="space-y-3">
                             <div>
-                                <label className="block text-xs text-gray-400 mb-1">User ID</label>
+                                <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">{t('admin.verificationCenter.userIdLabel', 'User ID')}</label>
                                 <input
                                     type="number"
                                     value={adjustUserId}
                                     onChange={(e) => setAdjustUserId(e.target.value)}
-                                    placeholder="e.g. 1"
+                                    placeholder={t('admin.verificationCenter.userIdPlaceholder', 'e.g. 1')}
                                     required
                                     className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 text-sm text-[#020b00] dark:text-white"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs text-gray-400 mb-1">Points Delta (+ to award, - to deduct)</label>
+                                <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">{t('admin.verificationCenter.pointsDeltaLabel', 'Points Delta (+ to award, - to deduct)')}</label>
                                 <input
                                     type="number"
                                     value={adjustPointsDelta}
                                     onChange={(e) => setAdjustPointsDelta(e.target.value)}
-                                    placeholder="e.g. 500 or -200"
+                                    placeholder={t('admin.verificationCenter.pointsDeltaPlaceholder', 'e.g. 500 or -200')}
                                     required
                                     className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 text-sm text-[#020b00] dark:text-white"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs text-gray-400 mb-1">Reason / Activity</label>
+                                <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">{t('admin.verificationCenter.reasonActivityLabel', 'Reason / Activity')}</label>
                                 <input
                                     type="text"
                                     value={adjustReason}
                                     onChange={(e) => setAdjustReason(e.target.value)}
-                                    placeholder="e.g. Attended Event Bonus"
+                                    placeholder={t('admin.verificationCenter.reasonActivityPlaceholder', 'e.g. Attended Event Bonus')}
                                     className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 text-sm text-[#020b00] dark:text-white"
                                 />
                             </div>
@@ -710,17 +716,17 @@ const VerificationCenter = () => {
                                 type="submit"
                                 className="w-full py-3 rounded-xl bg-[#d3da0c] text-black font-bold text-sm"
                             >
-                                Apply Points Adjustment
+                                {t('admin.verificationCenter.applyPointsAdjustment', 'Apply Points Adjustment')}
                             </button>
                         </form>
                     </div>
                     <div className="lg:col-span-2 bg-white dark:bg-[#111111] rounded-2xl p-6 border border-black/8 dark:border-white/10">
                         <div className="flex items-center justify-between mb-4">
                             <h2 className="text-lg font-bold text-[#020b00] dark:text-white">
-                                Recent Points Activity
+                                {t('admin.verificationCenter.recentPointsActivityHeading', 'Recent Points Activity')}
                             </h2>
-                            <span className="px-3 py-1 rounded-full bg-[#d3da0c]/15 text-[#d3da0c] text-xs font-extrabold">
-                                {(pointsOverview.total_points_circulating || 0).toLocaleString()} pts in circulation
+                            <span className="px-3 py-1 rounded-full bg-[#d3da0c]/15 text-[#233818] dark:text-[#d3da0c] text-xs font-extrabold">
+                                {t('admin.verificationCenter.ptsInCirculation', '{{count}} pts in circulation', { count: Number(pointsOverview.total_points_circulating || 0) })}
                             </span>
                         </div>
                         <div className="space-y-2.5">
@@ -730,8 +736,8 @@ const VerificationCenter = () => {
                                         <p className="text-sm font-semibold text-[#020b00] dark:text-white">{tx.description}</p>
                                         <p className="text-xs text-gray-500">{tx.user_name} ({tx.user_email})</p>
                                     </div>
-                                    <span className={`text-sm font-extrabold ${tx.points >= 0 ? 'text-[#d3da0c]' : 'text-red-400'}`}>
-                                        {tx.points >= 0 ? `+${tx.points}` : tx.points} pts
+                                    <span className={`text-sm font-extrabold ${tx.points >= 0 ? 'text-[#233818] dark:text-[#d3da0c]' : 'text-red-600 dark:text-red-400'}`}>
+                                        {t('admin.verificationCenter.pointsShort', '{{points}} pts', { points: tx.points >= 0 ? `+${tx.points}` : tx.points })}
                                     </span>
                                 </div>
                             ))}

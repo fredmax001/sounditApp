@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -43,6 +43,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { Share as CapShare } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
 import UniversalShareModal, { type ShareableItem } from '@/components/ui/UniversalShareModal';
+import { triggerNativeShare } from '@/lib/nativeShare';
 import VerificationBadge from '@/components/VerificationBadge';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://sounditent.com/api/v1';
@@ -157,6 +158,7 @@ export type UnifiedFeedItem =
 export default function Recaps() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { isAuthenticated, session, profile } = useAuthStore();
   const { likePost, unlikePost, addComment: addCommunityComment, sharePost } = useCommunityStore();
 
@@ -223,6 +225,7 @@ export default function Recaps() {
   const [newTitle, setNewTitle] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedPostFiles, setSelectedPostFiles] = useState<File[]>([]);
+  const [postPreviewUrls, setPostPreviewUrls] = useState<string[]>([]);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [autoThumbnail, setAutoThumbnail] = useState<VideoThumbnailResult | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -434,11 +437,42 @@ export default function Recaps() {
     }
   }, []);
 
+  const MAX_RECAP_IMAGES = 10;
+  const postPreviewUrlsRef = useRef<string[]>([]);
+  postPreviewUrlsRef.current = postPreviewUrls;
+
+  // Revoke any generated blob URLs cleanly when unmounting
+  useEffect(() => {
+    return () => {
+      postPreviewUrlsRef.current.forEach((url) => {
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+      });
+    };
+  }, []);
+
+  // Support direct deep links from Home's Create sheet (?create=post or ?create=reel)
+  useEffect(() => {
+    const createParam = searchParams.get('create');
+    if (createParam === 'post' || createParam === 'reel') {
+      setCreateMode(createParam);
+      setShowCreateModal(true);
+      loadEligibleEvents('upcoming', '');
+      const next = new URLSearchParams(searchParams);
+      next.delete('create');
+      next.delete('kind');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams, loadEligibleEvents]);
+
   // File Change Handler: Reels
   const handleReelFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
+    if (previewUrl && previewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(previewUrl);
+    }
     setSelectedFile(file);
     setPreviewUrl(URL.createObjectURL(file));
     setCreateMode('reel');
@@ -453,17 +487,49 @@ export default function Recaps() {
     }
   };
 
-  // File Change Handler: Post
+  // File Change Handler: Post (Strict 10-Image Limit & Memory Safe Blob URLs)
   const handlePostFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files ? Array.from(e.target.files) : [];
-    if (files.length === 0) return;
+    const incoming = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    if (incoming.length === 0) return;
 
-    setSelectedPostFiles(files);
-    setSelectedFile(files[0]);
-    setPreviewUrl(URL.createObjectURL(files[0]));
+    const remainingSlots = MAX_RECAP_IMAGES - selectedPostFiles.length;
+    if (remainingSlots <= 0) {
+      toast.info(t('recaps.maxImagesToast', 'Maximum 10 images allowed per recap post'));
+      return;
+    }
+
+    const accepted = incoming.slice(0, remainingSlots);
+    if (incoming.length > remainingSlots) {
+      toast.info(t('recaps.maxImagesToast', 'Maximum 10 images allowed per recap post'));
+    }
+
+    const newUrls = accepted.map((file) => URL.createObjectURL(file));
+    const nextFiles = [...selectedPostFiles, ...accepted];
+    const nextUrls = [...postPreviewUrls, ...newUrls];
+
+    setSelectedPostFiles(nextFiles);
+    setPostPreviewUrls(nextUrls);
+    setSelectedFile(nextFiles[0] || null);
+    setPreviewUrl(nextUrls[0] || null);
     setCreateMode('post');
     setShowCreateModal(true);
-    loadEligibleEvents('upcoming', '');
+    if (eligibleEvents.length === 0) {
+      loadEligibleEvents('upcoming', '');
+    }
+  };
+
+  const handleRemovePostImage = (removeIdx: number) => {
+    const urlToRevoke = postPreviewUrls[removeIdx];
+    if (urlToRevoke && urlToRevoke.startsWith('blob:')) {
+      URL.revokeObjectURL(urlToRevoke);
+    }
+    const nextFiles = selectedPostFiles.filter((_, idx) => idx !== removeIdx);
+    const nextUrls = postPreviewUrls.filter((_, idx) => idx !== removeIdx);
+    setSelectedPostFiles(nextFiles);
+    setPostPreviewUrls(nextUrls);
+    setSelectedFile(nextFiles[0] || null);
+    setPreviewUrl(nextUrls[0] || null);
   };
 
   // Video Autoplay Intersection Management
@@ -625,12 +691,13 @@ export default function Recaps() {
     }
   };
 
-  const handleShareItem = (item: UnifiedFeedItem) => {
+  const handleShareItem = async (item: UnifiedFeedItem) => {
     const origin = 'https://sounditent.com';
+    let payload: ShareableItem | null = null;
 
     if (item.type === 'reel') {
       const reel = item.data;
-      setShareModalItem({
+      payload = {
         type: 'reel',
         id: reel.id,
         title: reel.caption ? reel.caption.slice(0, 70) : `${reel.author?.name || 'Creator'}'s Reel`,
@@ -640,14 +707,14 @@ export default function Recaps() {
         url: `${origin}/recaps?id=${reel.id}`,
         location: reel.event ? (reel.event.venue_name || reel.event.city) : undefined,
         date: reel.event?.start_date,
-      });
+      };
       fetch(`${API_BASE_URL}/reels/${reel.id}/share`, { method: 'POST' }).catch(() => {});
     } else if (item.type === 'community_post') {
       const post = item.data;
       const firstMedia = (post as any).media_urls?.[0] || post.images?.[0];
       const postEvent = (post as any).event;
       const authorName = (post as any).author?.name || post.user?.username || (post as any).guest_name || 'Member';
-      setShareModalItem({
+      payload = {
         type: 'post',
         id: post.id,
         title: post.title || (post.content ? post.content.slice(0, 70) : 'Community Post'),
@@ -657,11 +724,11 @@ export default function Recaps() {
         url: `${origin}/recaps?post=${post.id}`,
         location: postEvent ? (postEvent.venue_name || postEvent.city) : undefined,
         date: postEvent?.start_date,
-      });
+      };
       sharePost(post.id);
     } else if (item.type === 'event_collection') {
       const coll = item.data;
-      setShareModalItem({
+      payload = {
         type: 'event',
         id: coll.event_id,
         title: coll.title,
@@ -671,8 +738,12 @@ export default function Recaps() {
         url: `${origin}/events/${coll.event_id}`,
         location: coll.venue_name ? `${coll.venue_name}, ${coll.city || ''}` : coll.city,
         date: coll.date_str,
-      });
+      };
     }
+
+    if (!payload) return;
+    const handled = await triggerNativeShare(payload);
+    if (!handled) setShareModalItem(payload);
   };
 
   const COMMENT_REACTION_EMOJIS = ['❤️', '🔥', '😂', '👏', '😮', '💯'];
@@ -716,39 +787,39 @@ export default function Recaps() {
     return (
       <div key={comm.id} className="relative group">
         <div className="flex gap-2.5 text-xs">
-          <div className={`${isReply ? 'w-6 h-6' : 'w-8 h-8'} rounded-full overflow-hidden bg-black shrink-0 border border-white/10 mt-0.5`}>
+          <div className={`${isReply ? 'w-6 h-6' : 'w-8 h-8'} rounded-full overflow-hidden bg-neutral-200 dark:bg-black shrink-0 border border-black/10 dark:border-[#D4E600]/[0.14] mt-0.5`}>
             <img src={authorAvatar} alt="" className="w-full h-full object-cover" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className="font-extrabold text-white text-[0.8125rem]">{authorName}</span>
+              <span className="font-extrabold text-[#020b00] dark:text-white text-[0.8125rem]">{authorName}</span>
               <span className="text-[0.625rem] text-gray-500">
                 {comm.created_at ? formatDistanceToNow(new Date(comm.created_at), { addSuffix: true }) : ''}
               </span>
             </div>
-            <p className="text-gray-200 mt-1 leading-relaxed break-words text-xs">{comm.content}</p>
+            <p className="text-gray-700 dark:text-gray-200 mt-1 leading-relaxed break-words text-xs">{comm.content}</p>
 
             {/* Action Row: Like, Reply, React */}
-            <div className="flex items-center gap-4 mt-2 text-[0.6875rem] text-gray-400">
+            <div className="flex items-center gap-4 mt-2 text-[0.6875rem] text-gray-500 dark:text-gray-400">
               {/* Like button */}
               <button
                 onClick={() => handleLikeComment(comm)}
                 className={`flex items-center gap-1 active:scale-90 transition-transform font-bold ${
-                  hasLiked ? 'text-[#d3da0c]' : 'hover:text-white'
+                  hasLiked ? 'text-[#233818] dark:text-[#d3da0c]' : 'hover:text-[#020b00] dark:hover:text-white'
                 }`}
               >
-                <Heart className={`w-3.5 h-3.5 ${hasLiked ? 'fill-[#d3da0c] text-[#d3da0c]' : ''}`} />
-                <span>{likesCount > 0 ? likesCount : 'Like'}</span>
+                <Heart className={`w-3.5 h-3.5 ${hasLiked ? 'fill-[#7a8000] dark:fill-[#d3da0c] text-[#233818] dark:text-[#d3da0c]' : ''}`} />
+                <span>{likesCount > 0 ? likesCount : t('recaps.like', 'Like')}</span>
               </button>
 
               {/* Reply button */}
               {!isReply && (
                 <button
                   onClick={() => handleStartReply(comm, authorName)}
-                  className="flex items-center gap-1 hover:text-white active:scale-90 transition-transform font-semibold"
+                  className="flex items-center gap-1 hover:text-[#020b00] dark:hover:text-white active:scale-90 transition-transform font-semibold"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
-                  <span>Reply</span>
+                  <span>{t('recaps.reply', 'Reply')}</span>
                 </button>
               )}
 
@@ -757,11 +828,11 @@ export default function Recaps() {
                 <button
                   onClick={() => setActiveReactionPickerCommentId(isPickerOpen ? null : comm.id)}
                   className={`flex items-center gap-1 active:scale-90 transition-transform font-semibold ${
-                    isPickerOpen ? 'text-[#d3da0c]' : 'hover:text-white'
+                    isPickerOpen ? 'text-[#233818] dark:text-[#d3da0c]' : 'hover:text-[#020b00] dark:hover:text-white'
                   }`}
                 >
                   <Smile className="w-3.5 h-3.5" />
-                  <span>React</span>
+                  <span>{t('recaps.react', 'React')}</span>
                 </button>
 
                 {/* Floating Emoji Picker */}
@@ -771,7 +842,7 @@ export default function Recaps() {
                       initial={{ opacity: 0, scale: 0.8, y: -5 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.8 }}
-                      className="absolute left-0 bottom-full mb-1.5 z-50 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/95 backdrop-blur-md border border-[#d3da0c]/40 shadow-2xl"
+                      className="absolute left-0 bottom-full mb-1.5 z-50 flex items-center gap-1.5 px-2 py-1 rounded-full bg-white dark:bg-black/95 backdrop-blur-md border border-[#233818]/40 dark:border-[#D4E600]/40 shadow-2xl"
                     >
                       {COMMENT_REACTION_EMOJIS.map((emoji) => (
                         <button
@@ -797,8 +868,8 @@ export default function Recaps() {
                     onClick={() => handleReactComment(comm, r.emoji)}
                     className={`px-2 py-0.5 rounded-full text-[0.6875rem] flex items-center gap-1 border transition-all ${
                       r.has_reacted
-                        ? 'bg-[#d3da0c]/20 border-[#d3da0c] text-[#d3da0c]'
-                        : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10'
+                        ? 'bg-[#d3da0c]/20 border-[#233818] dark:border-[#d3da0c] text-[#5c6100] dark:text-[#d3da0c]'
+                        : 'bg-black/5 dark:bg-[#142014] border-black/10 dark:border-[#D4E600]/[0.14] text-gray-700 dark:text-gray-300 hover:bg-black/10 dark:hover:bg-white/10'
                     }`}
                   >
                     <span>{r.emoji}</span>
@@ -810,7 +881,7 @@ export default function Recaps() {
 
             {/* Nested Replies */}
             {comm.replies && comm.replies.length > 0 && (
-              <div className="ml-2 pl-3 border-l-2 border-white/10 space-y-3 mt-3">
+              <div className="ml-2 pl-3 border-l-2 border-black/10 dark:border-[#D4E600]/[0.14] space-y-3 mt-3">
                 {comm.replies.map((reply: any) => renderCommentItem(reply, true))}
               </div>
             )}
@@ -1167,8 +1238,8 @@ export default function Recaps() {
       toast.error('Please select a video file to upload');
       return;
     }
-    if (createMode === 'post' && !newCaption.trim()) {
-      toast.error('Please enter content or thoughts for your post');
+    if (createMode === 'post' && !newCaption.trim() && selectedPostFiles.length === 0) {
+      toast.error('Please add photos or a description for your recap post');
       return;
     }
 
@@ -1273,8 +1344,15 @@ export default function Recaps() {
       }
 
       setShowCreateModal(false);
+      postPreviewUrls.forEach((url) => {
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+      });
+      if (previewUrl && previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(previewUrl);
+      }
       setSelectedFile(null);
       setSelectedPostFiles([]);
+      setPostPreviewUrls([]);
       setPreviewUrl(null);
       setAutoThumbnail(null);
       setSelectedEvent(null);
@@ -1289,36 +1367,68 @@ export default function Recaps() {
     }
   };
 
+  const currentFeedItem = feedItems[activeIndex];
+  const isDarkStageActive = !loading && feedItems.length > 0 && currentFeedItem?.type === 'reel';
+
   return (
-    <div className="relative h-[100dvh] w-full bg-[#020B00] text-white overflow-hidden select-none">
+    <div className="relative h-[100dvh] w-full bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white overflow-hidden select-none">
       {/*
         =======================================================================
-        TOP OVERLAY: FLOATING BACK BUTTON, DISCOVERY FILTER CAPSULE & MUTE TOGGLE
+        TOP OVERLAY: 130px TOP GRADIENT SCRIM + SAFE-AREA BAR (BACK, MUTE, + POST)
         =======================================================================
       */}
-      {/* Left Back Button */}
-      <div className="fixed top-0 left-0 z-40 safe-area-pt p-3 sm:p-4 pointer-events-auto">
+      <div
+        className="fixed top-0 inset-x-0 h-[130px] z-30 pointer-events-none"
+        style={{
+          background: isDarkStageActive
+            ? 'linear-gradient(to bottom, rgba(6, 13, 6, 0.85) 0%, transparent 100%)'
+            : 'linear-gradient(to bottom, rgba(6, 13, 6, 0.45) 0%, transparent 100%)',
+        }}
+      />
+      <div
+        className="fixed top-0 inset-x-0 z-40 px-4 pb-2 flex items-center justify-between pointer-events-none"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
+      >
         <button
           onClick={() => navigate('/')}
-          className="w-10 h-10 rounded-full bg-black/60 backdrop-blur-md border border-white/20 flex items-center justify-center text-white active:scale-90 transition-all shadow-lg hover:border-[#d3da0c]/50"
-          aria-label="Back"
+          className={`pointer-events-auto w-10 h-10 rounded-full backdrop-blur-md border flex items-center justify-center active:scale-90 transition-all shadow-lg hover:border-[#D4E600]/60 ${
+            isDarkStageActive
+              ? 'bg-[#060D06]/70 border-white/15 text-white'
+              : 'bg-white/90 dark:bg-[#060D06]/70 border-black/10 dark:border-white/15 text-[#020b00] dark:text-white'
+          }`}
+          aria-label={t('common.back', 'Back')}
         >
-          <ArrowLeft className="w-5 h-5 text-white" />
+          <ArrowLeft className="w-5 h-5" />
         </button>
+
+        <div className="pointer-events-auto flex items-center gap-2">
+          <button
+            onClick={() => setIsMuted(!isMuted)}
+            className={`w-10 h-10 rounded-full backdrop-blur-md border flex items-center justify-center active:scale-90 transition-all shadow-lg ${
+              isDarkStageActive
+                ? 'bg-[#060D06]/70 border-white/15 text-white'
+                : 'bg-white/90 dark:bg-[#060D06]/70 border-black/10 dark:border-white/15 text-[#020b00] dark:text-white'
+            }`}
+            aria-label={isMuted ? t('recaps.unmute', 'Unmute') : t('recaps.mute', 'Mute')}
+          >
+            {isMuted ? (
+              <VolumeX className={`w-5 h-5 ${isDarkStageActive ? 'text-gray-300' : 'text-gray-600 dark:text-gray-300'}`} />
+            ) : (
+              <Volume2 className={`w-5 h-5 ${isDarkStageActive ? 'text-[#D4E600]' : 'text-[#233818] dark:text-[#D4E600]'}`} />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowChoiceSheet(true)}
+            className="h-9 px-3.5 rounded-full bg-[#D4E600] text-[#060D06] font-bold text-xs flex items-center gap-1 shadow-lg active:scale-95 transition-transform"
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[2.75]" />
+            <span>{t('recaps.postPill', 'Post')}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Right Mute Toggle */}
-      <div className="fixed top-0 right-0 z-40 safe-area-pt p-3 sm:p-4 pointer-events-auto">
-        <button
-          onClick={() => setIsMuted(!isMuted)}
-          className="w-10 h-10 rounded-full bg-black/60 backdrop-blur-md border border-white/20 flex items-center justify-center text-white active:scale-90 transition-all shadow-lg"
-          aria-label={isMuted ? 'Unmute' : 'Mute'}
-        >
-          {isMuted ? <VolumeX className="w-5 h-5 text-gray-300" /> : <Volume2 className="w-5 h-5 text-[#d3da0c]" />}
-        </button>
-      </div>
-
-      {/* Hidden File Inputs (Triggered directly by Choice Sheet buttons) */}
+      {/* Hidden File Inputs (Triggered directly by Choice Sheet / Add Photos buttons) */}
       <input
         ref={reelFileInputRef}
         type="file"
@@ -1329,7 +1439,7 @@ export default function Recaps() {
       <input
         ref={postFileInputRef}
         type="file"
-        accept="image/*,video/*"
+        accept="image/*"
         multiple
         onChange={handlePostFilesChange}
         className="hidden"
@@ -1341,22 +1451,22 @@ export default function Recaps() {
         =======================================================================
       */}
       {loading ? (
-        <div className="h-full w-full flex flex-col items-center justify-center gap-3 bg-[#020B00]">
-          <Loader2 className="w-10 h-10 text-[#d3da0c] animate-spin" />
-          <p className="text-sm font-bold text-gray-300">Loading Recaps…</p>
+        <div className="h-full w-full flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#020B00]">
+          <Loader2 className="w-10 h-10 text-[#233818] dark:text-[#d3da0c] animate-spin" />
+          <p className="text-sm font-bold text-gray-600 dark:text-gray-300">{t('recaps.loading', 'Loading Recaps…')}</p>
         </div>
       ) : feedItems.length === 0 ? (
-        <div className="h-full w-full flex flex-col items-center justify-center px-6 text-center bg-[#020B00]">
-          <Camera className="w-14 h-14 text-[#d3da0c] mb-3" />
-          <h2 className="text-xl font-extrabold text-white">No Recaps in this Category</h2>
-          <p className="text-xs text-gray-400 mt-2 max-w-xs">
-            Be the first to share an event recap, vertical video highlight, or community memory!
+        <div className="h-full w-full flex flex-col items-center justify-center px-6 text-center bg-white dark:bg-[#020B00]">
+          <Camera className="w-14 h-14 text-[#233818] dark:text-[#d3da0c] mb-3" />
+          <h2 className="text-xl font-extrabold text-[#020b00] dark:text-white">{t('recaps.noRecapsCategory', 'No Recaps in this Category')}</h2>
+          <p className="text-xs text-gray-600 dark:text-gray-400 mt-2 max-w-xs">
+            {t('recaps.noRecapsDescription', 'Be the first to share an event recap, vertical video highlight, or community memory!')}
           </p>
           <button
             onClick={() => setShowChoiceSheet(true)}
             className="mt-6 px-6 py-3 rounded-full bg-[#d3da0c] text-black font-extrabold text-xs active:scale-95 transition-all shadow-lg shadow-[#d3da0c]/20"
           >
-            Create Recap
+            {t('recaps.createRecap', 'Create Recap')}
           </button>
         </div>
       ) : (
@@ -1414,11 +1524,17 @@ export default function Recaps() {
                     />
                   )}
 
-                  {/* Gradient Vignettes */}
-                  <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/90 pointer-events-none" />
+                  {/* Bottom Dark Gradient Scrim for Text Crispness */}
+                  <div
+                    className="absolute inset-x-0 bottom-0 h-[55%] pointer-events-none"
+                    style={{
+                      background:
+                        'linear-gradient(to top, #060D06 0%, rgba(6, 13, 6, 0.85) 45%, rgba(6, 13, 6, 0.35) 75%, transparent 100%)',
+                    }}
+                  />
 
                   {/* Right-Side Action Rail */}
-                  <div className="absolute right-3.5 bottom-28 z-20 flex flex-col items-center gap-5">
+                  <div className="absolute right-3.5 bottom-[calc(var(--bottom-nav-height,5.25rem)+1.25rem)] z-20 flex flex-col items-center gap-4">
                     {/* Like */}
                     <button
                       onClick={() => handleLikeItem(item)}
@@ -1493,29 +1609,20 @@ export default function Recaps() {
                         <div className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center">
                           <UserPlus className="w-5 h-5 text-[#d3da0c]" />
                         </div>
-                        <span className="text-[0.625rem] font-extrabold text-[#d3da0c] drop-shadow">Invite</span>
+                        <span className="text-[0.625rem] font-extrabold text-[#D4E600] drop-shadow">{t('recaps.invite', 'Invite')}</span>
                       </button>
                     )}
-
-                    {/* Quick Create Button (+) */}
-                    <button
-                      onClick={() => setShowChoiceSheet(true)}
-                      className="w-11 h-11 rounded-full bg-[#d3da0c] text-black flex items-center justify-center shadow-lg shadow-[#d3da0c]/30 active:scale-90 transition-transform"
-                      title="Post or Reel"
-                    >
-                      <Plus className="w-6 h-6 stroke-[2.5]" />
-                    </button>
                   </div>
 
                   {/* Bottom Creator & Event Overlay */}
-                  <div className="absolute left-4 right-20 bottom-28 z-20 space-y-2">
+                  <div className="absolute left-4 right-20 bottom-[calc(var(--bottom-nav-height,5.25rem)+1.25rem)] z-20 space-y-2">
                     {/* Creator Handle + Follow */}
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <div
                         onClick={() => navigate(`/profiles/${reel.author?.id || 1}`)}
                         className="flex items-center gap-2 cursor-pointer"
                       >
-                        <div className="w-9 h-9 rounded-full border border-[#d3da0c] overflow-hidden bg-black shrink-0">
+                        <div className="w-9 h-9 rounded-full border border-[#D4E600] overflow-hidden bg-[#060D06] shrink-0">
                           <img
                             src={resolveMediaUrl(reel.author?.avatar_url) || '/default-avatar.png'}
                             alt={reel.author?.name || 'Creator'}
@@ -1533,10 +1640,9 @@ export default function Recaps() {
                         )}
                       </div>
 
-                      <span className="text-gray-400">•</span>
                       <button
                         onClick={() => reel.author?.id && handleFollowUser(reel.author.id, reel.author?.artist_id)}
-                        className="text-sm font-extrabold text-[#d3da0c] hover:underline"
+                        className="px-3 py-1 rounded-full bg-[#060D06]/70 backdrop-blur-md border border-white/20 text-xs font-bold text-white hover:border-[#D4E600] active:scale-95 transition-all"
                       >
                         {isFollowing ? 'Following' : 'Follow'}
                       </button>
@@ -1621,20 +1727,20 @@ export default function Recaps() {
               return (
                 <div
                   key={item.id}
-                  className="relative h-[100dvh] w-full snap-start snap-always flex flex-col justify-between bg-[#040e02] overflow-hidden px-4 pt-16 pb-28"
+                  className="relative h-[100dvh] w-full snap-start snap-always flex flex-col justify-between bg-neutral-50 dark:bg-[#040e02] text-[#020b00] dark:text-white overflow-hidden px-4 pt-16 pb-28"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/90 pointer-events-none" />
-                  <div className="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#d3da0c]/5 blur-3xl pointer-events-none" />
+                  <div className="hidden dark:block absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/90 pointer-events-none" />
+                  <div className="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#d3da0c]/10 dark:bg-[#d3da0c]/5 blur-3xl pointer-events-none" />
 
                   {/* Main Post Card Content */}
-                  <div className="relative z-10 flex-1 flex flex-col justify-center max-w-lg mx-auto w-full space-y-3">
+                  <div className="relative z-10 flex-1 flex flex-col justify-center max-w-lg mx-auto w-full space-y-3 pr-14 sm:pr-0">
                     {/* Author Header */}
                     <div className="flex items-center justify-between">
                       <div
                         onClick={() => navigate(`/profiles/${post.user?.id || 1}`)}
                         className="flex items-center gap-2.5 cursor-pointer"
                       >
-                        <div className="w-11 h-11 rounded-full border-2 border-[#d3da0c] overflow-hidden bg-black shrink-0">
+                        <div className="w-11 h-11 rounded-full border-2 border-[#233818] dark:border-[#d3da0c] overflow-hidden bg-neutral-200 dark:bg-black shrink-0">
                           <img
                             src={authorAvatar}
                             alt={authorName}
@@ -1646,19 +1752,19 @@ export default function Recaps() {
                         </div>
                         <div>
                           <div className="flex items-center gap-1.5">
-                            <span className="font-extrabold text-white text-sm">{authorName}</span>
+                            <span className="font-extrabold text-[#020b00] dark:text-white text-sm">{authorName}</span>
                             {post.user?.is_verified && (
                               <VerificationBadge size="sm" className="shrink-0" />
                             )}
                           </div>
-                          <span className="text-[0.6875rem] text-gray-400">
+                          <span className="text-[0.6875rem] text-gray-500 dark:text-gray-400">
                             {post.created_at ? formatDistanceToNow(new Date(post.created_at), { addSuffix: true }) : 'Recently'}
                           </span>
                         </div>
                       </div>
 
                       {post.section && (
-                        <span className="px-2.5 py-1 rounded-full bg-white/10 text-white/80 text-[0.625rem] font-bold uppercase tracking-wider">
+                        <span className="px-2.5 py-1 rounded-full bg-black/5 dark:bg-[#142014] text-gray-700 dark:text-white/80 text-[0.625rem] font-bold uppercase tracking-wider">
                           {post.section.name}
                         </span>
                       )}
@@ -1667,9 +1773,9 @@ export default function Recaps() {
                     {/* Post Title & Text */}
                     <div className="space-y-1">
                       {post.title && (
-                        <h3 className="text-lg font-black text-white leading-snug">{post.title}</h3>
+                        <h3 className="text-lg font-black text-[#020b00] dark:text-white leading-snug">{post.title}</h3>
                       )}
-                      <p className="text-sm text-gray-200 leading-relaxed line-clamp-4">
+                      <p className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed line-clamp-4">
                         {post.content}
                       </p>
                     </div>
@@ -1677,7 +1783,7 @@ export default function Recaps() {
                     {/* Attached Media */}
                     {images.length > 0 ? (
                       <div
-                        className={`rounded-2xl overflow-hidden border border-white/10 ${
+                        className={`rounded-2xl overflow-hidden border border-black/10 dark:border-[#D4E600]/[0.14] ${
                           images.length === 1 ? 'max-h-[44dvh]' : 'grid grid-cols-2 gap-1.5 max-h-[44dvh]'
                         }`}
                       >
@@ -1706,7 +1812,7 @@ export default function Recaps() {
                         ))}
                       </div>
                     ) : postVideos.length > 0 ? (
-                      <div className="rounded-2xl overflow-hidden border border-white/10 aspect-video bg-black flex items-center justify-center">
+                      <div className="rounded-2xl overflow-hidden border border-black/10 dark:border-[#D4E600]/[0.14] aspect-video bg-black flex items-center justify-center">
                         <video src={postVideos[0]} controls playsInline preload="metadata" className="w-full h-full object-cover" />
                       </div>
                     ) : null}
@@ -1715,21 +1821,23 @@ export default function Recaps() {
                     {(post.event_title || (post as any).event) && (
                       <div
                         onClick={() => post.event_id && navigate(`/events/${post.event_id}`)}
-                        className="flex items-center justify-between p-3 rounded-2xl bg-[#081305] border border-[#d3da0c]/40 hover:border-[#d3da0c] transition-colors cursor-pointer group shadow-lg"
+                        className="flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-[#081305] border border-[#233818]/35 dark:border-[#D4E600]/40 hover:border-[#233818] dark:hover:border-[#d3da0c] transition-colors cursor-pointer group shadow-md dark:shadow-lg"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-xl bg-[#d3da0c]/20 border border-[#d3da0c]/40 flex items-center justify-center shrink-0">
-                            <Calendar className="w-4 h-4 text-[#d3da0c]" />
+                          <div className="w-8 h-8 rounded-xl bg-[#d3da0c]/20 border border-[#233818]/30 dark:border-[#D4E600]/40 flex items-center justify-center shrink-0">
+                            <Calendar className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-xs font-black text-white truncate">
+                            <p className="text-xs font-black text-[#020b00] dark:text-white truncate">
                               {post.event_title || (post as any).event?.title}
                             </p>
-                            <p className="text-[0.625rem] text-gray-400">View Event Details & Tickets</p>
+                            <p className="text-[0.625rem] text-gray-600 dark:text-gray-400">
+                              {t('recaps.viewEventDetailsTickets', 'View Event Details & Tickets')}
+                            </p>
                           </div>
                         </div>
-                        <span className="text-xs font-black text-[#d3da0c] group-hover:translate-x-1 transition-transform">
-                          View Event →
+                        <span className="text-xs font-black text-[#233818] dark:text-[#d3da0c] group-hover:translate-x-1 transition-transform shrink-0">
+                          {t('recaps.viewEventCta', 'View Event →')}
                         </span>
                       </div>
                     )}
@@ -1742,14 +1850,14 @@ export default function Recaps() {
                       onClick={() => handleLikeItem(item)}
                       className="flex flex-col items-center gap-1 group active:scale-90 transition-transform"
                     >
-                      <div className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center">
+                      <div className="w-11 h-11 rounded-full bg-white/90 dark:bg-black/40 backdrop-blur-md border border-black/10 dark:border-white/20 flex items-center justify-center shadow-sm dark:shadow-none">
                         <Heart
                           className={`w-6 h-6 transition-colors ${
-                            post.has_liked ? 'text-red-500 fill-red-500' : 'text-white'
+                            post.has_liked ? 'text-red-500 fill-red-500' : 'text-[#020b00] dark:text-white'
                           }`}
                         />
                       </div>
-                      <span className="text-xs font-bold text-white drop-shadow">
+                      <span className="text-xs font-bold text-[#020b00] dark:text-white dark:drop-shadow">
                         {formatCount(post.likes_count || 0)}
                       </span>
                     </button>
@@ -1759,10 +1867,10 @@ export default function Recaps() {
                       onClick={() => openComments(item)}
                       className="flex flex-col items-center gap-1 group active:scale-90 transition-transform"
                     >
-                      <div className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center">
-                        <MessageCircle className="w-6 h-6 text-white" />
+                      <div className="w-11 h-11 rounded-full bg-white/90 dark:bg-black/40 backdrop-blur-md border border-black/10 dark:border-white/20 flex items-center justify-center shadow-sm dark:shadow-none">
+                        <MessageCircle className="w-6 h-6 text-[#020b00] dark:text-white" />
                       </div>
-                      <span className="text-xs font-bold text-white drop-shadow">
+                      <span className="text-xs font-bold text-[#020b00] dark:text-white dark:drop-shadow">
                         {formatCount(post.comments_count || 0)}
                       </span>
                     </button>
@@ -1772,10 +1880,10 @@ export default function Recaps() {
                       onClick={() => handleShareItem(item)}
                       className="flex flex-col items-center gap-1 group active:scale-90 transition-transform"
                     >
-                      <div className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center">
-                        <Share2 className="w-6 h-6 text-white" />
+                      <div className="w-11 h-11 rounded-full bg-white/90 dark:bg-black/40 backdrop-blur-md border border-black/10 dark:border-white/20 flex items-center justify-center shadow-sm dark:shadow-none">
+                        <Share2 className="w-6 h-6 text-[#020b00] dark:text-white" />
                       </div>
-                      <span className="text-xs font-bold text-white drop-shadow">
+                      <span className="text-xs font-bold text-[#020b00] dark:text-white dark:drop-shadow">
                         {formatCount(post.shares_count || 0)}
                       </span>
                     </button>
@@ -1785,10 +1893,10 @@ export default function Recaps() {
                       onClick={() => handleSaveItem(item)}
                       className="flex flex-col items-center gap-1 group active:scale-90 transition-transform"
                     >
-                      <div className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center">
+                      <div className="w-11 h-11 rounded-full bg-white/90 dark:bg-black/40 backdrop-blur-md border border-black/10 dark:border-white/20 flex items-center justify-center shadow-sm dark:shadow-none">
                         <Bookmark
                           className={`w-6 h-6 transition-colors ${
-                            post.has_saved ? 'text-[#d3da0c] fill-[#d3da0c]' : 'text-white'
+                            post.has_saved ? 'text-[#233818] dark:text-[#d3da0c] fill-[#7a8000] dark:fill-[#d3da0c]' : 'text-[#020b00] dark:text-white'
                           }`}
                         />
                       </div>
@@ -1804,23 +1912,14 @@ export default function Recaps() {
                           })
                         }
                         className="flex flex-col items-center gap-1 group active:scale-90 transition-transform"
-                        title="Invite Friends"
+                        title={t('recaps.inviteFriends', 'Invite Friends')}
                       >
-                        <div className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center">
-                          <UserPlus className="w-5 h-5 text-[#d3da0c]" />
+                        <div className="w-11 h-11 rounded-full bg-white/90 dark:bg-black/40 backdrop-blur-md border border-black/10 dark:border-white/20 flex items-center justify-center shadow-sm dark:shadow-none">
+                          <UserPlus className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
                         </div>
-                        <span className="text-[0.625rem] font-extrabold text-[#d3da0c] drop-shadow">Invite</span>
+                        <span className="text-[0.625rem] font-extrabold text-[#233818] dark:text-[#d3da0c]">{t('recaps.invite', 'Invite')}</span>
                       </button>
                     )}
-
-                    {/* Quick Create Button (+) */}
-                    <button
-                      onClick={() => setShowChoiceSheet(true)}
-                      className="w-11 h-11 rounded-full bg-[#d3da0c] text-black flex items-center justify-center shadow-lg shadow-[#d3da0c]/30 active:scale-90 transition-transform"
-                      title="Post or Reel"
-                    >
-                      <Plus className="w-6 h-6 stroke-[2.5]" />
-                    </button>
                   </div>
                 </div>
               );
@@ -1837,14 +1936,14 @@ export default function Recaps() {
               return (
                 <div
                   key={item.id}
-                  className="relative h-[100dvh] w-full snap-start snap-always flex flex-col justify-between bg-[#030a01] overflow-hidden px-4 pt-16 pb-28"
+                  className="relative h-[100dvh] w-full snap-start snap-always flex flex-col justify-between bg-neutral-50 dark:bg-[#030a01] text-[#020b00] dark:text-white overflow-hidden px-4 pt-16 pb-28"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/90 pointer-events-none" />
+                  <div className="hidden dark:block absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/90 pointer-events-none" />
 
-                  <div className="relative z-10 flex-1 flex flex-col justify-center max-w-lg mx-auto w-full space-y-4">
+                  <div className="relative z-10 flex-1 flex flex-col justify-center max-w-lg mx-auto w-full space-y-4 pr-14 sm:pr-0">
                     {/* Header */}
                     <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-full border-2 border-[#d3da0c] overflow-hidden bg-black shrink-0">
+                      <div className="w-11 h-11 rounded-full border-2 border-[#233818] dark:border-[#d3da0c] overflow-hidden bg-neutral-200 dark:bg-black shrink-0">
                         <img
                           src={collection.organizer_avatar || '/default-avatar.png'}
                           alt={collection.organizer_name}
@@ -1855,8 +1954,8 @@ export default function Recaps() {
                         />
                       </div>
                       <div className="min-w-0">
-                        <h2 className="text-base font-black text-white truncate">{collection.title}</h2>
-                        <div className="flex items-center gap-2 text-xs text-gray-400">
+                        <h2 className="text-base font-black text-[#020b00] dark:text-white truncate">{collection.title}</h2>
+                        <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400">
                           {collection.date_str && <span>{collection.date_str}</span>}
                           {collection.venue_name && (
                             <>
@@ -1869,7 +1968,7 @@ export default function Recaps() {
                     </div>
 
                     {/* 4-5 Photos Gallery Grid */}
-                    <div className="rounded-2xl overflow-hidden border border-white/10 grid grid-cols-6 gap-1.5 max-h-[46dvh] bg-black">
+                    <div className="rounded-2xl overflow-hidden border border-black/10 dark:border-[#D4E600]/[0.14] grid grid-cols-6 gap-1.5 max-h-[46dvh] bg-black">
                       {displayPhotos.map((photo, i) => {
                         const colSpan =
                           displayPhotos.length === 1
@@ -1901,7 +2000,7 @@ export default function Recaps() {
                             />
                             {isLastWithMore && (
                               <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center font-black text-white text-lg">
-                                +{remainingCount} more
+                                +{remainingCount} {t('recaps.morePhotos', 'more')}
                               </div>
                             )}
                           </div>
@@ -1914,7 +2013,7 @@ export default function Recaps() {
                       onClick={() => navigate(`/events/${collection.event_id}`)}
                       className="w-full py-3.5 px-4 rounded-xl bg-[#d3da0c] text-black font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg shadow-[#d3da0c]/20 hover:bg-[#b8be0a] active:scale-98 transition-all"
                     >
-                      <span>View All Photos & Event Details</span>
+                      <span>{t('recaps.viewAllPhotosAndDetails', 'View All Photos & Event Details')}</span>
                       <ExternalLink className="w-4 h-4" />
                     </button>
                   </div>
@@ -1926,10 +2025,10 @@ export default function Recaps() {
                       onClick={() => handleShareItem(item)}
                       className="flex flex-col items-center gap-1 group active:scale-90 transition-transform"
                     >
-                      <div className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center">
-                        <Share2 className="w-6 h-6 text-white" />
+                      <div className="w-11 h-11 rounded-full bg-white/90 dark:bg-black/40 backdrop-blur-md border border-black/10 dark:border-white/20 flex items-center justify-center shadow-sm dark:shadow-none">
+                        <Share2 className="w-6 h-6 text-[#020b00] dark:text-white" />
                       </div>
-                      <span className="text-xs font-bold text-white drop-shadow">Share</span>
+                      <span className="text-xs font-bold text-[#020b00] dark:text-white dark:drop-shadow">{t('recaps.share', 'Share')}</span>
                     </button>
 
                     {/* Invite */}
@@ -1943,21 +2042,12 @@ export default function Recaps() {
                         })
                       }
                       className="flex flex-col items-center gap-1 group active:scale-90 transition-transform"
-                      title="Invite Friends"
+                      title={t('recaps.inviteFriends', 'Invite Friends')}
                     >
-                      <div className="w-11 h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center">
-                        <UserPlus className="w-5 h-5 text-[#d3da0c]" />
+                      <div className="w-11 h-11 rounded-full bg-white/90 dark:bg-black/40 backdrop-blur-md border border-black/10 dark:border-white/20 flex items-center justify-center shadow-sm dark:shadow-none">
+                        <UserPlus className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
                       </div>
-                      <span className="text-[0.625rem] font-extrabold text-[#d3da0c] drop-shadow">Invite</span>
-                    </button>
-
-                    {/* Quick Create (+) */}
-                    <button
-                      onClick={() => setShowChoiceSheet(true)}
-                      className="w-11 h-11 rounded-full bg-[#d3da0c] text-black flex items-center justify-center shadow-lg shadow-[#d3da0c]/30 active:scale-90 transition-transform"
-                      title="Post or Reel"
-                    >
-                      <Plus className="w-6 h-6 stroke-[2.5]" />
+                      <span className="text-[0.625rem] font-extrabold text-[#233818] dark:text-[#d3da0c]">{t('recaps.invite', 'Invite')}</span>
                     </button>
                   </div>
                 </div>
@@ -1986,7 +2076,7 @@ export default function Recaps() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onClick={() => setShowChoiceSheet(false)}
-                  className="fixed inset-0 bg-black/80 backdrop-blur-md z-[100]"
+                  className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md z-[100]"
                 />
                 <motion.div
                   data-modal-open="true"
@@ -1994,19 +2084,19 @@ export default function Recaps() {
                   animate={{ y: 0 }}
                   exit={{ y: '100%' }}
                   transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-                  className="fixed inset-x-0 bottom-0 z-[100] rounded-t-3xl bg-[#081206] border-t border-white/15 p-5 text-white pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))]"
+                  className="fixed inset-x-0 bottom-0 z-[100] rounded-t-3xl bg-white dark:bg-[#0D160D] border-t border-black/10 dark:border-[#D4E600]/[0.14] p-5 text-[#020b00] dark:text-white pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))]"
                 >
-                  <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-4" />
+                  <div className="w-12 h-1 bg-black/15 dark:bg-white/20 rounded-full mx-auto mb-4" />
                   <div className="flex items-center justify-between mb-2">
                     <div>
-                      <h3 className="text-lg font-black text-white">Create Event Content</h3>
-                      <p className="text-xs text-gray-400">
-                        Sound It is strictly event-driven. Connect your updates to real events.
+                      <h3 className="text-lg font-black text-[#020b00] dark:text-white">{t('recaps.createContentTitle', 'Create Event Content')}</h3>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">
+                        {t('recaps.createContentDesc', 'Sound It is strictly event-driven. Connect your updates to real events.')}
                       </p>
                     </div>
                     <button
                       onClick={() => setShowChoiceSheet(false)}
-                      className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-gray-400 hover:text-white"
+                      className="w-8 h-8 rounded-full bg-black/5 dark:bg-[#142014] flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -2019,17 +2109,17 @@ export default function Recaps() {
                         setShowChoiceSheet(false);
                         postFileInputRef.current?.click();
                       }}
-                      className="p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-[#d3da0c] active:scale-95 transition-all flex flex-col items-center text-center gap-2.5 group"
+                      className="p-4 rounded-2xl bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] hover:border-[#233818] dark:hover:border-[#d3da0c] active:scale-95 transition-all flex flex-col items-center text-center gap-2.5 group"
                     >
-                      <div className="w-14 h-14 rounded-2xl bg-[#d3da0c]/15 border border-[#d3da0c]/30 flex items-center justify-center text-[#d3da0c] group-hover:bg-[#d3da0c] group-hover:text-black transition-colors">
+                      <div className="w-14 h-14 rounded-2xl bg-[#d3da0c]/20 dark:bg-[#d3da0c]/15 border border-[#233818]/30 dark:border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center text-[#233818] dark:text-[#d3da0c] group-hover:bg-[#d3da0c] group-hover:text-black transition-colors">
                         <ImageIcon className="w-7 h-7" />
                       </div>
                       <div>
-                        <span className="block text-base font-black text-white group-hover:text-[#d3da0c] transition-colors">
-                          Post
+                        <span className="block text-base font-black text-[#020b00] dark:text-white group-hover:text-[#233818] dark:group-hover:text-[#d3da0c] transition-colors">
+                          {t('recaps.post', 'Post')}
                         </span>
-                        <span className="block text-[0.6875rem] text-gray-400 mt-0.5">
-                          Share photos, reviews & event memories
+                        <span className="block text-[0.6875rem] text-gray-600 dark:text-gray-400 mt-0.5">
+                          {t('recaps.postDesc', 'Share photos, reviews & event memories')}
                         </span>
                       </div>
                     </button>
@@ -2040,17 +2130,17 @@ export default function Recaps() {
                         setShowChoiceSheet(false);
                         reelFileInputRef.current?.click();
                       }}
-                      className="p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-[#d3da0c] active:scale-95 transition-all flex flex-col items-center text-center gap-2.5 group"
+                      className="p-4 rounded-2xl bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] hover:border-[#233818] dark:hover:border-[#d3da0c] active:scale-95 transition-all flex flex-col items-center text-center gap-2.5 group"
                     >
-                      <div className="w-14 h-14 rounded-2xl bg-[#d3da0c]/15 border border-[#d3da0c]/30 flex items-center justify-center text-[#d3da0c] group-hover:bg-[#d3da0c] group-hover:text-black transition-colors">
+                      <div className="w-14 h-14 rounded-2xl bg-[#d3da0c]/20 dark:bg-[#d3da0c]/15 border border-[#233818]/30 dark:border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center text-[#233818] dark:text-[#d3da0c] group-hover:bg-[#d3da0c] group-hover:text-black transition-colors">
                         <Play className="w-7 h-7 fill-current ml-0.5" />
                       </div>
                       <div>
-                        <span className="block text-base font-black text-white group-hover:text-[#d3da0c] transition-colors">
-                          Reels
+                        <span className="block text-base font-black text-[#020b00] dark:text-white group-hover:text-[#233818] dark:group-hover:text-[#d3da0c] transition-colors">
+                          {t('recaps.reels', 'Reels')}
                         </span>
-                        <span className="block text-[0.6875rem] text-gray-400 mt-0.5">
-                          Upload vertical videos & highlight aftermovies
+                        <span className="block text-[0.6875rem] text-gray-600 dark:text-gray-400 mt-0.5">
+                          {t('recaps.reelsDesc', 'Upload vertical videos & highlight aftermovies')}
                         </span>
                       </div>
                     </button>
@@ -2064,8 +2154,7 @@ export default function Recaps() {
 
       {/*
         =======================================================================
-        PORTAL B: CREATION FORM MODAL (STEP 2: EVENT PICKER, TAGGING, CAPTION)
-        Rendered via React Portal with z-[100] and pb-32 so Publish is never blocked!
+        PORTAL B: NEW RECAP POST / REEL COMPOSER (CROSS-PLATFORM 10-IMAGE LIMIT & 16px INPUTS)
         =======================================================================
       */}
       {typeof document !== 'undefined' && document.body &&
@@ -2078,100 +2167,174 @@ export default function Recaps() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onClick={() => setShowCreateModal(false)}
-                  className="fixed inset-0 bg-black/80 backdrop-blur-md z-[100]"
+                  className="fixed inset-0 bg-black/70 backdrop-blur-md z-[100]"
                 />
                 <motion.div
                   data-modal-open="true"
                   initial={{ y: '100%' }}
                   animate={{ y: 0 }}
                   exit={{ y: '100%' }}
-                  transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-                  style={{
-                    bottom: 'var(--keyboard-offset, 0px)',
-                    maxHeight: 'min(88dvh, calc(var(--vvh, 100dvh) - 1.5rem))',
-                  }}
-                  className="fixed inset-x-0 z-[100] h-[86dvh] rounded-t-3xl bg-[#081206] border-t border-white/15 flex flex-col text-white pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] transition-[bottom] duration-150"
+                  transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+                  className="fixed inset-0 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:top-6 md:bottom-6 z-[100] w-full max-w-full md:max-w-xl h-[100dvh] md:h-auto md:rounded-3xl bg-[#F4F6F0] dark:bg-[#060D06] md:border border-black/10 dark:border-[#D4E600]/[0.14] flex flex-col text-[#020b00] dark:text-white overflow-x-hidden"
                 >
-                  {/* Modal Header */}
-                  <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0">
-                    <div className="flex items-center gap-2">
-                      <span className="px-3 py-1 rounded-full text-xs font-black bg-[#d3da0c] text-black">
-                        {createMode === 'reel' ? 'Event Reel' : 'Event Post'}
-                      </span>
-                      <span className="text-xs text-gray-400">Step 2: Connect to Event</span>
-                    </div>
+                  {/* Sticky Navigation Header */}
+                  <div
+                    className="sticky top-0 z-20 flex items-center justify-between gap-2 px-4 pb-3 bg-[#F4F6F0] dark:bg-[#060D06] border-b border-black/10 dark:border-[#D4E600]/[0.14] shrink-0"
+                    style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
+                  >
                     <button
+                      type="button"
+                      onClick={() => {
+                        setShowCreateModal(false);
+                        setShowChoiceSheet(true);
+                      }}
+                      aria-label={t('common.back', 'Back')}
+                      className="w-9 h-9 rounded-full bg-black/5 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] flex items-center justify-center text-[#020b00] dark:text-white active:scale-95 transition-transform shrink-0"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                    </button>
+
+                    <div className="flex flex-col items-center min-w-0">
+                      <h3 className="text-sm font-extrabold text-[#020b00] dark:text-white truncate">
+                        {createMode === 'reel'
+                          ? t('recaps.newEventReel', 'New Event Reel')
+                          : t('recaps.newRecapPost', 'New Recap Post')}
+                      </h3>
+                      <span className="mt-0.5 px-2.5 py-0.5 rounded-full bg-[#d3da0c]/15 dark:bg-[#142014] border border-[#233818]/30 dark:border-[#D4E600]/40 text-[#233818] dark:text-[#D4E600] text-[0.625rem] font-bold">
+                        {t('recaps.step2Pill', 'Recaps • Step 2 of 2')}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
                       onClick={() => setShowCreateModal(false)}
-                      className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-gray-300 hover:text-white"
+                      aria-label={t('common.close', 'Close')}
+                      className="w-9 h-9 rounded-full bg-black/5 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-[#020b00] dark:hover:text-white shrink-0"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   </div>
 
                   {/* Scrollable Form Content */}
-                  <div className="p-5 space-y-4 overflow-y-auto flex-1">
-                    {/* Media Preview Bar */}
-                    <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3">
-                      {previewUrl ? (
-                        createMode === 'reel' ? (
-                          <div className="relative w-16 h-20 rounded-xl overflow-hidden bg-black shrink-0 border border-white/20">
+                  <div className="p-4 space-y-4 overflow-y-auto overflow-x-hidden flex-1 pb-28 w-full max-w-full">
+                    {createMode === 'post' ? (
+                      /* Recap Photos (Max 10) + Multiline Image Description */
+                      <div className="p-4 rounded-2xl bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.14] space-y-3 w-full max-w-full overflow-hidden">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-xs font-extrabold uppercase tracking-wider text-[#020b00] dark:text-white">
+                            {t('recaps.recapPhotosMax10', 'Recap Photos (Max 10)')}
+                          </label>
+                          <span className="px-2.5 py-0.5 rounded-full bg-black/5 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-xs font-bold text-[#233818] dark:text-[#D4E600] tabular-nums">
+                            {selectedPostFiles.length} / {MAX_RECAP_IMAGES}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                          {postPreviewUrls.map((url, idx) => (
+                            <div
+                              key={`${url}-${idx}`}
+                              className="relative w-20 h-20 rounded-xl overflow-hidden bg-black shrink-0 border border-black/10 dark:border-white/15"
+                            >
+                              <img src={url} alt={`Recap ${idx + 1}`} className="w-full h-full object-cover" />
+                              <button
+                                type="button"
+                                onClick={() => handleRemovePostImage(idx)}
+                                aria-label={t('recaps.removePhoto', 'Remove photo')}
+                                className="absolute top-1 right-1 w-5 h-5 rounded-full bg-[#060D06]/85 text-white border border-white/20 flex items-center justify-center active:scale-90 transition-transform"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))}
+
+                          {selectedPostFiles.length < MAX_RECAP_IMAGES && (
+                            <button
+                              type="button"
+                              onClick={() => postFileInputRef.current?.click()}
+                              className="w-20 h-20 rounded-xl shrink-0 border-2 border-dashed border-black/20 dark:border-white/20 bg-white dark:bg-[#142014] hover:border-[#233818] dark:hover:border-[#D4E600] flex flex-col items-center justify-center gap-1 text-gray-600 dark:text-[#D4DDD4] active:scale-95 transition-all"
+                            >
+                              <Plus className="w-5 h-5 text-[#233818] dark:text-[#D4E600]" />
+                              <span className="text-[0.625rem] font-bold leading-tight text-center px-1">
+                                {t('recaps.addPhotos', 'Add Photos')}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="space-y-1.5 pt-1">
+                          <label className="block text-xs font-bold text-gray-600 dark:text-[#D4DDD4]">
+                            {t('recaps.imageDescription', 'Image Description')}
+                          </label>
+                          <textarea
+                            value={newCaption}
+                            onChange={(e) => setNewCaption(e.target.value.slice(0, 500))}
+                            maxLength={500}
+                            rows={3}
+                            placeholder={t('recaps.imageDescPlaceholder', 'Add a description or caption for your photos...')}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-base text-[#020b00] dark:text-white placeholder:text-gray-500 dark:placeholder:text-[#9AA89A] focus:outline-none focus:border-[#233818] dark:focus:border-[#D4E600] resize-none"
+                          />
+                          <div className="flex justify-end">
+                            <span className="text-[0.6875rem] text-gray-500 dark:text-[#9AA89A] tabular-nums">
+                              {newCaption.length} / 500
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      /* Video Preview Bar for Reels */
+                      <div className="p-3.5 rounded-2xl bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.14] flex items-center gap-3 w-full max-w-full">
+                        {previewUrl ? (
+                          <div className="relative w-16 h-20 rounded-xl overflow-hidden bg-black shrink-0 border border-black/10 dark:border-white/20">
                             <video src={previewUrl} className="w-full h-full object-cover" />
                             <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
                               <Play className="w-4 h-4 text-white fill-current" />
                             </div>
                           </div>
-                        ) : (
-                          <div className="w-16 h-16 rounded-xl overflow-hidden bg-black shrink-0 border border-white/20">
-                            <img src={previewUrl} alt="" className="w-full h-full object-cover" />
-                          </div>
-                        )
-                      ) : null}
+                        ) : null}
 
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-white truncate">
-                          {selectedFile ? selectedFile.name : `${selectedPostFiles.length} media files selected`}
-                        </p>
-                        {createMode === 'reel' && autoThumbnail && (
-                          <p className="text-[0.6875rem] text-[#d3da0c] flex items-center gap-1 mt-0.5">
-                            <Sparkles className="w-3 h-3" />
-                            <span>Video cover extracted from video frame</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-[#020b00] dark:text-white truncate">
+                            {selectedFile ? selectedFile.name : t('recaps.selectVideo', 'Select vertical video')}
                           </p>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (createMode === 'reel') reelFileInputRef.current?.click();
-                            else postFileInputRef.current?.click();
-                          }}
-                          className="text-[0.6875rem] text-gray-400 hover:text-white underline mt-1"
-                        >
-                          Change media
-                        </button>
+                          {autoThumbnail && (
+                            <p className="text-[0.6875rem] text-[#233818] dark:text-[#D4E600] flex items-center gap-1 mt-0.5">
+                              <Sparkles className="w-3 h-3" />
+                              <span>Video cover extracted from video frame</span>
+                            </p>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => reelFileInputRef.current?.click()}
+                            className="text-xs text-[#233818] dark:text-[#D4E600] font-semibold hover:underline mt-1"
+                          >
+                            {selectedFile ? t('recaps.changeVideo', 'Change video') : t('recaps.chooseVideo', 'Choose video')}
+                          </button>
+                        </div>
                       </div>
-                    </div>
+                    )}
 
                     {/* =======================================================
-                        MANDATORY EVENT SELECTION PICKER (CRITICAL REQUIREMENT)
+                        MANDATORY EVENT SELECTION PICKER
                        ======================================================= */}
-                    <div className="space-y-2 p-3.5 rounded-2xl bg-[#040c02] border border-[#d3da0c]/30">
-                      <div className="flex items-center justify-between">
-                        <label className="text-xs font-black uppercase tracking-wider text-[#d3da0c] flex items-center gap-1.5">
-                          <Calendar className="w-4 h-4" />
-                          <span>Select Event (Mandatory) *</span>
+                    <div className="space-y-2.5 p-4 rounded-2xl bg-neutral-50 dark:bg-[#0D160D] border border-[#233818]/30 dark:border-[#D4E600]/35 w-full max-w-full">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-xs font-black uppercase tracking-wider text-[#233818] dark:text-[#D4E600] flex items-center gap-1.5">
+                          <Calendar className="w-4 h-4 shrink-0" />
+                          <span>{t('recaps.selectEventMandatory', 'SELECT EVENT (MANDATORY) *')}</span>
                         </label>
                         {selectedEvent && (
-                          <span className="text-[0.625rem] font-extrabold text-green-400 flex items-center gap-1">
+                          <span className="text-[0.625rem] font-extrabold text-green-600 dark:text-[#D4E600] flex items-center gap-1 shrink-0">
                             <Check className="w-3 h-3" /> Selected
                           </span>
                         )}
                       </div>
 
-                      <p className="text-[0.6875rem] text-gray-400">
-                        Sound It is strictly event-driven. Your content must belong to an upcoming, ongoing, or past event.
+                      <p className="text-xs text-gray-600 dark:text-[#9AA89A]">
+                        {t('recaps.eventDrivenNotice', 'Sound It is strictly event-driven. Connect your recap to an upcoming, ongoing, or past event.')}
                       </p>
 
                       {/* Event Timing Filter Tabs */}
-                      <div className="flex items-center gap-1.5 pt-1 overflow-x-auto no-scrollbar">
+                      <div className="flex items-center gap-1.5 pt-0.5 overflow-x-auto no-scrollbar">
                         {(['upcoming', 'ongoing', 'past', 'all'] as const).map((timing) => (
                           <button
                             key={timing}
@@ -2180,10 +2343,10 @@ export default function Recaps() {
                               setEventTimingFilter(timing);
                               loadEligibleEvents(timing, eventSearchQuery);
                             }}
-                            className={`px-3 py-1 rounded-full text-[0.6875rem] font-black capitalize transition-all ${
+                            className={`px-3 py-1.5 rounded-full text-xs font-bold capitalize transition-all shrink-0 ${
                               eventTimingFilter === timing
-                                ? 'bg-[#d3da0c] text-black shadow-sm'
-                                : 'bg-white/5 text-gray-400 hover:text-white'
+                                ? 'bg-[#D4E600] text-[#060D06] shadow-sm'
+                                : 'bg-white dark:bg-[#142014] text-gray-600 dark:text-[#D4DDD4] border border-black/10 dark:border-[#D4E600]/[0.14]'
                             }`}
                           >
                             {timing}
@@ -2191,9 +2354,9 @@ export default function Recaps() {
                         ))}
                       </div>
 
-                      {/* Event Search Input */}
+                      {/* Event Search Input (16px minimum prevents iOS auto-zoom) */}
                       <div className="relative">
-                        <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-2.5" />
+                        <Search className="w-4 h-4 text-gray-500 dark:text-[#9AA89A] absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
                           type="text"
                           value={eventSearchQuery}
@@ -2201,20 +2364,20 @@ export default function Recaps() {
                             setEventSearchQuery(e.target.value);
                             loadEligibleEvents(eventTimingFilter, e.target.value);
                           }}
-                          placeholder="Search event by name or venue…"
-                          className="w-full pl-8 pr-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
+                          placeholder={t('recaps.searchEventPlaceholder', 'Search event by name or venue...')}
+                          className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-base text-[#020b00] dark:text-white placeholder:text-gray-500 dark:placeholder:text-[#9AA89A] focus:outline-none focus:border-[#233818] dark:focus:border-[#D4E600]"
                         />
                       </div>
 
                       {/* Selectable Events List */}
-                      <div className="max-h-36 overflow-y-auto space-y-1.5 pt-1">
+                      <div className="max-h-40 overflow-y-auto space-y-1.5 pt-1">
                         {loadingEvents ? (
-                          <div className="py-4 flex items-center justify-center gap-2 text-xs text-gray-400">
-                            <Loader2 className="w-4 h-4 animate-spin text-[#d3da0c]" />
+                          <div className="py-4 flex items-center justify-center gap-2 text-xs text-gray-600 dark:text-[#9AA89A]">
+                            <Loader2 className="w-4 h-4 animate-spin text-[#233818] dark:text-[#D4E600]" />
                             <span>Loading eligible events…</span>
                           </div>
                         ) : eligibleEvents.length === 0 ? (
-                          <div className="py-3 text-center text-xs text-gray-500">
+                          <div className="py-3 text-center text-xs text-gray-500 dark:text-[#9AA89A]">
                             No events found for this filter.
                           </div>
                         ) : (
@@ -2231,14 +2394,14 @@ export default function Recaps() {
                               <div
                                 key={ev.id}
                                 onClick={() => setSelectedEvent(isSelected ? null : ev)}
-                                className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                                className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition-all ${
                                   isSelected
-                                    ? 'bg-[#d3da0c]/15 border-[#d3da0c]'
-                                    : 'bg-white/[0.03] border-white/10 hover:border-white/20'
+                                    ? 'bg-[#d3da0c]/20 dark:bg-[#D4E600]/15 border-[#233818] dark:border-[#D4E600]'
+                                    : 'bg-white dark:bg-[#142014] border-black/10 dark:border-[#D4E600]/[0.14]'
                                 }`}
                               >
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <div className="w-9 h-9 rounded-lg overflow-hidden bg-black shrink-0 border border-white/10">
+                                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                  <div className="w-9 h-9 rounded-lg overflow-hidden bg-neutral-200 dark:bg-black shrink-0 border border-black/10 dark:border-[#D4E600]/[0.14]">
                                     <img
                                       src={resolveMediaUrl(ev.flyer_url) || '/logo-icon-dark.png'}
                                       alt=""
@@ -2248,34 +2411,34 @@ export default function Recaps() {
                                       }}
                                     />
                                   </div>
-                                  <div className="min-w-0">
+                                  <div className="min-w-0 flex-1">
                                     <p
-                                      className={`text-xs font-black truncate ${
-                                        isSelected ? 'text-[#d3da0c]' : 'text-white'
+                                      className={`text-xs font-bold truncate ${
+                                        isSelected ? 'text-[#5c6100] dark:text-[#D4E600]' : 'text-[#020b00] dark:text-white'
                                       }`}
                                     >
                                       {ev.title}
                                     </p>
-                                    <p className="text-[0.625rem] text-gray-400 truncate">
+                                    <p className="text-[0.6875rem] text-gray-600 dark:text-[#9AA89A] truncate">
                                       {evDate} • {ev.venue_name || ev.city}
                                     </p>
                                   </div>
                                 </div>
 
-                                <div className="flex items-center gap-2 shrink-0">
+                                <div className="flex items-center gap-1.5 shrink-0">
                                   <span
                                     className={`px-2 py-0.5 rounded-full text-[0.5625rem] font-black uppercase ${
                                       ev.timing_status === 'upcoming'
-                                        ? 'bg-green-500/20 text-green-400'
+                                        ? 'bg-green-500/20 text-green-700 dark:text-green-400'
                                         : ev.timing_status === 'ongoing'
-                                        ? 'bg-[#d3da0c]/20 text-[#d3da0c]'
-                                        : 'bg-white/10 text-gray-400'
+                                        ? 'bg-[#d3da0c]/25 dark:bg-[#D4E600]/20 text-[#5c6100] dark:text-[#D4E600]'
+                                        : 'bg-black/5 dark:bg-[#142014] text-gray-600 dark:text-[#9AA89A]'
                                     }`}
                                   >
                                     {ev.timing_status}
                                   </span>
                                   {isSelected && (
-                                    <div className="w-5 h-5 rounded-full bg-[#d3da0c] text-black flex items-center justify-center">
+                                    <div className="w-5 h-5 rounded-full bg-[#D4E600] text-[#060D06] flex items-center justify-center">
                                       <Check className="w-3.5 h-3.5 stroke-[3]" />
                                     </div>
                                   )}
@@ -2290,14 +2453,14 @@ export default function Recaps() {
                     {/* =======================================================
                         FRIEND TAGGING SECTION
                        ======================================================= */}
-                    <div className="space-y-2 p-3 rounded-2xl bg-white/5 border border-white/10">
+                    <div className="space-y-2.5 p-4 rounded-2xl bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.14] w-full max-w-full">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-bold text-gray-300 flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5 text-[#d3da0c]" />
+                        <label className="text-xs font-bold text-gray-700 dark:text-[#D4DDD4] flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600]" />
                           <span>Tag Friends (@username)</span>
                         </label>
                         {taggedFriends.length > 0 && (
-                          <span className="text-[0.625rem] text-gray-400">{taggedFriends.length} tagged</span>
+                          <span className="text-[0.6875rem] text-gray-500 dark:text-[#9AA89A]">{taggedFriends.length} tagged</span>
                         )}
                       </div>
 
@@ -2307,7 +2470,7 @@ export default function Recaps() {
                           {taggedFriends.map((friend) => (
                             <span
                               key={friend.id}
-                              className="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-full bg-[#d3da0c]/20 border border-[#d3da0c]/50 text-white text-xs font-bold"
+                              className="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-full bg-[#d3da0c]/25 dark:bg-[#142014] border border-[#233818]/40 dark:border-[#D4E600]/50 text-[#020b00] dark:text-white text-xs font-bold"
                             >
                               <img
                                 src={resolveMediaUrl(friend.avatar_url) || '/default-avatar.png'}
@@ -2320,7 +2483,7 @@ export default function Recaps() {
                                 onClick={() =>
                                   setTaggedFriends((prev) => prev.filter((f) => f.id !== friend.id))
                                 }
-                                className="text-gray-400 hover:text-white ml-0.5"
+                                className="text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white ml-0.5"
                               >
                                 <X className="w-3 h-3" />
                               </button>
@@ -2329,7 +2492,7 @@ export default function Recaps() {
                         </div>
                       )}
 
-                      {/* Friend Search Input */}
+                      {/* Friend Search Input (16px minimum prevents iOS auto-zoom) */}
                       <div className="relative">
                         <input
                           type="text"
@@ -2339,12 +2502,12 @@ export default function Recaps() {
                             searchFriends(e.target.value);
                           }}
                           placeholder="Search friends by username or name to tag…"
-                          className="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
+                          className="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-base text-[#020b00] dark:text-white placeholder:text-gray-500 dark:placeholder:text-[#9AA89A] focus:outline-none focus:border-[#233818] dark:focus:border-[#D4E600]"
                         />
 
                         {/* Suggestions Dropdown */}
                         {friendSearchResults.length > 0 && friendSearchQuery && (
-                          <div className="absolute inset-x-0 top-full mt-1 z-30 rounded-xl bg-[#081305] border border-white/15 p-1 shadow-2xl max-h-36 overflow-y-auto space-y-1">
+                          <div className="absolute inset-x-0 top-full mt-1 z-30 rounded-xl bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] p-1 shadow-2xl max-h-36 overflow-y-auto space-y-1">
                             {friendSearchResults.map((user) => {
                               const isAlreadyTagged = taggedFriends.some((f) => f.id === user.id);
                               return (
@@ -2362,7 +2525,7 @@ export default function Recaps() {
                                   className={`w-full p-2 rounded-lg flex items-center justify-between text-left text-xs ${
                                     isAlreadyTagged
                                       ? 'opacity-40 cursor-not-allowed'
-                                      : 'hover:bg-white/10 transition-colors'
+                                      : 'hover:bg-black/5 dark:hover:bg-white/10 transition-colors'
                                   }`}
                                 >
                                   <div className="flex items-center gap-2 min-w-0">
@@ -2372,11 +2535,11 @@ export default function Recaps() {
                                       className="w-6 h-6 rounded-full object-cover shrink-0"
                                     />
                                     <div className="min-w-0">
-                                      <p className="font-bold text-white truncate">@{user.username}</p>
-                                      <p className="text-[0.625rem] text-gray-400 truncate">{user.name}</p>
+                                      <p className="font-bold text-[#020b00] dark:text-white truncate">@{user.username}</p>
+                                      <p className="text-[0.625rem] text-gray-500 dark:text-[#9AA89A] truncate">{user.name}</p>
                                     </div>
                                   </div>
-                                  <span className="text-[0.625rem] font-extrabold text-[#d3da0c]">
+                                  <span className="text-[0.625rem] font-extrabold text-[#233818] dark:text-[#D4E600]">
                                     {isAlreadyTagged ? 'Tagged' : '+ Tag'}
                                   </span>
                                 </button>
@@ -2387,55 +2550,47 @@ export default function Recaps() {
                       </div>
                     </div>
 
-                    {/* Post Title & Caption */}
-                    {createMode === 'post' && (
-                      <input
-                        type="text"
-                        value={newTitle}
-                        onChange={(e) => setNewTitle(e.target.value)}
-                        placeholder="Post Title (optional)"
-                        className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
+                    {createMode === 'reel' && (
+                      <textarea
+                        value={newCaption}
+                        onChange={(e) => setNewCaption(e.target.value)}
+                        placeholder="Write a caption, mention @friends and add #hashtags…"
+                        rows={3}
+                        className="w-full px-4 py-3 rounded-xl bg-neutral-100 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-base text-[#020b00] dark:text-white placeholder:text-gray-500 dark:placeholder:text-[#9AA89A] focus:outline-none focus:border-[#233818] dark:focus:border-[#D4E600]"
                       />
                     )}
-
-                    <textarea
-                      value={newCaption}
-                      onChange={(e) => setNewCaption(e.target.value)}
-                      placeholder={
-                        createMode === 'reel'
-                          ? 'Write a caption, mention @friends and add #hashtags…'
-                          : 'Share your event experience, recap notes, or memories with the Sound It community…'
-                      }
-                      rows={3}
-                      className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
-                    />
                   </div>
 
-                  {/* Submit Button Bar (Padded safely above bottom navigation) */}
-                  <div className="px-5 pt-3 border-t border-white/10 shrink-0">
+                  {/* Sticky Submit Button Bar */}
+                  <div
+                    className="px-4 pt-3 bg-white/95 dark:bg-[#060D06]/95 backdrop-blur-md border-t border-black/10 dark:border-[#D4E600]/[0.14] shrink-0"
+                    style={{
+                      paddingBottom: keyboardOffset > 0 ? '0.75rem' : 'calc(1rem + env(safe-area-inset-bottom, 0px))',
+                    }}
+                  >
                     {!selectedEvent ? (
                       <button
                         type="button"
                         disabled
-                        className="w-full py-3.5 rounded-xl bg-white/10 text-gray-400 font-extrabold text-xs flex items-center justify-center gap-2 cursor-not-allowed"
+                        className="w-full py-3.5 rounded-full bg-black/5 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-gray-500 dark:text-[#9AA89A] font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed"
                       >
-                        <AlertCircle className="w-4 h-4 text-yellow-400" />
-                        <span>Select an Event to Publish (Mandatory)</span>
+                        <AlertCircle className="w-4 h-4 text-yellow-600 dark:text-[#D4E600]" />
+                        <span>{t('recaps.selectEventBeforePublish', 'Select an Event to Publish (Mandatory)')}</span>
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={handlePublish}
                         disabled={isUploading}
-                        className="w-full py-3.5 rounded-xl bg-[#d3da0c] text-black font-black text-sm flex items-center justify-center gap-2 active:scale-98 transition-all shadow-lg shadow-[#d3da0c]/20"
+                        className="w-full py-3.5 rounded-full bg-[#D4E600] text-[#060D06] font-extrabold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-lg shadow-[#D4E600]/25"
                       >
                         {isUploading ? (
                           <>
                             <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>Publishing to Recaps…</span>
+                            <span>{t('recaps.publishing', 'Publishing to Recaps…')}</span>
                           </>
                         ) : (
-                          <span>Publish to Recaps Feed</span>
+                          <span>{t('recaps.publishToRecaps', 'Publish to Recaps Feed')}</span>
                         )}
                       </button>
                     )}
@@ -2463,7 +2618,7 @@ export default function Recaps() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onClick={() => setInviteDrawerItem(null)}
-                  className="fixed inset-0 bg-black/80 backdrop-blur-md z-[100]"
+                  className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md z-[100]"
                 />
                 <motion.div
                   data-modal-open="true"
@@ -2475,33 +2630,33 @@ export default function Recaps() {
                     bottom: 'var(--keyboard-offset, 0px)',
                     maxHeight: 'min(85dvh, calc(var(--vvh, 100dvh) - 1.5rem))',
                   }}
-                  className="fixed inset-x-0 z-[100] rounded-t-3xl bg-[#081206] border-t border-white/15 p-5 text-white pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] flex flex-col space-y-4 overflow-y-auto transition-[bottom] duration-150"
+                  className="fixed inset-x-0 z-[100] rounded-t-3xl bg-white dark:bg-[#081206] border-t border-black/10 dark:border-white/15 p-5 text-[#020b00] dark:text-white pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] flex flex-col space-y-4 overflow-y-auto transition-[bottom] duration-150"
                 >
-                  <div className="w-12 h-1 bg-white/20 rounded-full mx-auto" />
+                  <div className="w-12 h-1 bg-black/15 dark:bg-white/20 rounded-full mx-auto" />
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-base font-black text-white">Invite Friends to Event</h3>
-                      <p className="text-xs text-[#d3da0c] font-bold truncate max-w-xs">
+                      <h3 className="text-base font-black text-[#020b00] dark:text-white">Invite Friends to Event</h3>
+                      <p className="text-xs text-[#233818] dark:text-[#d3da0c] font-bold truncate max-w-xs">
                         {inviteDrawerItem.title}
                       </p>
                     </div>
                     <button
                       onClick={() => setInviteDrawerItem(null)}
-                      className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-gray-400 hover:text-white"
+                      className="w-8 h-8 rounded-full bg-black/5 dark:bg-[#142014] flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   </div>
 
                   {/* Section 1: In-App Sound It Invitations */}
-                  <div className="space-y-2 p-3 rounded-2xl bg-white/5 border border-white/10">
-                    <label className="text-xs font-black text-white flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-[#d3da0c]" />
+                  <div className="space-y-2 p-3 rounded-2xl bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14]">
+                    <label className="text-xs font-black text-[#020b00] dark:text-white flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-[#233818] dark:text-[#d3da0c]" />
                       <span>Sound It Friends (Instant Notification)</span>
                     </label>
 
                     <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-2.5" />
+                      <Search className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 absolute left-3 top-2.5" />
                       <input
                         type="text"
                         value={inviteUserQuery}
@@ -2510,7 +2665,7 @@ export default function Recaps() {
                           searchInvitees(e.target.value);
                         }}
                         placeholder="Search friend by name or username…"
-                        className="w-full pl-8 pr-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
+                        className="w-full pl-8 pr-3 py-2 rounded-xl bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-xs text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
                       />
                     </div>
 
@@ -2520,13 +2675,13 @@ export default function Recaps() {
                         {selectedInvitees.map((u) => (
                           <span
                             key={u.id}
-                            className="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-full bg-[#d3da0c]/20 border border-[#d3da0c]/40 text-xs text-white font-bold"
+                            className="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-full bg-[#d3da0c]/25 dark:bg-[#d3da0c]/20 border border-[#233818]/40 dark:border-[#D4E600]/40 text-xs text-[#020b00] dark:text-white font-bold"
                           >
                             <span>@{u.username}</span>
                             <button
                               type="button"
                               onClick={() => setSelectedInvitees((prev) => prev.filter((i) => i.id !== u.id))}
-                              className="text-gray-400 hover:text-white"
+                              className="text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
                             >
                               <X className="w-3 h-3" />
                             </button>
@@ -2551,7 +2706,7 @@ export default function Recaps() {
                                 }
                               }}
                               className={`p-2 rounded-xl flex items-center justify-between cursor-pointer text-xs ${
-                                isSelected ? 'bg-[#d3da0c]/20 border border-[#d3da0c]' : 'bg-white/5 hover:bg-white/10'
+                                isSelected ? 'bg-[#d3da0c]/20 border border-[#233818] dark:border-[#d3da0c]' : 'bg-white dark:bg-[#142014] hover:bg-black/5 dark:hover:bg-white/10'
                               }`}
                             >
                               <div className="flex items-center gap-2 min-w-0">
@@ -2561,11 +2716,11 @@ export default function Recaps() {
                                   className="w-6 h-6 rounded-full object-cover shrink-0"
                                 />
                                 <div className="min-w-0">
-                                  <p className="font-bold text-white truncate">@{u.username}</p>
-                                  <p className="text-[0.625rem] text-gray-400 truncate">{u.name}</p>
+                                  <p className="font-bold text-[#020b00] dark:text-white truncate">@{u.username}</p>
+                                  <p className="text-[0.625rem] text-gray-500 dark:text-gray-400 truncate">{u.name}</p>
                                 </div>
                               </div>
-                              <span className="text-[0.625rem] font-black text-[#d3da0c]">
+                              <span className="text-[0.625rem] font-black text-[#233818] dark:text-[#d3da0c]">
                                 {isSelected ? 'Selected' : '+ Add'}
                               </span>
                             </div>
@@ -2592,9 +2747,9 @@ export default function Recaps() {
                   </div>
 
                   {/* Section 2: Share Tracked Link via WhatsApp, WeChat, SMS */}
-                  <div className="space-y-2 p-3 rounded-2xl bg-white/5 border border-white/10">
-                    <label className="text-xs font-black text-white flex items-center gap-1.5">
-                      <Share2 className="w-3.5 h-3.5 text-[#d3da0c]" />
+                  <div className="space-y-2 p-3 rounded-2xl bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14]">
+                    <label className="text-xs font-black text-[#020b00] dark:text-white flex items-center gap-1.5">
+                      <Share2 className="w-3.5 h-3.5 text-[#233818] dark:text-[#d3da0c]" />
                       <span>Share Tracked Invitation Link (External)</span>
                     </label>
 
@@ -2602,36 +2757,36 @@ export default function Recaps() {
                       {/* WhatsApp */}
                       <button
                         onClick={() => handleShareInviteLink('whatsapp')}
-                        className="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:border-[#d3da0c] flex flex-col items-center gap-1 text-[0.6875rem] font-bold text-gray-200 active:scale-95 transition-all"
+                        className="p-2.5 rounded-xl bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] hover:border-[#233818] dark:hover:border-[#d3da0c] flex flex-col items-center gap-1 text-[0.6875rem] font-bold text-gray-700 dark:text-gray-200 active:scale-95 transition-all"
                       >
-                        <MessageSquare className="w-4 h-4 text-green-400" />
+                        <MessageSquare className="w-4 h-4 text-green-600 dark:text-green-400" />
                         <span>WhatsApp</span>
                       </button>
 
                       {/* WeChat */}
                       <button
                         onClick={() => handleShareInviteLink('wechat')}
-                        className="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:border-[#d3da0c] flex flex-col items-center gap-1 text-[0.6875rem] font-bold text-gray-200 active:scale-95 transition-all"
+                        className="p-2.5 rounded-xl bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] hover:border-[#233818] dark:hover:border-[#d3da0c] flex flex-col items-center gap-1 text-[0.6875rem] font-bold text-gray-700 dark:text-gray-200 active:scale-95 transition-all"
                       >
-                        <MessageCircle className="w-4 h-4 text-emerald-400" />
+                        <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                         <span>WeChat</span>
                       </button>
 
                       {/* SMS */}
                       <button
                         onClick={() => handleShareInviteLink('sms')}
-                        className="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:border-[#d3da0c] flex flex-col items-center gap-1 text-[0.6875rem] font-bold text-gray-200 active:scale-95 transition-all"
+                        className="p-2.5 rounded-xl bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] hover:border-[#233818] dark:hover:border-[#d3da0c] flex flex-col items-center gap-1 text-[0.6875rem] font-bold text-gray-700 dark:text-gray-200 active:scale-95 transition-all"
                       >
-                        <Send className="w-4 h-4 text-blue-400" />
+                        <Send className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                         <span>SMS</span>
                       </button>
 
                       {/* Copy Link */}
                       <button
                         onClick={() => handleShareInviteLink('link')}
-                        className="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:border-[#d3da0c] flex flex-col items-center gap-1 text-[0.6875rem] font-bold text-gray-200 active:scale-95 transition-all"
+                        className="p-2.5 rounded-xl bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] hover:border-[#233818] dark:hover:border-[#d3da0c] flex flex-col items-center gap-1 text-[0.6875rem] font-bold text-gray-700 dark:text-gray-200 active:scale-95 transition-all"
                       >
-                        <Copy className="w-4 h-4 text-[#d3da0c]" />
+                        <Copy className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                         <span>Copy Link</span>
                       </button>
                     </div>
@@ -2658,7 +2813,7 @@ export default function Recaps() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onClick={() => setActiveCommentItem(null)}
-                  className="fixed inset-0 bg-black/80 backdrop-blur-md z-[100]"
+                  className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-md z-[100]"
                 />
                 <motion.div
                   data-modal-open="true"
@@ -2670,21 +2825,21 @@ export default function Recaps() {
                     bottom: keyboardOffset > 0 ? `${keyboardOffset}px` : 'var(--keyboard-offset, 0px)',
                     maxHeight: 'min(82dvh, calc(var(--vvh, 100dvh) - 1.5rem))',
                   }}
-                  className="fixed inset-x-0 z-[100] h-[75dvh] rounded-t-3xl bg-[#081206] border-t border-white/15 flex flex-col text-white shadow-2xl transition-[bottom] duration-150 ease-out"
+                  className="fixed inset-x-0 z-[100] h-[75dvh] rounded-t-3xl bg-white dark:bg-[#081206] border-t border-black/10 dark:border-white/15 flex flex-col text-[#020b00] dark:text-white shadow-2xl transition-[bottom] duration-150 ease-out"
                 >
-                  <div className="w-12 h-1 bg-white/20 rounded-full mx-auto my-3 shrink-0" />
+                  <div className="w-12 h-1 bg-black/15 dark:bg-white/20 rounded-full mx-auto my-3 shrink-0" />
 
                   {/* Header */}
-                  <div className="flex items-center justify-between px-5 pb-3 border-b border-white/10 shrink-0">
+                  <div className="flex items-center justify-between px-5 pb-3 border-b border-black/10 dark:border-[#D4E600]/[0.14] shrink-0">
                     <div>
-                      <h3 className="text-base font-extrabold text-white">Comments</h3>
-                      <p className="text-xs text-gray-400 truncate max-w-xs">
+                      <h3 className="text-base font-extrabold text-[#020b00] dark:text-white">{t('recaps.commentsTitle', 'Comments')}</h3>
+                      <p className="text-xs text-gray-600 dark:text-gray-400 truncate max-w-xs">
                         {activeCommentItem.title}
                       </p>
                     </div>
                     <button
                       onClick={() => setActiveCommentItem(null)}
-                      className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-gray-400 hover:text-white"
+                      className="w-8 h-8 rounded-full bg-black/5 dark:bg-[#142014] flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -2694,12 +2849,12 @@ export default function Recaps() {
                   <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 min-h-0 overscroll-contain">
                     {loadingComments ? (
                       <div className="h-32 flex items-center justify-center">
-                        <Loader2 className="w-6 h-6 animate-spin text-[#d3da0c]" />
+                        <Loader2 className="w-6 h-6 animate-spin text-[#233818] dark:text-[#d3da0c]" />
                       </div>
                     ) : organizedComments.length === 0 ? (
                       <div className="h-40 flex flex-col items-center justify-center text-center">
-                        <p className="text-xs text-gray-400">
-                          No comments yet. Be the first to start the conversation!
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {t('recaps.noCommentsYet', 'No comments yet. Be the first to start the conversation!')}
                         </p>
                       </div>
                     ) : (
@@ -2712,18 +2867,18 @@ export default function Recaps() {
                     style={{
                       paddingBottom: 'calc(0.875rem + env(safe-area-inset-bottom, 0px))',
                     }}
-                    className="px-5 pt-3 border-t border-white/10 shrink-0 space-y-2 bg-[#081206]"
+                    className="px-5 pt-3 border-t border-black/10 dark:border-[#D4E600]/[0.14] shrink-0 space-y-2 bg-neutral-50 dark:bg-[#081206]"
                   >
                     {/* Replying Banner */}
                     {replyingTo && (
-                      <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#d3da0c]/15 border border-[#d3da0c]/30 text-xs">
-                        <div className="flex items-center gap-1.5 text-gray-300 truncate">
-                          <span className="text-[#d3da0c] font-black">Replying to</span>
-                          <span className="font-bold text-white truncate">@{replyingTo.authorName}</span>
+                      <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#d3da0c]/20 dark:bg-[#d3da0c]/15 border border-[#233818]/30 dark:border-[#233818]/25 dark:border-[#D4E600]/30 text-xs">
+                        <div className="flex items-center gap-1.5 text-gray-700 dark:text-gray-300 truncate">
+                          <span className="text-[#233818] dark:text-[#d3da0c] font-black">{t('recaps.replyingTo', 'Replying to')}</span>
+                          <span className="font-bold text-[#020b00] dark:text-white truncate">@{replyingTo.authorName}</span>
                         </div>
                         <button
                           onClick={() => setReplyingTo(null)}
-                          className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-gray-400 hover:text-white shrink-0 ml-2"
+                          className="w-5 h-5 rounded-full bg-black/5 dark:bg-[#142014] flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white shrink-0 ml-2"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -2735,8 +2890,8 @@ export default function Recaps() {
                         type="text"
                         value={guestNameState}
                         onChange={(e) => setGuestNameState(e.target.value)}
-                        placeholder="Your Name (Required to post as Guest)"
-                        className="w-full px-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
+                        placeholder={t('recaps.guestNamePlaceholder', 'Your Name (Required to post as Guest)')}
+                        className="w-full px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-xs text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
                       />
                     )}
 
@@ -2747,8 +2902,8 @@ export default function Recaps() {
                         value={commentText}
                         onChange={(e) => setCommentText(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handlePostComment()}
-                        placeholder={replyingTo ? `Reply to @${replyingTo.authorName}…` : 'Add a comment…'}
-                        className="flex-1 px-4 py-2.5 rounded-full bg-white/5 border border-white/10 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-[#d3da0c]"
+                        placeholder={replyingTo ? t('recaps.replyToUserPlaceholder', 'Reply to @{{name}}…', { name: replyingTo.authorName }) : t('recaps.addCommentPlaceholder', 'Add a comment…')}
+                        className="flex-1 px-4 py-2.5 rounded-full bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-xs text-[#020b00] dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:border-[#d3da0c]"
                       />
                       <button
                         onClick={handlePostComment}

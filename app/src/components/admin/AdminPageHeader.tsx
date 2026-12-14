@@ -18,7 +18,7 @@ export const AdminPageHeader = ({ title, subtitle, chip, actions }: AdminPageHea
     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 min-w-0">
       <div className="min-w-0 flex-1">
         {chip && (
-          <p className="text-[0.6875rem] uppercase tracking-[0.14em] text-[#8a8f04] dark:text-[#d3da0c] mb-1">
+          <p className="text-[0.6875rem] uppercase tracking-[0.14em] text-[#233818] dark:text-[#d3da0c] mb-1">
             {chip}
           </p>
         )}

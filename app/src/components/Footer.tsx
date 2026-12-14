@@ -89,15 +89,14 @@ const Footer = ({ isMobile = false }: FooterProps) => {
       links: [
         { label: t('footer.discover.events') || 'Events', path: '/events' },
         { label: t('footer.discover.artists') || 'Artists & DJs', path: '/artists' },
-        { label: t('footer.discover.vendors') || 'Vendors', path: '/vendors' },
         { label: t('footer.discover.cityGuide') || 'City Guide', path: '/city-guide' },
-        { label: t('footer.discover.food') || 'Food', path: '/food' },
         { label: t('footer.discover.recaps') || 'Recaps', path: '/recaps' },
         { label: t('footer.discover.community') || 'Community', path: '/community' },
+        { label: t('footer.discover.survey2026', '2026 Experience Survey'), path: '/survey' },
       ],
     },
     {
-      title: 'Ecosystem',
+      title: t('nav.ecosystem', 'Ecosystem'),
       links: [
         { label: 'Sound It DJ', path: 'https://sounditdj.cloud/' },
         { label: 'Sound It Tech', path: 'https://www.soundit.tech/#' },
@@ -132,7 +131,7 @@ const Footer = ({ isMobile = false }: FooterProps) => {
 
   return (
     <footer
-      className={`bg-neutral-50 dark:bg-[#020b00] border-t border-black/8 dark:border-white/5 text-[#020b00] dark:text-white transition-colors duration-200 ${
+      className={`bg-neutral-50 dark:bg-[#060D06] border-t border-black/8 dark:border-[#D4E600]/[0.14] text-[#020b00] dark:text-white transition-colors duration-200 ${
         isMobile
           ? 'pt-6 pb-[calc(var(--bottom-nav-height,4.75rem)+env(safe-area-inset-bottom,0px)+1rem)]'
           : 'pb-14 pt-14'
@@ -143,28 +142,28 @@ const Footer = ({ isMobile = false }: FooterProps) => {
         {!isMobile && (
           <div className="hidden md:block">
             {/* ────────────────── Active Newsletter Section ────────────────── */}
-            <div className="mb-12 p-6 sm:p-8 rounded-2xl bg-black/5 dark:bg-[#0b1307] border border-black/10 dark:border-[#d3da0c]/20 relative overflow-hidden">
+            <div className="mb-12 p-6 sm:p-8 rounded-2xl bg-black/5 dark:bg-[#0D160D] border border-black/10 dark:border-[#d3da0c]/20 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-64 h-64 bg-[#d3da0c]/10 rounded-full blur-3xl pointer-events-none" />
 
-              <div className="grid lg:grid-cols-12 gap-6 items-center relative z-10">
-                <div className="lg:col-span-7">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center relative z-10">
+                <div className="lg:col-span-7 min-w-0">
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-xs font-bold tracking-widest text-[#d3da0c] uppercase">
-                      Sound It Insider
+                    <span className="text-xs font-bold tracking-widest text-[#233818] dark:text-[#d3da0c] uppercase">
+                      {t('footer.insider.brand', 'Sound It Insider')}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[0.625rem] font-semibold bg-[#d3da0c]/15 text-[#d3da0c] border border-[#d3da0c]/30">
-                      Weekly / Bi-Weekly
+                    <span className="px-2 py-0.5 rounded-full text-[0.625rem] font-semibold bg-[#d3da0c]/15 text-[#233818] dark:text-[#d3da0c] border border-[#233818]/25 dark:border-[#D4E600]/30">
+                      {t('footer.insider.cadence', 'Weekly / Bi-Weekly')}
                     </span>
                   </div>
                   <h3 className="text-xl sm:text-2xl font-bold font-display tracking-tight text-gray-900 dark:text-white">
-                    Never Miss a Beat in China's Nightlife
+                    {t('footer.insider.heading', "Never Miss a Beat in China's Nightlife")}
                   </h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 max-w-xl">
-                    Get weekly curated parties, music festivals, top international DJs, secret club drops, and VIP table perks across Shanghai, Beijing, Guangzhou, and Shenzhen.
+                  <p className="text-sm text-gray-600 dark:text-[#9AA89A] mt-1 max-w-xl">
+                    {t('footer.insider.description', 'Get weekly curated parties, music festivals, top international DJs, secret club drops, and VIP table perks across Shanghai, Beijing, Guangzhou, and Shenzhen.')}
                   </p>
                 </div>
 
-                <div className="lg:col-span-5">
+                <div className="lg:col-span-5 min-w-0">
                   <form onSubmit={handleSubscribe} className="space-y-2">
                     <div className="flex flex-col sm:flex-row gap-2">
                       <div className="relative flex-1">
@@ -173,9 +172,9 @@ const Footer = ({ isMobile = false }: FooterProps) => {
                           type="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          placeholder="Enter your email..."
+                          placeholder={t('footer.insider.emailPlaceholder', 'Enter your email...')}
                           required
-                          className="w-full pl-10 pr-4 py-3 text-sm rounded-xl bg-white dark:bg-black/60 border border-black/10 dark:border-white/10 text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:border-[#d3da0c] transition-colors"
+                          className="w-full pl-10 pr-4 py-3 text-sm rounded-xl bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:border-[#d3da0c] transition-colors"
                         />
                       </div>
                       <button
@@ -186,20 +185,20 @@ const Footer = ({ isMobile = false }: FooterProps) => {
                         {isSubscribed ? (
                           <>
                             <Check className="w-4 h-4" />
-                            <span>Subscribed!</span>
+                            <span>{t('footer.insider.subscribed', 'Subscribed!')}</span>
                           </>
                         ) : isSubscribing ? (
                           <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
                         ) : (
                           <>
-                            <span>Subscribe</span>
+                            <span>{t('footer.insider.subscribe', 'Subscribe')}</span>
                             <Send className="w-3.5 h-3.5" />
                           </>
                         )}
                       </button>
                     </div>
-                    <p className="text-[0.6875rem] text-gray-500 dark:text-gray-400 flex items-center gap-1.5 pl-1">
-                      <span>No spam ever. Sent 1-2x weekly. One-click unsubscribe anytime.</span>
+                    <p className="text-[0.6875rem] text-gray-500 dark:text-[#9AA89A] flex items-center gap-1.5 pl-1">
+                      <span>{t('footer.insider.noSpam', 'No spam ever. Sent 1-2x weekly. One-click unsubscribe anytime.')}</span>
                     </p>
                   </form>
                 </div>
@@ -217,21 +216,21 @@ const Footer = ({ isMobile = false }: FooterProps) => {
                     className="h-9 w-auto object-contain"
                   />
                 </Link>
-                <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed mb-6 max-w-sm">
+                <p className="text-gray-600 dark:text-[#9AA89A] text-sm leading-relaxed mb-6 max-w-sm">
                   {t('footer.tagline') || 'Your gateway to the best nightlife, events, and culture in China.'}
                 </p>
 
                 {/* Contact Info */}
                 <div className="space-y-2.5">
-                  <a href="mailto:support@sounditent.com" className="flex items-center gap-2.5 text-gray-600 dark:text-gray-400 hover:text-[#d3da0c] transition-colors text-sm">
+                  <a href="mailto:support@sounditent.com" className="flex items-center gap-2.5 text-gray-600 dark:text-[#9AA89A] hover:text-[#d3da0c] transition-colors text-sm">
                     <Mail className="w-4 h-4 shrink-0 text-[#020b00] dark:text-[#d3da0c]" />
                     <span>support@sounditent.com</span>
                   </a>
-                  <a href="tel:+8619121317942" className="flex items-center gap-2.5 text-gray-600 dark:text-gray-400 hover:text-[#d3da0c] transition-colors text-sm">
+                  <a href="tel:+8619121317942" className="flex items-center gap-2.5 text-gray-600 dark:text-[#9AA89A] hover:text-[#d3da0c] transition-colors text-sm">
                     <Phone className="w-4 h-4 shrink-0 text-[#020b00] dark:text-[#d3da0c]" />
                     <span>+86 191 2131 7942</span>
                   </a>
-                  <div className="flex items-center gap-2.5 text-gray-600 dark:text-gray-400 text-sm">
+                  <div className="flex items-center gap-2.5 text-gray-600 dark:text-[#9AA89A] text-sm">
                     <MapPin className="w-4 h-4 shrink-0 text-[#020b00] dark:text-[#d3da0c]" />
                     <span>Shanghai & Guangzhou, China</span>
                   </div>
@@ -252,7 +251,7 @@ const Footer = ({ isMobile = false }: FooterProps) => {
                               href={link.path}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-gray-600 dark:text-gray-400 hover:text-[#d3da0c] dark:hover:text-[#d3da0c] transition-colors text-sm inline-flex items-center gap-1 group/item"
+                              className="text-gray-600 dark:text-[#9AA89A] hover:text-[#d3da0c] dark:hover:text-[#d3da0c] transition-colors text-sm inline-flex items-center gap-1 group/item"
                             >
                               <span>{link.label}</span>
                               <ExternalLink className="w-3 h-3 opacity-50 group-hover/item:opacity-100 transition-opacity" />
@@ -260,7 +259,7 @@ const Footer = ({ isMobile = false }: FooterProps) => {
                           ) : (
                             <Link
                               to={link.path}
-                              className="text-gray-600 dark:text-gray-400 hover:text-[#d3da0c] dark:hover:text-[#d3da0c] transition-colors text-sm"
+                              className="text-gray-600 dark:text-[#9AA89A] hover:text-[#d3da0c] dark:hover:text-[#d3da0c] transition-colors text-sm"
                             >
                               {link.label}
                             </Link>
@@ -280,10 +279,10 @@ const Footer = ({ isMobile = false }: FooterProps) => {
           className={`flex flex-col items-center justify-center gap-4 text-center ${
             isMobile
               ? ''
-              : 'md:flex-row md:justify-between md:text-left mt-12 pt-8 border-t border-black/8 dark:border-white/5'
+              : 'md:flex-row md:justify-between md:text-left mt-12 pt-8 border-t border-black/8 dark:border-[#D4E600]/[0.14]'
           }`}
         >
-          <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm">
+          <p className="text-gray-500 dark:text-[#9AA89A] text-xs sm:text-sm">
             © {currentYear} Sound It Entertainment Platform. Sound It. Made for foreigners in China.
           </p>
 
@@ -297,7 +296,7 @@ const Footer = ({ isMobile = false }: FooterProps) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={social.label}
-                  className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/5 flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-[#d3da0c] hover:text-black transition-all"
+                  className="w-10 h-10 rounded-xl bg-black/5 dark:bg-[#142014] flex items-center justify-center text-gray-500 dark:text-[#9AA89A] hover:bg-[#d3da0c] hover:text-black transition-all"
                 >
                   <Icon className="w-4 h-4" />
                 </a>

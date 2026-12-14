@@ -64,12 +64,12 @@ const KpiCard = ({
 }: KpiCardProps) => {
   const badgeClasses =
     badgeTone === 'positive'
-      ? 'bg-emerald-500/12 text-emerald-400 border-emerald-500/20'
+      ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
       : badgeTone === 'negative'
-      ? 'bg-red-500/12 text-red-400 border-red-500/20'
+      ? 'bg-red-500/12 text-red-700 dark:text-red-400 border-red-500/20'
       : badgeTone === 'warning'
-      ? 'bg-amber-500/12 text-amber-400 border-amber-500/20'
-      : 'bg-white/[0.05] text-gray-400 border-white/[0.08]';
+      ? 'bg-amber-500/12 text-amber-700 dark:text-amber-400 border-amber-500/20'
+      : 'bg-black/[0.05] dark:bg-white/[0.05] text-gray-600 dark:text-gray-400 border-black/10 dark:border-white/[0.08]';
 
   return (
     <div
@@ -80,7 +80,7 @@ const KpiCard = ({
     >
       <div className="flex items-center justify-between gap-2 mb-3">
         <span className="text-xs text-gray-500 dark:text-gray-400 truncate">{label}</span>
-        <div className="w-8 h-8 rounded-lg bg-[#d3da0c]/10 text-[#8a8f04] dark:text-[#d3da0c] flex items-center justify-center shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-[#d3da0c]/10 text-[#233818] dark:text-[#d3da0c] flex items-center justify-center shrink-0">
           <Icon className="w-4 h-4" />
         </div>
       </div>
@@ -265,54 +265,56 @@ const DashboardOverview = () => {
   const isCustomRole = !roleInfo.is_system && Boolean(roleInfo.role_name);
 
   const directoryRows = [
-    { label: 'Artists & DJs', count: stats.totalArtists, icon: Music, path: '/admin/artists' },
-    { label: 'Businesses & Organizers', count: stats.totalBusinesses, icon: Building2, path: '/admin/businesses' },
-    { label: 'Vendors', count: stats.totalVendors, icon: ShoppingBag, path: '/admin/vendors' },
-    { label: 'Booking Requests', count: stats.totalBookings, icon: Briefcase, path: '/admin/bookings' },
-    { label: 'Active Subscriptions', count: stats.activeSubscriptions, icon: Layers, path: '/admin/subscriptions' },
-    { label: 'Active Cities', count: stats.totalCities, icon: MapPin, path: '/admin/analytics' },
+    { label: t('admin.dashboardOverview.dirArtistsDjs', 'Artists & DJs'), count: stats.totalArtists, icon: Music, path: '/admin/artists' },
+    { label: t('admin.dashboardOverview.dirBusinessesOrganizers', 'Businesses & Organizers'), count: stats.totalBusinesses, icon: Building2, path: '/admin/businesses' },
+    { label: t('admin.dashboardOverview.dirVendors', 'Vendors'), count: stats.totalVendors, icon: ShoppingBag, path: '/admin/vendors' },
+    { label: t('admin.dashboardOverview.dirBookingRequests', 'Booking Requests'), count: stats.totalBookings, icon: Briefcase, path: '/admin/bookings' },
+    { label: t('admin.dashboardOverview.dirActiveSubscriptions', 'Active Subscriptions'), count: stats.activeSubscriptions, icon: Layers, path: '/admin/subscriptions' },
+    { label: t('admin.dashboardOverview.dirActiveCities', 'Active Cities'), count: stats.totalCities, icon: MapPin, path: '/admin/analytics' },
   ];
 
   const financialRows = [
-    { label: 'Sound It Processed (Yoopay)', value: formatCNY(stats.platformProcessedRevenue), tone: 'text-white' },
-    { label: 'Platform Fee Revenue (4%)', value: formatCNY(stats.platformFeeRevenue), tone: 'text-[#d3da0c]' },
-    { label: 'Subscription Revenue', value: formatCNY(stats.subscriptionRevenue), tone: 'text-emerald-400' },
-    { label: 'Direct QR Reported Volume', value: formatCNY(stats.directQrReportedVolume), tone: 'text-gray-300' },
-    { label: 'Available Platform Cash', value: formatCNY(stats.availablePlatformCash), tone: 'text-emerald-400' },
+    { label: t('admin.dashboardOverview.finSoundItProcessed', 'Sound It Processed (Yoopay)'), value: formatCNY(stats.platformProcessedRevenue), tone: 'text-[#020b00] dark:text-white' },
+    { label: t('admin.dashboardOverview.finPlatformFeeRevenue', 'Platform Fee Revenue (4%)'), value: formatCNY(stats.platformFeeRevenue), tone: 'text-[#233818] dark:text-[#d3da0c]' },
+    { label: t('admin.dashboardOverview.finSubscriptionRevenue', 'Subscription Revenue'), value: formatCNY(stats.subscriptionRevenue), tone: 'text-emerald-600 dark:text-emerald-400' },
+    { label: t('admin.dashboardOverview.finDirectQrVolume', 'Direct QR Reported Volume'), value: formatCNY(stats.directQrReportedVolume), tone: 'text-gray-700 dark:text-gray-300' },
+    { label: t('admin.dashboardOverview.finAvailableCash', 'Available Platform Cash'), value: formatCNY(stats.availablePlatformCash), tone: 'text-emerald-600 dark:text-emerald-400' },
   ];
 
   return (
     <div className="space-y-6">
       {/* Custom Role Banner */}
       {isCustomRole && (
-        <div className="bg-white dark:bg-[#0D130D] border border-[#d3da0c]/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#0D130D] border border-[#233818]/25 dark:border-[#D4E600]/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 bg-[#d3da0c]/15 text-[#d3da0c] rounded-lg flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 bg-[#d3da0c]/15 text-[#233818] dark:text-[#d3da0c] rounded-lg flex items-center justify-center shrink-0">
               <Shield className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <p className="text-sm text-[#020b00] dark:text-white truncate">
-                {roleInfo.role_name} Workspace
+                {t('admin.dashboardOverview.roleWorkspace', '{{role}} Workspace', { role: roleInfo.role_name })}
               </p>
               <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                Signed in as {profile?.first_name || profile?.email}
+                {t('admin.dashboardOverview.signedInAs', 'Signed in as {{name}}', { name: profile?.first_name || profile?.email })}
               </p>
             </div>
           </div>
-          <span className="text-xs px-2.5 py-1 rounded-md bg-[#d3da0c]/12 text-[#d3da0c] border border-[#d3da0c]/25 self-start sm:self-auto">
-            Active Role
+          <span className="text-xs px-2.5 py-1 rounded-md bg-[#d3da0c]/15 text-[#233818] dark:text-[#d3da0c] border border-[#233818]/25 dark:border-[#D4E600]/30 self-start sm:self-auto">
+            {t('admin.dashboardOverview.activeRole', 'Active Role')}
           </span>
         </div>
       )}
 
       {/* Editorial Page Header */}
       <AdminPageHeader
-        chip="Overview"
-        title="Platform Overview"
+        chip={t('admin.dashboardOverview.chipOverview', 'Overview')}
+        title={t('admin.dashboardOverview.platformOverviewTitle', 'Platform Overview')}
         subtitle={
           lastSyncedAt
-            ? `Live metrics synchronized at ${lastSyncedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-            : 'Real-time platform operations, traffic, and canonical financial telemetry'
+            ? t('admin.dashboardOverview.syncedAtSubtitle', 'Live metrics synchronized at {{time}}', {
+                time: lastSyncedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              })
+            : t('admin.dashboardOverview.defaultSubtitle', 'Real-time platform operations, traffic, and canonical financial telemetry')
         }
         actions={
           <>
@@ -322,7 +324,7 @@ const DashboardOverview = () => {
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/12 border border-amber-500/25 text-amber-400 text-xs hover:bg-amber-500/18 transition-colors"
               >
                 <AlertCircle className="w-3.5 h-3.5" />
-                <span>{pendingActions.length} pending review</span>
+                <span>{t('admin.dashboardOverview.pendingReviewCount', '{{count}} pending review', { count: pendingActions.length })}</span>
               </button>
             )}
             <button
@@ -331,7 +333,7 @@ const DashboardOverview = () => {
               className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#d3da0c] text-black rounded-lg hover:bg-[#c0c70b] disabled:opacity-60 transition-colors text-xs"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-              <span>{refreshing ? 'Syncing...' : 'Refresh'}</span>
+              <span>{refreshing ? t('admin.dashboardOverview.syncing', 'Syncing...') : t('admin.dashboardOverview.refresh', 'Refresh')}</span>
             </button>
           </>
         }
@@ -341,35 +343,40 @@ const DashboardOverview = () => {
       {isFinance ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <KpiCard
-            label="Platform Recognized Revenue"
+            label={t('admin.dashboardOverview.kpiRecognizedRevenue', 'Platform Recognized Revenue')}
             value={formatCNY(stats.totalRevenue)}
-            subtext={`Fees ${formatCNY(stats.platformFeeRevenue)} + Subs ${formatCNY(stats.subscriptionRevenue)}`}
+            subtext={t('admin.dashboardOverview.kpiFeesPlusSubs', 'Fees {{fees}} + Subs {{subs}}', {
+              fees: formatCNY(stats.platformFeeRevenue),
+              subs: formatCNY(stats.subscriptionRevenue),
+            })}
             icon={DollarSign}
             loading={loading}
             onClick={() => navigate('/admin/financial')}
           />
           <KpiCard
-            label="Direct QR Reported Volume"
+            label={t('admin.dashboardOverview.kpiDirectQrVolume', 'Direct QR Reported Volume')}
             value={formatCNY(stats.directQrReportedVolume)}
-            subtext={`${stats.totalTicketsSold.toLocaleString()} approved tickets`}
+            subtext={t('admin.dashboardOverview.kpiApprovedTickets', '{{count}} approved tickets', { count: Number(stats.totalTicketsSold || 0) })}
             icon={Calendar}
             loading={loading}
             onClick={() => navigate('/admin/financial')}
           />
           <KpiCard
-            label="Active Subscriptions"
+            label={t('admin.dashboardOverview.kpiActiveSubscriptions', 'Active Subscriptions')}
             value={stats.activeSubscriptions.toLocaleString()}
-            subtext={`Available cash ${formatCNY(stats.availablePlatformCash)}`}
+            subtext={t('admin.dashboardOverview.kpiAvailableCash', 'Available cash {{amount}}', { amount: formatCNY(stats.availablePlatformCash) })}
             icon={Layers}
             loading={loading}
             onClick={() => navigate('/admin/subscriptions')}
           />
           <KpiCard
-            label="Pending Withdrawals"
+            label={t('admin.dashboardOverview.kpiPendingWithdrawals', 'Pending Withdrawals')}
             value={stats.pendingPayouts}
-            subtext={stats.pendingPayouts > 0 ? 'Awaiting finance approval' : 'No open payout requests'}
+            subtext={stats.pendingPayouts > 0
+              ? t('admin.dashboardOverview.kpiAwaitingFinance', 'Awaiting finance approval')
+              : t('admin.dashboardOverview.kpiNoOpenPayouts', 'No open payout requests')}
             icon={CreditCard}
-            badge={stats.pendingPayouts > 0 ? 'Action needed' : 'Clear'}
+            badge={stats.pendingPayouts > 0 ? t('admin.dashboardOverview.badgeActionNeeded', 'Action needed') : t('admin.dashboardOverview.badgeClear', 'Clear')}
             badgeTone={stats.pendingPayouts > 0 ? 'warning' : 'positive'}
             loading={loading}
             onClick={() => navigate('/admin/withdrawals')}
@@ -378,9 +385,9 @@ const DashboardOverview = () => {
       ) : isMarketing ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <KpiCard
-            label="Active Users"
+            label={t('admin.dashboardOverview.kpiActiveUsers', 'Active Users')}
             value={stats.totalUsers.toLocaleString()}
-            subtext={`+${stats.newUsers30d} new in last 30 days`}
+            subtext={t('admin.dashboardOverview.kpiNewLast30d', '+{{count}} new in last 30 days', { count: stats.newUsers30d })}
             icon={Users}
             badge={formatGrowth(stats.usersGrowthPct)}
             badgeTone={(stats.usersGrowthPct ?? 0) >= 0 ? 'positive' : 'negative'}
@@ -388,9 +395,9 @@ const DashboardOverview = () => {
             onClick={() => navigate('/admin/users')}
           />
           <KpiCard
-            label="Page Visits (30d)"
+            label={t('admin.dashboardOverview.kpiPageVisits30d', 'Page Visits (30d)')}
             value={stats.totalVisits30d.toLocaleString()}
-            subtext={`${stats.uniqueVisitors30d.toLocaleString()} unique visitors`}
+            subtext={t('admin.dashboardOverview.kpiUniqueVisitors', '{{count}} unique visitors', { count: Number(stats.uniqueVisitors30d || 0) })}
             icon={BarChart3}
             badge={formatGrowth(stats.visitsGrowthPct)}
             badgeTone={(stats.visitsGrowthPct ?? 0) >= 0 ? 'positive' : 'negative'}
@@ -398,17 +405,17 @@ const DashboardOverview = () => {
             onClick={() => navigate('/admin/analytics')}
           />
           <KpiCard
-            label="Published Events"
+            label={t('admin.dashboardOverview.kpiPublishedEvents', 'Published Events')}
             value={stats.totalEvents.toLocaleString()}
-            subtext={`+${stats.newEvents30d} created in last 30 days`}
+            subtext={t('admin.dashboardOverview.kpiCreatedLast30d', '+{{count}} created in last 30 days', { count: stats.newEvents30d })}
             icon={Calendar}
             loading={loading}
             onClick={() => navigate('/admin/events')}
           />
           <KpiCard
-            label="Broadcasts & Ads"
-            value={`${stats.totalArtists} Artists`}
-            subtext="Open Ads Manager or Broadcasts"
+            label={t('admin.dashboardOverview.kpiBroadcastsAds', 'Broadcasts & Ads')}
+            value={t('admin.dashboardOverview.kpiArtistsCount', '{{count}} Artists', { count: stats.totalArtists })}
+            subtext={t('admin.dashboardOverview.kpiOpenAdsOrBroadcasts', 'Open Ads Manager or Broadcasts')}
             icon={Megaphone}
             loading={loading}
             onClick={() => navigate('/admin/notifications')}
@@ -417,35 +424,38 @@ const DashboardOverview = () => {
       ) : isModerator || isSupport ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <KpiCard
-            label="Pending Review Queue"
+            label={t('admin.dashboardOverview.kpiPendingReviewQueue', 'Pending Review Queue')}
             value={pendingActions.length}
-            subtext={`${stats.pendingVerifications} verifications · ${stats.pendingReports} reports`}
+            subtext={t('admin.dashboardOverview.kpiVerificationsReports', '{{verifications}} verifications · {{reports}} reports', {
+              verifications: stats.pendingVerifications,
+              reports: stats.pendingReports,
+            })}
             icon={AlertCircle}
-            badge={pendingActions.length > 0 ? 'Needs review' : 'Clear'}
+            badge={pendingActions.length > 0 ? t('admin.dashboardOverview.badgeNeedsReview', 'Needs review') : t('admin.dashboardOverview.badgeClear', 'Clear')}
             badgeTone={pendingActions.length > 0 ? 'warning' : 'positive'}
             loading={loading}
             onClick={() => navigate('/admin/verification-center')}
           />
           <KpiCard
-            label="Open Reports"
+            label={t('admin.dashboardOverview.kpiOpenReports', 'Open Reports')}
             value={stats.pendingReports}
-            subtext="Content & user moderation queue"
+            subtext={t('admin.dashboardOverview.kpiModerationQueue', 'Content & user moderation queue')}
             icon={Flag}
             loading={loading}
             onClick={() => navigate('/admin/reports')}
           />
           <KpiCard
-            label="Active Users"
+            label={t('admin.dashboardOverview.kpiActiveUsers', 'Active Users')}
             value={stats.totalUsers.toLocaleString()}
-            subtext={`+${stats.newUsers30d} in last 30 days`}
+            subtext={t('admin.dashboardOverview.kpiInLast30d', '+{{count}} in last 30 days', { count: stats.newUsers30d })}
             icon={Users}
             loading={loading}
             onClick={() => navigate('/admin/users')}
           />
           <KpiCard
-            label="Community & Recaps"
-            value={`${stats.totalEvents} Events`}
-            subtext="Manage posts, sections & recaps"
+            label={t('admin.dashboardOverview.kpiCommunityRecaps', 'Community & Recaps')}
+            value={t('admin.dashboardOverview.kpiEventsCount', '{{count}} Events', { count: stats.totalEvents })}
+            subtext={t('admin.dashboardOverview.kpiManageCommunity', 'Manage posts, sections & recaps')}
             icon={MessageSquare}
             loading={loading}
             onClick={() => navigate('/admin/community')}
@@ -454,9 +464,9 @@ const DashboardOverview = () => {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <KpiCard
-            label="Active Users"
+            label={t('admin.dashboardOverview.kpiActiveUsers', 'Active Users')}
             value={stats.totalUsers.toLocaleString()}
-            subtext={`+${stats.newUsers30d} joined in last 30 days`}
+            subtext={t('admin.dashboardOverview.kpiJoinedLast30d', '+{{count}} joined in last 30 days', { count: stats.newUsers30d })}
             icon={Users}
             badge={formatGrowth(stats.usersGrowthPct)}
             badgeTone={(stats.usersGrowthPct ?? 0) >= 0 ? 'positive' : 'negative'}
@@ -464,19 +474,22 @@ const DashboardOverview = () => {
             onClick={() => navigate('/admin/users')}
           />
           <KpiCard
-            label="Platform Revenue"
+            label={t('admin.dashboardOverview.kpiPlatformRevenue', 'Platform Revenue')}
             value={formatCNY(stats.totalRevenue)}
-            subtext={`Direct QR reported: ${formatCNY(stats.directQrReportedVolume)}`}
+            subtext={t('admin.dashboardOverview.kpiDirectQrReported', 'Direct QR reported: {{amount}}', { amount: formatCNY(stats.directQrReportedVolume) })}
             icon={DollarSign}
-            badge={`${stats.activeSubscriptions} active subs`}
+            badge={t('admin.dashboardOverview.badgeActiveSubs', '{{count}} active subs', { count: stats.activeSubscriptions })}
             badgeTone="neutral"
             loading={loading}
             onClick={() => navigate('/admin/financial')}
           />
           <KpiCard
-            label="Events & Tickets"
+            label={t('admin.dashboardOverview.kpiEventsTickets', 'Events & Tickets')}
             value={stats.totalEvents.toLocaleString()}
-            subtext={`${stats.totalTicketsSold.toLocaleString()} tickets sold · ${stats.totalBookings} bookings`}
+            subtext={t('admin.dashboardOverview.kpiTicketsBookings', '{{tickets}} tickets sold · {{bookings}} bookings', {
+              tickets: stats.totalTicketsSold.toLocaleString(),
+              bookings: stats.totalBookings,
+            })}
             icon={Calendar}
             badge={formatGrowth(stats.eventsGrowthPct)}
             badgeTone={(stats.eventsGrowthPct ?? 0) >= 0 ? 'positive' : 'negative'}
@@ -484,15 +497,19 @@ const DashboardOverview = () => {
             onClick={() => navigate('/admin/events')}
           />
           <KpiCard
-            label="Pending Actions"
+            label={t('admin.dashboardOverview.kpiPendingActions', 'Pending Actions')}
             value={pendingActions.length}
             subtext={
               pendingActions.length > 0
-                ? `${stats.pendingPayouts} payouts · ${stats.pendingVerifications} verifications · ${stats.pendingEvents} events`
-                : 'All review queues are caught up'
+                ? t('admin.dashboardOverview.kpiPendingBreakdown', '{{payouts}} payouts · {{verifications}} verifications · {{events}} events', {
+                    payouts: stats.pendingPayouts,
+                    verifications: stats.pendingVerifications,
+                    events: stats.pendingEvents,
+                  })
+                : t('admin.dashboardOverview.kpiAllCaughtUp', 'All review queues are caught up')
             }
             icon={AlertCircle}
-            badge={pendingActions.length > 0 ? 'Action needed' : 'All clear'}
+            badge={pendingActions.length > 0 ? t('admin.dashboardOverview.badgeActionNeeded', 'Action needed') : t('admin.dashboardOverview.badgeAllClear', 'All clear')}
             badgeTone={pendingActions.length > 0 ? 'warning' : 'positive'}
             loading={loading}
             onClick={() => navigate(pendingActions[0]?.action_url || '/admin/verification-center')}
@@ -506,23 +523,23 @@ const DashboardOverview = () => {
         <section className="lg:col-span-8 bg-white dark:bg-[#0D130D] border border-black/8 dark:border-white/[0.08] rounded-xl p-5 flex flex-col justify-between min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
             <div>
-              <h2 className="text-base text-[#020b00] dark:text-white">14-Day Platform Activity</h2>
+              <h2 className="text-base text-[#020b00] dark:text-white">{t('admin.dashboardOverview.activity14dTitle', '14-Day Platform Activity')}</h2>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                Live database telemetry —{' '}
+                {t('admin.dashboardOverview.liveTelemetryPrefix', 'Live database telemetry —')}{' '}
                 {chartMetric === 'visits'
-                  ? `${chartTotal.toLocaleString()} page visits`
+                  ? t('admin.dashboardOverview.telemetryVisits', '{{count}} page visits', { count: Number(chartTotal || 0) })
                   : chartMetric === 'signups'
-                  ? `${chartTotal.toLocaleString()} new registrations`
-                  : `${formatCNY(chartTotal)} approved ticket volume`}
+                  ? t('admin.dashboardOverview.telemetrySignups', '{{count}} new registrations', { count: Number(chartTotal || 0) })
+                  : t('admin.dashboardOverview.telemetryVolume', '{{amount}} approved ticket volume', { amount: formatCNY(chartTotal) })}
               </p>
             </div>
 
             <div className="inline-flex items-center p-1 rounded-lg bg-black/5 dark:bg-white/[0.04] border border-black/8 dark:border-white/[0.07] self-start sm:self-auto">
               {(
                 [
-                  { id: 'visits', label: 'Visits' },
-                  { id: 'signups', label: 'Signups' },
-                  { id: 'volume', label: 'Volume' },
+                  { id: 'visits', label: t('admin.dashboardOverview.tabVisits', 'Visits') },
+                  { id: 'signups', label: t('admin.dashboardOverview.tabSignups', 'Signups') },
+                  { id: 'volume', label: t('admin.dashboardOverview.tabVolume', 'Volume') },
                 ] as const
               ).map((tab) => (
                 <button
@@ -531,7 +548,7 @@ const DashboardOverview = () => {
                   className={`px-3 py-1 rounded-md text-xs transition-colors ${
                     chartMetric === tab.id
                       ? 'bg-[#d3da0c] text-black'
-                      : 'text-gray-500 dark:text-gray-400 hover:text-white'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -542,11 +559,11 @@ const DashboardOverview = () => {
 
           {loading ? (
             <div className="h-48 flex items-center justify-center">
-              <Loader2 className="w-6 h-6 animate-spin text-[#d3da0c]" />
+              <Loader2 className="w-6 h-6 animate-spin text-[#233818] dark:text-[#d3da0c]" />
             </div>
           ) : stats.dailySeries.length === 0 ? (
             <div className="h-48 flex items-center justify-center text-xs text-gray-500">
-              No activity recorded in the last 14 days.
+              {t('admin.dashboardOverview.noActivity14d', 'No activity recorded in the last 14 days.')}
             </div>
           ) : (
             <div className="relative">
@@ -578,7 +595,7 @@ const DashboardOverview = () => {
                       className="flex-1 flex flex-col items-center justify-end h-full relative group"
                     >
                       {isHovered && (
-                        <div className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-md bg-[#111811] border border-white/15 text-[0.6875rem] text-white shadow-lg z-20 pointer-events-none tabular-nums">
+                        <div className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-md bg-white dark:bg-[#111811] border border-black/10 dark:border-white/15 text-[0.6875rem] text-[#020b00] dark:text-white shadow-lg z-20 pointer-events-none tabular-nums">
                           {pt.label}: {chartMetric === 'volume' ? formatCNY(val) : val.toLocaleString()}
                         </div>
                       )}
@@ -588,7 +605,7 @@ const DashboardOverview = () => {
                             ? isHovered
                               ? 'bg-[#e6ee1e]'
                               : 'bg-[#d3da0c]/85'
-                            : 'bg-white/[0.06]'
+                            : 'bg-black/[0.06] dark:bg-white/[0.06]'
                         }`}
                         style={{ height: `${pct}%` }}
                       />
@@ -610,20 +627,20 @@ const DashboardOverview = () => {
           {/* 30-Day Traffic Summary Strip */}
           <div className="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-black/8 dark:border-white/[0.07]">
             <div>
-              <p className="text-[0.6875rem] text-gray-500">30d Page Visits</p>
+              <p className="text-[0.6875rem] text-gray-500">{t('admin.dashboardOverview.visits30dLabel', '30d Page Visits')}</p>
               <p className="text-sm text-[#020b00] dark:text-white mt-0.5 tabular-nums">
                 {stats.totalVisits30d.toLocaleString()}
               </p>
             </div>
             <div>
-              <p className="text-[0.6875rem] text-gray-500">30d Unique Visitors</p>
+              <p className="text-[0.6875rem] text-gray-500">{t('admin.dashboardOverview.uniqueVisitors30dLabel', '30d Unique Visitors')}</p>
               <p className="text-sm text-[#020b00] dark:text-white mt-0.5 tabular-nums">
                 {stats.uniqueVisitors30d.toLocaleString()}
               </p>
             </div>
             <div className="flex items-end justify-between">
               <div>
-                <p className="text-[0.6875rem] text-gray-500">30d New Users</p>
+                <p className="text-[0.6875rem] text-gray-500">{t('admin.dashboardOverview.newUsers30dLabel', '30d New Users')}</p>
                 <p className="text-sm text-[#020b00] dark:text-white mt-0.5 tabular-nums">
                   {stats.newUsers30d.toLocaleString()}
                 </p>
@@ -632,7 +649,7 @@ const DashboardOverview = () => {
                 onClick={() => navigate('/admin/analytics')}
                 className="text-xs text-[#d3da0c] hover:underline inline-flex items-center gap-0.5"
               >
-                <span>Analytics</span>
+                <span>{t('admin.dashboardOverview.analyticsLink', 'Analytics')}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -642,7 +659,7 @@ const DashboardOverview = () => {
         {/* Right 4 Columns: Priority Action Queue */}
         <section className="lg:col-span-4 bg-white dark:bg-[#0D130D] border border-black/8 dark:border-white/[0.08] rounded-xl flex flex-col min-w-0">
           <div className="px-5 py-4 border-b border-black/8 dark:border-white/[0.07] flex items-center justify-between">
-            <h2 className="text-base text-[#020b00] dark:text-white">Priority Queue</h2>
+            <h2 className="text-base text-[#020b00] dark:text-white">{t('admin.dashboardOverview.priorityQueueTitle', 'Priority Queue')}</h2>
             <span
               className={`text-xs px-2 py-0.5 rounded-md tabular-nums ${
                 pendingActions.length > 0
@@ -662,8 +679,8 @@ const DashboardOverview = () => {
             ) : pendingActions.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center py-10">
                 <CheckCircle2 className="w-8 h-8 text-emerald-400/80 mb-2.5" />
-                <p className="text-sm text-[#020b00] dark:text-white">Queue is clear</p>
-                <p className="text-xs text-gray-500 mt-1">No pending approvals or payouts.</p>
+                <p className="text-sm text-[#020b00] dark:text-white">{t('admin.dashboardOverview.queueClearTitle', 'Queue is clear')}</p>
+                <p className="text-xs text-gray-500 mt-1">{t('admin.dashboardOverview.queueClearSubtitle', 'No pending approvals or payouts.')}</p>
               </div>
             ) : (
               pendingActions.slice(0, 8).map((action) => (
@@ -689,12 +706,12 @@ const DashboardOverview = () => {
         {/* Directory Breakdown (4 cols) */}
         <section className="lg:col-span-4 bg-white dark:bg-[#0D130D] border border-black/8 dark:border-white/[0.08] rounded-xl p-5 min-w-0">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm text-[#020b00] dark:text-white">Platform Directory</h2>
+            <h2 className="text-sm text-[#020b00] dark:text-white">{t('admin.dashboardOverview.platformDirectoryTitle', 'Platform Directory')}</h2>
             <button
               onClick={() => navigate('/admin/users')}
               className="text-xs text-[#d3da0c] hover:underline"
             >
-              View all
+              {t('admin.dashboardOverview.viewAll', 'View all')}
             </button>
           </div>
 
@@ -705,15 +722,15 @@ const DashboardOverview = () => {
                 <button
                   key={row.label}
                   onClick={() => navigate(row.path)}
-                  className="w-full flex items-center justify-between py-2.5 text-left hover:bg-white/[0.02] transition-colors group"
+                  className="w-full flex items-center justify-between py-2.5 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.02] transition-colors group"
                 >
-                  <span className="flex items-center gap-2.5 text-xs text-gray-600 dark:text-gray-300 group-hover:text-white">
-                    <Icon className="w-3.5 h-3.5 text-gray-500 group-hover:text-[#d3da0c]" />
+                  <span className="flex items-center gap-2.5 text-xs text-gray-600 dark:text-gray-300 group-hover:text-[#020b00] dark:group-hover:text-white">
+                    <Icon className="w-3.5 h-3.5 text-gray-500 group-hover:text-[#233818] dark:group-hover:text-[#d3da0c]" />
                     <span>{row.label}</span>
                   </span>
                   <span className="flex items-center gap-1.5 text-xs text-[#020b00] dark:text-white tabular-nums">
                     <span>{loading ? '...' : row.count.toLocaleString()}</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-gray-600" />
+                    <ChevronRight className="w-3.5 h-3.5 text-gray-400 dark:text-gray-600" />
                   </span>
                 </button>
               );
@@ -726,7 +743,7 @@ const DashboardOverview = () => {
               {Object.entries(stats.artistsByType).slice(0, 4).map(([type, count]) => (
                 <span
                   key={`a-${type}`}
-                  className="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.07] text-[0.6875rem] text-gray-400"
+                  className="px-2 py-0.5 rounded-md bg-black/[0.04] dark:bg-white/[0.04] border border-black/8 dark:border-white/[0.07] text-[0.6875rem] text-gray-600 dark:text-gray-400"
                 >
                   {getArtistVariant(type).label}: {count}
                 </span>
@@ -734,7 +751,7 @@ const DashboardOverview = () => {
               {Object.entries(stats.vendorsByType).slice(0, 3).map(([type, count]) => (
                 <span
                   key={`v-${type}`}
-                  className="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.07] text-[0.6875rem] text-gray-400"
+                  className="px-2 py-0.5 rounded-md bg-black/[0.04] dark:bg-white/[0.04] border border-black/8 dark:border-white/[0.07] text-[0.6875rem] text-gray-600 dark:text-gray-400"
                 >
                   {getVendorVariant(type).label}: {count}
                 </span>
@@ -747,12 +764,12 @@ const DashboardOverview = () => {
         <section className="lg:col-span-4 bg-white dark:bg-[#0D130D] border border-black/8 dark:border-white/[0.08] rounded-xl p-5 flex flex-col justify-between min-w-0">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm text-[#020b00] dark:text-white">Financial Ledger Snapshot</h2>
+              <h2 className="text-sm text-[#020b00] dark:text-white">{t('admin.dashboardOverview.financialSnapshotTitle', 'Financial Ledger Snapshot')}</h2>
               <button
                 onClick={() => navigate('/admin/financial')}
-                className="text-xs text-[#d3da0c] hover:underline inline-flex items-center gap-0.5"
+                className="text-xs text-[#233818] dark:text-[#d3da0c] hover:underline inline-flex items-center gap-0.5"
               >
-                <span>Open Ledger</span>
+                <span>{t('admin.dashboardOverview.openLedger', 'Open Ledger')}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -770,12 +787,12 @@ const DashboardOverview = () => {
           </div>
 
           <div className="mt-4 pt-3 border-t border-black/6 dark:border-white/[0.06] flex items-center justify-between">
-            <span className="text-xs text-gray-500">Pending Payout Requests</span>
+            <span className="text-xs text-gray-500">{t('admin.dashboardOverview.pendingPayoutRequestsLabel', 'Pending Payout Requests')}</span>
             <button
               onClick={() => navigate('/admin/withdrawals')}
-              className="text-xs text-[#d3da0c] hover:underline tabular-nums"
+              className="text-xs text-[#233818] dark:text-[#d3da0c] hover:underline tabular-nums"
             >
-              {stats.pendingPayouts} open
+              {t('admin.dashboardOverview.openCount', '{{count}} open', { count: stats.pendingPayouts })}
             </button>
           </div>
         </section>
@@ -785,32 +802,32 @@ const DashboardOverview = () => {
           <div>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm text-[#020b00] dark:text-white flex items-center gap-2">
-                <Activity className="w-3.5 h-3.5 text-[#d3da0c]" />
-                <span>Recent Activity</span>
+                <Activity className="w-3.5 h-3.5 text-[#233818] dark:text-[#d3da0c]" />
+                <span>{t('admin.dashboardOverview.recentActivityTitle', 'Recent Activity')}</span>
               </h2>
               <button
                 onClick={() => navigate('/admin/logs')}
-                className="text-xs text-[#d3da0c] hover:underline"
+                className="text-xs text-[#233818] dark:text-[#d3da0c] hover:underline"
               >
-                Security Logs
+                {t('admin.dashboardOverview.securityLogsLink', 'Security Logs')}
               </button>
             </div>
 
             {loading ? (
               <div className="flex justify-center py-8">
-                <Loader2 className="w-5 h-5 animate-spin text-[#d3da0c]" />
+                <Loader2 className="w-5 h-5 animate-spin text-[#233818] dark:text-[#d3da0c]" />
               </div>
             ) : stats.recentActivity.length === 0 ? (
-              <p className="text-xs text-gray-500 py-6 text-center">No recent admin audit entries.</p>
+              <p className="text-xs text-gray-500 py-6 text-center">{t('admin.dashboardOverview.noRecentAuditEntries', 'No recent admin audit entries.')}</p>
             ) : (
               <div className="space-y-2.5 max-h-[195px] overflow-y-auto pr-1">
                 {stats.recentActivity.slice(0, 6).map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-start justify-between gap-2 text-xs pb-2 border-b border-white/[0.05] last:border-0 last:pb-0"
+                    className="flex items-start justify-between gap-2 text-xs pb-2 border-b border-black/5 dark:border-white/[0.05] last:border-0 last:pb-0"
                   >
                     <div className="min-w-0">
-                      <p className="text-gray-200 truncate">
+                      <p className="text-gray-800 dark:text-gray-200 truncate">
                         {item.action.replace(/_/g, ' ')}
                         {item.entity_type ? ` (${item.entity_type})` : ''}
                       </p>
@@ -833,19 +850,19 @@ const DashboardOverview = () => {
           {/* Compact Operational Shortcuts */}
           <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-black/6 dark:border-white/[0.06]">
             {[
-              { label: 'Users', path: '/admin/users', icon: Users },
-              { label: 'Events', path: '/admin/events', icon: Calendar },
-              { label: 'Broadcasts', path: '/admin/notifications', icon: Bell },
-              { label: 'CMS & Intro', path: '/admin/cms', icon: BookOpen },
+              { label: t('admin.dashboardOverview.shortcutUsers', 'Users'), path: '/admin/users', icon: Users },
+              { label: t('admin.dashboardOverview.shortcutEvents', 'Events'), path: '/admin/events', icon: Calendar },
+              { label: t('admin.dashboardOverview.shortcutBroadcasts', 'Broadcasts'), path: '/admin/notifications', icon: Bell },
+              { label: t('admin.dashboardOverview.shortcutCmsIntro', 'CMS & Intro'), path: '/admin/cms', icon: BookOpen },
             ].map((item) => {
               const Icon = item.icon;
               return (
                 <button
                   key={item.path}
                   onClick={() => navigate(item.path)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/[0.03] border border-white/[0.07] hover:border-[#d3da0c]/40 text-xs text-gray-300 hover:text-white transition-colors"
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-neutral-50 dark:bg-white/[0.03] border border-black/8 dark:border-white/[0.07] hover:border-[#d3da0c]/50 text-xs text-gray-700 dark:text-gray-300 hover:text-[#020b00] dark:hover:text-white transition-colors"
                 >
-                  <Icon className="w-3.5 h-3.5 text-[#d3da0c] shrink-0" />
+                  <Icon className="w-3.5 h-3.5 text-[#233818] dark:text-[#d3da0c] shrink-0" />
                   <span className="truncate">{item.label}</span>
                 </button>
               );

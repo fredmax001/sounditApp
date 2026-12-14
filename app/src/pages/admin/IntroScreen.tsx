@@ -65,11 +65,11 @@ const IntroScreen = () => {
 
   const handleImageUpload = async (file: File, target: 'logo' | 'ad') => {
     if (!file.type.startsWith('image/')) {
-      toast.error('Please select a valid image file');
+      toast.error(t('admin.introScreen.onlyImages', 'Please select a valid image file'));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image must be less than 5MB');
+      toast.error(t('admin.introScreen.imageTooLarge', 'Image must be less than 5MB'));
       return;
     }
     if (target === 'logo') setUploadingLogo(true);
@@ -90,13 +90,13 @@ const IntroScreen = () => {
       
       if (target === 'logo') {
         setSettings(prev => ({ ...prev, logo_url: url }));
-        toast.success('Logo uploaded successfully');
+        toast.success(t('admin.introScreen.logoUploaded', 'Logo uploaded successfully'));
       } else {
         setSettings(prev => ({ ...prev, ad_image_url: url, show_ad: true }));
-        toast.success('Ad banner uploaded successfully');
+        toast.success(t('admin.introScreen.adBannerUploaded', 'Ad banner uploaded successfully'));
       }
     } catch {
-      toast.error('Upload failed. Please check connection and try again.');
+      toast.error(t('admin.introScreen.uploadFailed', 'Upload failed. Please check connection and try again.'));
     } finally {
       if (target === 'logo') setUploadingLogo(false);
       else setUploadingAd(false);
@@ -173,10 +173,10 @@ const IntroScreen = () => {
             <div className="flex items-center justify-between border-b border-black/8 dark:border-white/10 pb-4">
               <div>
                 <h2 className="text-[#020b00] dark:text-white font-bold text-base">
-                  {t('admin.introScreen.enableSection') || 'Splash Screen Status'}
+                  {t('admin.introScreen.enableSection', 'Splash Screen Status')}
                 </h2>
                 <p className="text-gray-500 dark:text-gray-400 text-xs mt-0.5">
-                  Enable animated loading screen during app boot
+                  {t('admin.introScreen.enabledHint', 'Enable animated loading screen during app boot')}
                 </p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
@@ -193,14 +193,14 @@ const IntroScreen = () => {
             {/* Custom Logo */}
             <div>
               <label className="block text-gray-700 dark:text-gray-300 text-sm font-semibold mb-2">
-                Brand Logo (Optional)
+                {t('admin.introScreen.brandLogoOptional', 'Brand Logo (Optional)')}
               </label>
               {settings.logo_url ? (
                 <div className="flex items-center gap-3 p-3 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl">
-                  <img src={settings.logo_url} alt="Logo" className="w-12 h-12 object-contain rounded-lg bg-black/40 p-1" />
+                  <img src={settings.logo_url} alt={t('admin.introScreen.logoAlt', 'Logo')} className="w-12 h-12 object-contain rounded-lg bg-black/40 p-1" />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-[#020b00] dark:text-white font-medium truncate">{settings.logo_url}</p>
-                    <p className="text-[0.6875rem] text-gray-500">Custom logo active</p>
+                    <p className="text-[0.6875rem] text-gray-500">{t('admin.introScreen.customLogoActive', 'Custom logo active')}</p>
                   </div>
                   <button
                     type="button"
@@ -226,8 +226,8 @@ const IntroScreen = () => {
                   ) : (
                     <>
                       <Upload className="w-5 h-5 text-[#d3da0c] mb-1" />
-                      <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">Click to upload brand logo</span>
-                      <span className="text-[0.625rem] text-gray-500 mt-0.5">PNG transparent recommended, up to 5MB</span>
+                      <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">{t('admin.introScreen.uploadLogo', 'Click to upload brand logo')}</span>
+                      <span className="text-[0.625rem] text-gray-500 mt-0.5">{t('admin.introScreen.logoFormatHint', 'PNG transparent recommended, up to 5MB')}</span>
                     </>
                   )}
                 </label>
@@ -237,14 +237,14 @@ const IntroScreen = () => {
             {/* Title */}
             <div>
               <label className="block text-gray-700 dark:text-gray-300 text-sm font-semibold mb-2">
-                Custom Headline (Optional)
+                {t('admin.introScreen.customHeadlineOptional', 'Custom Headline (Optional)')}
               </label>
               <input
                 type="text"
                 value={settings.title}
                 maxLength={80}
                 onChange={(e) => setSettings(prev => ({ ...prev, title: e.target.value }))}
-                placeholder="e.g. SOUND IT ENTERTAINMENT"
+                placeholder={t('admin.introScreen.titlePlaceholder', 'e.g. SOUND IT ENTERTAINMENT')}
                 className="w-full px-4 py-2.5 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
               />
             </div>
@@ -252,14 +252,14 @@ const IntroScreen = () => {
             {/* Tagline */}
             <div>
               <label className="block text-gray-700 dark:text-gray-300 text-sm font-semibold mb-2">
-                Tagline / Slogan
+                {t('admin.introScreen.taglineLabel', 'Tagline / Slogan')}
               </label>
               <input
                 type="text"
                 value={settings.tagline}
                 maxLength={120}
                 onChange={(e) => setSettings(prev => ({ ...prev, tagline: e.target.value }))}
-                placeholder="e.g. Your gateway to entertainment in China"
+                placeholder={t('admin.introScreen.taglinePlaceholder', 'e.g. Your gateway to entertainment in China')}
                 className="w-full px-4 py-2.5 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
               />
             </div>
@@ -274,10 +274,10 @@ const IntroScreen = () => {
                 </div>
                 <div>
                   <h2 className="text-[#020b00] dark:text-white font-bold text-base">
-                    Intro Screen Ad / Sponsor Spotlight
+                    {t('admin.introScreen.adSponsorTitle', 'Intro Screen Ad / Sponsor Spotlight')}
                   </h2>
                   <p className="text-gray-500 dark:text-gray-400 text-xs mt-0.5">
-                    Show promotional ad banner or sponsor card on splash screen
+                    {t('admin.introScreen.adSponsorSubtitle', 'Show promotional ad banner or sponsor card on splash screen')}
                   </p>
                 </div>
               </div>
@@ -297,13 +297,13 @@ const IntroScreen = () => {
                 {/* Ad Badge */}
                 <div>
                   <label className="block text-gray-700 dark:text-gray-300 text-sm font-semibold mb-2">
-                    Ad Badge / Callout
+                    {t('admin.introScreen.adBadgeLabel', 'Ad Badge / Callout')}
                   </label>
                   <input
                     type="text"
                     value={settings.ad_badge || ''}
                     onChange={(e) => setSettings(prev => ({ ...prev, ad_badge: e.target.value }))}
-                    placeholder="e.g. Featured Sponsor, Special Event, Exclusive Partner"
+                    placeholder={t('admin.introScreen.adBadgePlaceholder', 'e.g. Featured Sponsor, Special Event, Exclusive Partner')}
                     className="w-full px-4 py-2.5 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
                   />
                 </div>
@@ -311,13 +311,13 @@ const IntroScreen = () => {
                 {/* Ad Title */}
                 <div>
                   <label className="block text-gray-700 dark:text-gray-300 text-sm font-semibold mb-2">
-                    Ad Headline
+                    {t('admin.introScreen.adHeadlineLabel', 'Ad Headline')}
                   </label>
                   <input
                     type="text"
                     value={settings.ad_title || ''}
                     onChange={(e) => setSettings(prev => ({ ...prev, ad_title: e.target.value }))}
-                    placeholder="e.g. Shanghai Halloween Party 2026 — Early Bird VIP Tickets"
+                    placeholder={t('admin.introScreen.adHeadlinePlaceholder', 'e.g. Shanghai Halloween Party 2026 — Early Bird VIP Tickets')}
                     className="w-full px-4 py-2.5 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
                   />
                 </div>
@@ -325,11 +325,11 @@ const IntroScreen = () => {
                 {/* Ad Banner Image */}
                 <div>
                   <label className="block text-gray-700 dark:text-gray-300 text-sm font-semibold mb-2">
-                    Ad Banner Image
+                    {t('admin.introScreen.adBannerImageLabel', 'Ad Banner Image')}
                   </label>
                   {settings.ad_image_url ? (
                     <div className="relative rounded-xl overflow-hidden bg-black/40 border border-black/10 dark:border-white/10 group mb-2">
-                      <img src={settings.ad_image_url} alt="Ad Banner" className="w-full h-36 object-cover" />
+                      <img src={settings.ad_image_url} alt={t('admin.introScreen.adBannerAlt', 'Ad Banner')} className="w-full h-36 object-cover" />
                       <button
                         type="button"
                         onClick={() => setSettings(prev => ({ ...prev, ad_image_url: '' }))}
@@ -354,8 +354,8 @@ const IntroScreen = () => {
                       ) : (
                         <>
                           <Upload className="w-5 h-5 text-[#d3da0c] mb-1" />
-                          <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">Click to upload ad banner</span>
-                          <span className="text-[0.625rem] text-gray-500 mt-0.5">High quality landscape image (16:9 or 4:3)</span>
+                          <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">{t('admin.introScreen.uploadAdBanner', 'Click to upload ad banner')}</span>
+                          <span className="text-[0.625rem] text-gray-500 mt-0.5">{t('admin.introScreen.adBannerFormatHint', 'High quality landscape image (16:9 or 4:3)')}</span>
                         </>
                       )}
                     </label>
@@ -364,7 +364,7 @@ const IntroScreen = () => {
                     type="url"
                     value={settings.ad_image_url || ''}
                     onChange={(e) => setSettings(prev => ({ ...prev, ad_image_url: e.target.value }))}
-                    placeholder="Or paste banner image URL (https://...)"
+                    placeholder={t('admin.introScreen.pasteBannerUrlPlaceholder', 'Or paste banner image URL (https://...)')}
                     className="w-full px-3 py-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white text-xs placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none"
                   />
                 </div>
@@ -372,13 +372,13 @@ const IntroScreen = () => {
                 {/* Click-through Link */}
                 <div>
                   <label className="block text-gray-700 dark:text-gray-300 text-sm font-semibold mb-2">
-                    Click-Through Link URL
+                    {t('admin.introScreen.clickThroughLinkLabel', 'Click-Through Link URL')}
                   </label>
                   <input
                     type="text"
                     value={settings.ad_link_url || ''}
                     onChange={(e) => setSettings(prev => ({ ...prev, ad_link_url: e.target.value }))}
-                    placeholder="e.g. /events/13 or https://partner.com"
+                    placeholder={t('admin.introScreen.clickThroughPlaceholder', 'e.g. /events/13 or https://partner.com')}
                     className="w-full px-4 py-2.5 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
                   />
                 </div>
@@ -388,7 +388,7 @@ const IntroScreen = () => {
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-gray-700 dark:text-gray-300 text-sm font-semibold flex items-center gap-1.5">
                       <Clock className="w-4 h-4 text-[#d3da0c]" />
-                      Ad Display Duration
+                      {t('admin.introScreen.adDisplayDuration', 'Ad Display Duration')}
                     </label>
                     <span className="text-xs font-bold text-[#d3da0c]">
                       {settings.duration_seconds || 3.5}s
@@ -404,9 +404,9 @@ const IntroScreen = () => {
                     className="w-full accent-[#d3da0c] cursor-pointer"
                   />
                   <div className="flex justify-between text-[0.6875rem] text-gray-500 mt-1">
-                    <span>2.5s (Fast)</span>
-                    <span>3.5s (Recommended)</span>
-                    <span>6.0s (Long)</span>
+                    <span>{t('admin.introScreen.durationFast', '2.5s (Fast)')}</span>
+                    <span>{t('admin.introScreen.durationRecommended', '3.5s (Recommended)')}</span>
+                    <span>{t('admin.introScreen.durationLong', '6.0s (Long)')}</span>
                   </div>
                 </div>
               </div>
@@ -420,11 +420,11 @@ const IntroScreen = () => {
             <div className="flex items-center gap-2">
               <Eye className="w-4 h-4 text-[#d3da0c]" />
               <h2 className="text-[#020b00] dark:text-white font-bold text-sm">
-                Live Intro Screen Preview
+                {t('admin.introScreen.preview', 'Live Intro Screen Preview')}
               </h2>
             </div>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-green-500/15 text-green-600 dark:text-green-400 font-semibold">
-              Real Device View
+              {t('admin.introScreen.realDeviceView', 'Real Device View')}
             </span>
           </div>
 
@@ -437,7 +437,7 @@ const IntroScreen = () => {
             {/* Skip Button Simulation */}
             <div className="absolute top-4 right-4 z-20">
               <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-[0.625rem] text-white/80">
-                <span>Skip</span>
+                <span>{t('admin.introScreen.skipPreview', 'Skip')}</span>
                 <X className="w-2.5 h-2.5" />
               </div>
             </div>
@@ -467,10 +467,10 @@ const IntroScreen = () => {
                 <div className="mt-5 w-full bg-[#111111]/90 border border-[#d3da0c]/40 rounded-xl p-2.5 text-left shadow-xl">
                   <div className="flex items-center justify-between gap-1 mb-1.5">
                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#d3da0c]/15 text-[#d3da0c] text-[0.5rem] font-bold uppercase">
-                      {settings.ad_badge || 'Featured Sponsor'}
+                      {settings.ad_badge || t('admin.introScreen.featuredSponsorFallback', 'Featured Sponsor')}
                     </span>
                     <span className="text-gray-400 flex items-center gap-0.5 text-[0.5625rem]">
-                      Visit <ExternalLink className="w-2.5 h-2.5" />
+                      {t('admin.introScreen.visitPreview', 'Visit')} <ExternalLink className="w-2.5 h-2.5" />
                     </span>
                   </div>
                   <div className="w-full h-24 rounded-lg overflow-hidden bg-black/40 mb-1.5">
@@ -488,12 +488,12 @@ const IntroScreen = () => {
             {/* Bottom Loading Spinner Simulation */}
             <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5">
               <div className="w-6 h-6 rounded-full border-2 border-neutral-700 border-t-[#d3da0c] animate-spin" />
-              <p className="text-gray-500 text-[0.625rem]">Loading Sound It...</p>
+              <p className="text-gray-500 text-[0.625rem]">{t('admin.introScreen.loadingPreview', 'Loading Sound It...')}</p>
             </div>
           </div>
 
           <p className="text-gray-500 text-xs text-center mt-3">
-            Mobile apps, PWA, and desktop web immediately adapt to these settings upon launch.
+            {t('admin.introScreen.previewHint', 'Mobile apps, PWA, and desktop web immediately adapt to these settings upon launch.')}
           </p>
         </div>
       </div>

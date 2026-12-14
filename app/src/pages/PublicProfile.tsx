@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/config/api';
@@ -12,7 +13,6 @@ import {
   Building2,
   PartyPopper,
   Loader2,
-  Star,
   Users,
   Heart,
   Share2,
@@ -27,12 +27,14 @@ import {
 import VerificationBadge from '@/components/VerificationBadge';
 import ReviewsSection from '@/components/ReviewsSection';
 import UniversalShareModal from '@/components/ui/UniversalShareModal';
+import { triggerNativeShare } from '@/lib/nativeShare';
 import FollowButton from '@/components/social/FollowButton';
 import FollowersModal from '@/components/social/FollowersModal';
 import SafetyActionsMenu from '@/components/social/SafetyActionsMenu';
 import { useAuthStore } from '@/store/authStore';
 import { slugify } from '@/lib/slug';
 import { saveImageToDevice } from '@/lib/downloadImage';
+import { trackActivity } from '@/lib/activityTracker';
 
 interface PublicProfileData {
   id: number;
@@ -123,6 +125,7 @@ interface GalleryItem {
 
 export default function PublicProfile() {
   const { id } = useParams<{ id: string }>();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<PublicProfileData | null>(null);
   const [events, setEvents] = useState<PublicEvent[]>([]);
@@ -164,6 +167,24 @@ export default function PublicProfile() {
             const eventsData = await eventsRes.json();
             setEvents(eventsData || []);
           }
+        }
+
+        if (data.business_profile || data.organizer_profile) {
+          trackActivity({
+            action_type: 'view_venue',
+            entity_type: 'venue',
+            entity_id: data.business_profile?.id || data.organizer_profile?.id || data.id,
+            city: data.city || data.business_profile?.city || data.organizer_profile?.city,
+            genres: Array.isArray(data.business_profile?.business_type) ? data.business_profile.business_type : undefined,
+          });
+        } else if (data.artist_profile) {
+          trackActivity({
+            action_type: 'view_artist',
+            entity_type: 'artist',
+            entity_id: data.artist_profile.id,
+            city: data.city,
+            genres: [data.artist_profile.genre, ...(data.artist_profile.genres || [])].filter(Boolean),
+          });
         }
 
         // Fetch universal follow counts
@@ -221,6 +242,14 @@ export default function PublicProfile() {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
+        if (!isFollowing) {
+          trackActivity({
+            action_type: 'follow_venue',
+            entity_type: 'venue',
+            entity_id: targetId,
+            city: profile?.city,
+          });
+        }
         setIsFollowing(!isFollowing);
         toast.success(isFollowing ? 'Unfollowed' : 'Now following');
       } else {
@@ -263,17 +292,17 @@ export default function PublicProfile() {
 
   if (loading) {
     return (
-      <div className="min-h-dvh bg-[#020b00] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
+      <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
       </div>
     );
   }
 
   if (error || !profile) {
     return (
-      <div className="min-h-dvh bg-[#020b00] flex items-center justify-center px-4">
+      <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] flex items-center justify-center px-4">
         <div className="text-center">
-          <p className="text-gray-400 mb-4">{error || 'Profile not found'}</p>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">{error || 'Profile not found'}</p>
           <button
             onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/'); }}
             className="px-4 py-2 bg-[#d3da0c] text-black font-semibold rounded-lg"
@@ -288,7 +317,6 @@ export default function PublicProfile() {
   const displayName =
     profile.organizer_profile?.organization_name ||
     profile.business_profile?.business_name ||
-    profile.vendor_profile?.business_name ||
     profile.artist_profile?.stage_name ||
     `${profile.first_name || ''} ${profile.last_name || ''}`.trim() ||
     'Profile';
@@ -297,8 +325,6 @@ export default function PublicProfile() {
     ? 'organizer'
     : profile.business_profile
     ? 'business'
-    : profile.vendor_profile
-    ? 'vendor'
     : profile.artist_profile
     ? 'artist'
     : 'user';
@@ -365,7 +391,7 @@ export default function PublicProfile() {
   const totalPhotosCount = eventGalleryItems.length + profileGalleryItems.length;
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pb-24 transition-colors">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#060D06] dark:text-white pb-[calc(env(safe-area-inset-bottom,0px)+96px)] transition-colors">
       {/* Header / Cover */}
       <div className="relative h-48 md:h-64 overflow-hidden bg-neutral-100 dark:bg-[#141414]">
         {profile.background_url ? (
@@ -420,7 +446,19 @@ export default function PublicProfile() {
                   }}
                 />
                 <button
-                  onClick={() => setIsShareModalOpen(true)}
+                  onClick={async () => {
+                    const handled = await triggerNativeShare({
+                      type: role === 'business' ? 'business' : role === 'artist' ? 'artist' : 'user',
+                      id: profile.id,
+                      slug: profile.slug || profile.organizer_profile?.slug || profile.business_profile?.slug || profile.artist_profile?.slug || slugify(displayName),
+                      title: displayName,
+                      subtitle: role.toUpperCase(),
+                      image: profile.avatar_url || (profile as any).business_profile?.avatar_url || (profile as any).artist_profile?.avatar_url,
+                      location: profile.city,
+                      description: profile.bio || profile.organizer_profile?.description || profile.business_profile?.description
+                    });
+                    if (!handled) setIsShareModalOpen(true);
+                  }}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold bg-neutral-100 dark:bg-white/10 text-gray-800 dark:text-white hover:bg-neutral-200 dark:hover:bg-white/20 border border-black/10 dark:border-white/10 transition-colors"
                 >
                   <Share2 className="w-4 h-4 text-[#020b00] dark:text-[#d3da0c]" />
@@ -456,7 +494,7 @@ export default function PublicProfile() {
                 }}
                 className="text-xs text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-[#d3da0c] transition-colors flex items-center gap-1 group"
               >
-                <span className="font-black text-black dark:text-white group-hover:text-[#d3da0c] transition-colors">
+                <span className="font-black text-black dark:text-white group-hover:text-[#233818] dark:group-hover:text-[#d3da0c] transition-colors">
                   {followersCount}
                 </span>
                 <span>Followers</span>
@@ -469,7 +507,7 @@ export default function PublicProfile() {
                 }}
                 className="text-xs text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-[#d3da0c] transition-colors flex items-center gap-1 group"
               >
-                <span className="font-black text-black dark:text-white group-hover:text-[#d3da0c] transition-colors">
+                <span className="font-black text-black dark:text-white group-hover:text-[#233818] dark:group-hover:text-[#d3da0c] transition-colors">
                   {followingCount}
                 </span>
                 <span>Following</span>
@@ -501,20 +539,6 @@ export default function PublicProfile() {
           </div>
         )}
 
-        {/* Vendor Metrics */}
-        {profile.vendor_profile && (
-          <div className="flex items-center gap-4 mb-6">
-            <div className="flex items-center gap-1.5 text-sm text-[#020b00] dark:text-gray-300 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 px-3 py-2 rounded-xl shadow-xs">
-              <Star className="w-4 h-4 text-amber-500 dark:text-[#d3da0c] fill-current" />
-              <span className="font-bold">{(profile.vendor_profile.rating || 0).toFixed(1)}</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-sm text-[#020b00] dark:text-gray-300 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 px-3 py-2 rounded-xl shadow-xs">
-              <Users className="w-4 h-4 text-gray-400" />
-              <span className="font-medium">{profile.vendor_profile.reviews_count || 0} reviews</span>
-            </div>
-          </div>
-        )}
-
         {/* Organizer / Artist Metrics */}
         {(profile.organizer_profile || profile.artist_profile) && (
           <div className="flex items-center gap-4 mb-6">
@@ -536,14 +560,14 @@ export default function PublicProfile() {
           <div className="mt-6">
             <h2 className="text-[#020b00] dark:text-white font-bold text-lg mb-3 flex items-center gap-2">
               <Calendar className="w-4 h-4 text-[#020b00] dark:text-[#d3da0c]" />
-              Events
+              {t('nav.events', 'Events')}
             </h2>
             {/* Event tabs */}
             <div className="flex gap-2 mb-3">
               {[
-                { key: 'current' as const, label: 'Current' },
-                { key: 'upcoming' as const, label: 'Upcoming' },
-                { key: 'past' as const, label: 'Past' },
+                { key: 'current' as const, label: t('events.current', 'Current') },
+                { key: 'upcoming' as const, label: t('events.upcoming', 'Upcoming') },
+                { key: 'past' as const, label: t('events.past', 'Past') },
               ].map((tab) => (
                 <button
                   key={tab.key}
@@ -834,14 +858,14 @@ export default function PublicProfile() {
             isOpen={isShareModalOpen}
             onClose={() => setIsShareModalOpen(false)}
             item={{
-              type: role === 'business' ? 'business' : role === 'artist' ? 'artist' : role === 'vendor' ? 'vendor' : 'user',
+              type: role === 'business' ? 'business' : role === 'artist' ? 'artist' : 'user',
               id: profile.id,
-              slug: profile.slug || profile.organizer_profile?.slug || profile.business_profile?.slug || profile.artist_profile?.slug || profile.vendor_profile?.slug || slugify(displayName),
+              slug: profile.slug || profile.organizer_profile?.slug || profile.business_profile?.slug || profile.artist_profile?.slug || slugify(displayName),
               title: displayName,
               subtitle: role.toUpperCase(),
-              image: profile.avatar_url || (profile as any).business_profile?.avatar_url || (profile as any).vendor_profile?.logo_url || (profile as any).artist_profile?.avatar_url,
+              image: profile.avatar_url || (profile as any).business_profile?.avatar_url || (profile as any).artist_profile?.avatar_url,
               location: profile.city,
-              description: profile.bio || profile.organizer_profile?.description || profile.business_profile?.description || profile.vendor_profile?.description
+              description: profile.bio || profile.organizer_profile?.description || profile.business_profile?.description
             }}
           />
         )}

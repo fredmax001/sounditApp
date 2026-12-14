@@ -231,8 +231,21 @@ class UserRegistration(BaseModel):
     role: SignupRole
     
     # Optional fields
-    city: Optional[City] = None
+    city: Optional[str] = Field(None, max_length=64)
     avatar_url: Optional[str] = Field(None, max_length=1000)
+
+    @field_validator('role', mode='before')
+    @classmethod
+    def normalize_reg_role(cls, v):
+        raw = str(getattr(v, "value", v) or "user").strip().lower()
+        mapping = {
+            "fan": "user",
+            "event-goer": "user",
+            "organizer": "business",
+            "artist_dj": "artist",
+            "dj": "artist",
+        }
+        return mapping.get(raw, raw)
     
     # Role-specific fields
     # Business/Artist/Vendor
@@ -1229,6 +1242,8 @@ class NotificationPreferenceResponse(BaseModel):
     push_enabled: bool = True
     email_enabled: bool = True
     sms_enabled: bool = False
+    morning_reminders_enabled: bool = True
+    weekly_digest_enabled: bool = True
     quiet_hours_enabled: bool = True
     quiet_hours_start: Optional[str] = None
     quiet_hours_end: Optional[str] = None
@@ -1259,6 +1274,8 @@ class NotificationPreferenceUpdate(BaseModel):
     push_enabled: Optional[bool] = None
     email_enabled: Optional[bool] = None
     sms_enabled: Optional[bool] = None
+    morning_reminders_enabled: Optional[bool] = None
+    weekly_digest_enabled: Optional[bool] = None
     quiet_hours_enabled: Optional[bool] = None
     quiet_hours_start: Optional[str] = None
     quiet_hours_end: Optional[str] = None

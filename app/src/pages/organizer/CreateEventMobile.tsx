@@ -7,6 +7,7 @@
  * native pickers, ticket cards and a sticky action bar).
  */
 import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Calendar, Check, ChevronDown, Clock, CreditCard, ImageIcon, Loader2, MapPin, Music, Plus, QrCode, Share2,
   Shield, Tag, Ticket, Trash2, Upload, Users, X, Wand2,
@@ -102,7 +103,7 @@ export interface CreateEventMobileProps {
   onCancel: () => void;
   isSubmitting: boolean;
   hasBusinessProfile: boolean;
-  t: (key: string, fallback?: string) => string;
+  t?: (key: string, fallback?: string) => string;
 }
 
 /* ───────────────────────── small building blocks ───────────────────────── */
@@ -164,7 +165,7 @@ const Section = ({ id, icon: Icon, title, summary, done, open, onToggle, childre
       className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left"
     >
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#d3da0c]/15">
-        <Icon className="h-5 w-5 text-[#7a8000] dark:text-[#d3da0c]" />
+        <Icon className="h-5 w-5 text-[#233818] dark:text-[#d3da0c]" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-base font-semibold text-[#020b00] dark:text-white">{title}</span>
@@ -188,9 +189,10 @@ const toOptions = (list: string[]): SheetOption[] => list.map((v) => ({ value: v
 /* ───────────────────────────── main component ───────────────────────────── */
 
 const CreateEventMobile = (p: CreateEventMobileProps) => {
+  const { t } = useTranslation();
   const {
     formData, setFormData, ticketTiers, setTicketTiers, addTicketTier, removeTicketTier, handleTicketTierChange,
-    artists, selectedDjs, setSelectedDjs, t,
+    artists, selectedDjs, setSelectedDjs,
   } = p;
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({ flyer: true, basics: true });
@@ -245,9 +247,9 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
   const overAllocated = capacityManual && capacityNum > 0 && totalTickets > capacityNum;
   const saleDateIssue = ticketTiers.find((tier) => tier.saleStartDate && tier.saleEndDate && tier.saleEndDate < tier.saleStartDate);
   const blockingIssue = overAllocated
-    ? `Ticket quantities (${totalTickets}) exceed capacity (${capacityNum}).`
+    ? t('organizer.createEvent.ticketExceedsCapacity', 'Ticket quantities ({{total}}) exceed capacity ({{capacity}}).', { total: totalTickets, capacity: capacityNum })
     : saleDateIssue
-      ? `${saleDateIssue.name || 'A ticket'}: sales end before they start.`
+      ? t('organizer.createEvent.salesEndBeforeStart', '{{name}}: sales end before they start.', { name: saleDateIssue.name || t('organizer.createEvent.aTicketFallback', 'A ticket') })
       : '';
 
   const tierIssue = (tier: MobileTier) =>
@@ -295,19 +297,17 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
 
   const submitDisabled = p.isSubmitting || !p.hasBusinessProfile || !!blockingIssue;
 
-  const copyLabel = (label: string, fallback: string) => t(label, fallback);
-
   const renderQrTile = (type: 'wechat' | 'alipay', label: string, preview: string) => (
     <div key={type} className="min-w-0">
       <FieldLabel>{label}</FieldLabel>
       <div className="overflow-hidden rounded-xl border border-dashed border-black/20 dark:border-white/20">
         <label className="relative flex aspect-square w-full cursor-pointer items-center justify-center bg-black/5 dark:bg-white/5">
           {preview ? (
-            <img src={preview} alt={`${label} preview`} className="h-full w-full bg-white object-contain p-1" />
+            <img src={preview} alt={t('organizer.createEvent.qrPreviewAlt', '{{label}} preview', { label })} className="h-full w-full bg-white object-contain p-1" />
           ) : (
             <span className="flex flex-col items-center gap-1 text-gray-500">
               <QrCode className="h-8 w-8" />
-              <span className="text-xs">{copyLabel('organizer.createEvent.uploadQr', 'Upload QR')}</span>
+              <span className="text-xs">{t('organizer.createEvent.uploadQr', 'Upload QR')}</span>
             </span>
           )}
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => { p.onQrSelect(type)(e); e.target.value = ''; }} />
@@ -315,16 +315,16 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
         {preview && (
           <div className="grid grid-cols-2 divide-x divide-black/10 border-t border-black/10 dark:divide-white/10 dark:border-white/10">
             <label className="flex min-h-11 cursor-pointer items-center justify-center text-sm font-medium text-[#020b00] dark:text-white">
-              Replace
+              {t('organizer.createEvent.replace', 'Replace')}
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => { p.onQrSelect(type)(e); e.target.value = ''; }} />
             </label>
             <button type="button" onClick={() => p.onQrRemove(type)} className="min-h-11 text-sm font-medium text-red-500">
-              Remove
+              {t('common.remove', 'Remove')}
             </button>
           </div>
         )}
       </div>
-      <p className="mt-1 text-xs text-gray-500">PNG or JPG, max 2MB</p>
+      <p className="mt-1 text-xs text-gray-500">{t('organizer.createEvent.qrMaxSizeHint', 'PNG or JPG, max 2MB')}</p>
     </div>
   );
 
@@ -336,8 +336,12 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
       {/* Progress (the page title lives in the app header) */}
       <div className="mb-3 px-1">
         <div className="mb-1.5 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-          <span>{requiredDone} of 4 required steps</span>
-          <span>{ticketTiers.length} ticket{ticketTiers.length === 1 ? '' : 's'}</span>
+          <span>{t('organizer.createEvent.requiredStepsProgress', '{{done}} of 4 required steps', { done: requiredDone })}</span>
+          <span>
+            {ticketTiers.length === 1
+              ? t('organizer.createEvent.ticketCountSingle', '{{count}} ticket', { count: ticketTiers.length })
+              : t('organizer.createEvent.ticketCountPlural', '{{count}} tickets', { count: ticketTiers.length })}
+          </span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
           <div className="h-full rounded-full bg-[#d3da0c] transition-all" style={{ width: `${(requiredDone / 4) * 100}%` }} />
@@ -348,12 +352,12 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
         {/* ───────── Flyer ───────── */}
         <Section
           id="flyer" icon={ImageIcon} title={t('organizer.createEvent.eventFlyer', 'Event flyer')}
-          summary={flyerDone ? 'Flyer added' : 'Required'} done={flyerDone}
+          summary={flyerDone ? t('organizer.createEvent.flyerAdded', 'Flyer added') : t('organizer.createEvent.required', 'Required')} done={flyerDone}
           open={!!openSections.flyer} onToggle={toggleSection}
         >
           {formData.image ? (
             <div className="overflow-hidden rounded-xl border border-black/10 bg-black dark:border-white/10">
-              <img src={formData.image} alt="Event flyer preview" className="mx-auto max-h-[55dvh] w-full object-contain" />
+              <img src={formData.image} alt={t('organizer.createEvent.flyerAlt', 'Event flyer preview')} className="mx-auto max-h-[55dvh] w-full object-contain" />
             </div>
           ) : (
             <label className="flex min-h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-black/20 px-4 text-center text-gray-500 active:border-[#d3da0c] dark:border-white/20">
@@ -361,14 +365,14 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
               <span className="text-base font-medium text-[#020b00] dark:text-white">
                 {p.isUploadingImage ? t('organizer.createEvent.uploading', 'Uploading…') : t('organizer.createEvent.uploadFlyerHint', 'Upload flyer')}
               </span>
-              <span className="text-xs">JPEG or PNG, max 5MB</span>
+              <span className="text-xs">{t('organizer.createEvent.imageSizeHint', 'JPEG or PNG, max 5MB')}</span>
               <input type="file" accept="image/*" className="sr-only" disabled={p.isUploadingImage} onChange={(e) => { p.onFlyerSelect(e); e.target.value = ''; }} />
             </label>
           )}
           <div className="grid grid-cols-2 gap-2">
             <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-black/10 text-sm font-semibold text-[#020b00] active:bg-black/5 dark:border-white/10 dark:text-white dark:active:bg-white/10">
               <Upload className="h-4 w-4" />
-              {formData.image ? 'Replace' : 'Choose photo'}
+              {formData.image ? t('organizer.createEvent.replace', 'Replace') : t('organizer.createEvent.choosePhoto', 'Choose photo')}
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => { p.onFlyerSelect(e); e.target.value = ''; }} />
             </label>
             <button
@@ -378,7 +382,7 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
               className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-black/10 text-sm font-semibold text-red-500 disabled:opacity-40 dark:border-white/10"
             >
               <Trash2 className="h-4 w-4" />
-              Remove
+              {t('common.remove', 'Remove')}
             </button>
           </div>
           <label className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#020b00] text-sm font-bold text-[#d3da0c] active:opacity-80 dark:bg-[#d3da0c] dark:text-[#020b00]">
@@ -391,21 +395,21 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
         {/* ───────── Basics ───────── */}
         <Section
           id="basics" icon={Tag} title={t('organizer.createEvent.generalInfo', 'General information')}
-          summary={formData.title || 'Name, type and description'} done={basicsDone}
+          summary={formData.title || t('organizer.createEvent.basicsSummary', 'Name, type and description')} done={basicsDone}
           open={!!openSections.basics} onToggle={toggleSection}
         >
           <label className="block">
             <FieldLabel required>{t('organizer.createEvent.eventNameEN', 'Event name')}</FieldLabel>
             <input
               className={inputClass} type="text" value={formData.title} enterKeyHint="next" autoComplete="off"
-              onChange={(e) => setField('title', e.target.value)} placeholder="e.g., Neon Nights"
+              onChange={(e) => setField('title', e.target.value)} placeholder={t('organizer.createEvent.titlePlaceholder', 'e.g., Neon Nights')}
             />
           </label>
           <label className="block">
             <FieldLabel>{t('organizer.createEvent.eventNameZH', 'Event name (Chinese)')}</FieldLabel>
             <input
               className={inputClass} type="text" value={formData.titleCN} enterKeyHint="next" autoComplete="off"
-              onChange={(e) => setField('titleCN', e.target.value)} placeholder="例如：霓虹之夜"
+              onChange={(e) => setField('titleCN', e.target.value)} placeholder={t('organizer.createEvent.titleCNPlaceholder', '例如：霓虹之夜')}
             />
           </label>
           <SheetSelect
@@ -416,10 +420,11 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
           <SheetMultiSelect
             label={t('organizer.createEvent.musicStyle', 'Music style')} values={formData.tags}
             options={toOptions(p.genres)} onChange={(v) => setField('tags', v)}
-            placeholder="Search and select styles" searchPlaceholder="Search styles" allowCustom
+            placeholder={t('organizer.createEvent.searchAndSelectStyles', 'Search and select styles')}
+            searchPlaceholder={t('organizer.createEvent.searchStyles', 'Search styles')} allowCustom
           />
           <label className="block">
-            <FieldLabel hint={`${formData.description.length} characters`}>{t('organizer.createEvent.descriptionLabel', 'Description')}</FieldLabel>
+            <FieldLabel hint={t('organizer.createEvent.characterCount', '{{count}} characters', { count: formData.description.length })}>{t('organizer.createEvent.descriptionLabel', 'Description')}</FieldLabel>
             <textarea
               ref={descRef} value={formData.description} rows={4}
               onChange={(e) => setField('description', e.target.value)}
@@ -431,8 +436,8 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
 
         {/* ───────── Date & location ───────── */}
         <Section
-          id="when" icon={Calendar} title="Date & location"
-          summary={previewDate ? `${previewDate}${formData.city ? ` · ${formData.city}` : ''}` : 'When and where'}
+          id="when" icon={Calendar} title={t('organizer.createEvent.dateAndLocation', 'Date & location')}
+          summary={previewDate ? `${previewDate}${formData.city ? ` · ${formData.city}` : ''}` : t('organizer.createEvent.whenAndWhere', 'When and where')}
           done={whenDone} open={!!openSections.when} onToggle={toggleSection}
         >
           <div className="grid grid-cols-2 gap-3">
@@ -454,7 +459,7 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
             </label>
           </div>
           {Boolean(formData.endDate) !== Boolean(formData.endTime) && (
-            <p className="text-xs text-amber-600 dark:text-amber-400">Add both an end date and end time, or leave both empty.</p>
+            <p className="text-xs text-amber-600 dark:text-amber-400">{t('organizer.createEvent.endDateAndTimeHint', 'Add both an end date and end time, or leave both empty.')}</p>
           )}
           <label className="block">
             <FieldLabel required>{t('organizer.createEvent.venueName', 'Venue')}</FieldLabel>
@@ -462,7 +467,7 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
               <MapPin className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500" />
               <input
                 className={`${inputClass} pl-12`} type="text" value={formData.venue} autoComplete="off"
-                onChange={(e) => setField('venue', e.target.value)} placeholder="e.g., Warehouse District"
+                onChange={(e) => setField('venue', e.target.value)} placeholder={t('organizer.createEvent.venuePlaceholder', 'e.g., Warehouse District')}
               />
             </div>
           </label>
@@ -474,31 +479,31 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
             />
           </label>
           <SheetSelect
-            label="City" required value={formData.city} options={toOptions(p.cities)}
-            onChange={(v) => setField('city', v)} placeholder="Select a city" searchPlaceholder="Search cities"
+            label={t('organizer.createEvent.cityLabel', 'City')} required value={formData.city} options={toOptions(p.cities)}
+            onChange={(v) => setField('city', v)} placeholder={t('organizer.createEvent.cityPlaceholder', 'Select a city')} searchPlaceholder={t('organizer.createEvent.searchCities', 'Search cities')}
           />
         </Section>
 
         {/* ───────── Line-up ───────── */}
         <Section
           id="lineup" icon={Music} title={t('organizer.createEvent.musicLineup', 'Line-up')}
-          summary={selectedDjs.length ? `${selectedDjs.length} selected` : 'Optional'} done={selectedDjs.length > 0}
+          summary={selectedDjs.length ? t('organizer.createEvent.selectedCount', '{{count}} selected', { count: selectedDjs.length }) : t('organizer.createEvent.optional', 'Optional')} done={selectedDjs.length > 0}
           open={!!openSections.lineup} onToggle={toggleSection}
         >
           {artists.length === 0 ? (
-            <p className="text-sm text-gray-500">No artist profiles on the platform yet.</p>
+            <p className="text-sm text-gray-500">{t('organizer.createEvent.noArtistProfiles', 'No artist profiles on the platform yet.')}</p>
           ) : (
             <>
               <SheetMultiSelect
-                label={hasTypes ? 'DJs' : 'DJs & artists'} values={selectedIn(djList)} options={toArtistOptions(djList)}
-                onChange={updateSelection(djList)} placeholder="Search and select"
-                searchPlaceholder="Search by name" emptyText="No matching profiles"
+                label={hasTypes ? t('organizer.createEvent.djsLabel', 'DJs') : t('organizer.createEvent.djsAndArtistsLabel', 'DJs & artists')} values={selectedIn(djList)} options={toArtistOptions(djList)}
+                onChange={updateSelection(djList)} placeholder={t('organizer.createEvent.searchAndSelect', 'Search and select')}
+                searchPlaceholder={t('organizer.createEvent.searchByName', 'Search by name')} emptyText={t('organizer.createEvent.noMatchingProfiles', 'No matching profiles')}
               />
               {performerList.length > 0 && (
                 <SheetMultiSelect
-                  label="Artists & performers" values={selectedIn(performerList)} options={toArtistOptions(performerList)}
-                  onChange={updateSelection(performerList)} placeholder="Search and select"
-                  searchPlaceholder="Search by name" emptyText="No matching profiles"
+                  label={t('organizer.createEvent.artistsAndPerformers', 'Artists & performers')} values={selectedIn(performerList)} options={toArtistOptions(performerList)}
+                  onChange={updateSelection(performerList)} placeholder={t('organizer.createEvent.searchAndSelect', 'Search and select')}
+                  searchPlaceholder={t('organizer.createEvent.searchByName', 'Search by name')} emptyText={t('organizer.createEvent.noMatchingProfiles', 'No matching profiles')}
                 />
               )}
             </>
@@ -507,15 +512,17 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
 
         {/* ───────── Photos & Cloud Album ───────── */}
         <Section
-          id="photos" icon={ImageIcon} title={t('organizer.createEvent.photos', 'Photos & Cloud Album')}
+          id="photos" icon={ImageIcon} title={t('organizer.createEvent.photosAndCloudAlbum', 'Photos & Cloud Album')}
           summary={
             p.galleryPreviews.length && formData.photoAlbumUrl?.trim()
-              ? `${p.galleryPreviews.length} photos · Cloud link`
+              ? t('organizer.createEvent.photosAndCloudSummary', '{{count}} photos · Cloud link', { count: p.galleryPreviews.length })
               : p.galleryPreviews.length
-              ? `${p.galleryPreviews.length} photo${p.galleryPreviews.length === 1 ? '' : 's'}`
+              ? (p.galleryPreviews.length === 1
+                ? t('organizer.createEvent.photoCountSingle', '{{count}} photo', { count: p.galleryPreviews.length })
+                : t('organizer.createEvent.photoCountPlural', '{{count}} photos', { count: p.galleryPreviews.length }))
               : formData.photoAlbumUrl?.trim()
-              ? 'Cloud album linked'
-              : 'Upload photos or cloud link'
+              ? t('organizer.createEvent.cloudAlbumLinked', 'Cloud album linked')
+              : t('organizer.createEvent.uploadPhotosOrCloudLink', 'Upload photos or cloud link')
           }
           done={p.galleryPreviews.length > 0 || Boolean(formData.photoAlbumUrl?.trim())} open={!!openSections.photos} onToggle={toggleSection}
         >
@@ -523,9 +530,9 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
             <div className="grid grid-cols-3 gap-2">
               {p.galleryPreviews.map((src, i) => (
                 <div key={`${i}-${src.slice(-12)}`} className="relative aspect-square overflow-hidden rounded-xl border border-black/10 dark:border-white/10">
-                  <img src={src} alt={`Gallery photo ${i + 1}`} className="h-full w-full object-cover" />
+                  <img src={src} alt={t('organizer.createEvent.galleryPhotoAlt', 'Gallery photo {{number}}', { number: i + 1 })} className="h-full w-full object-cover" />
                   <button
-                    type="button" onClick={() => p.onGalleryRemove(i)} aria-label={`Remove photo ${i + 1}`}
+                    type="button" onClick={() => p.onGalleryRemove(i)} aria-label={t('organizer.createEvent.removePhotoAria', 'Remove photo {{number}}', { number: i + 1 })}
                     className="absolute right-0 top-0 flex h-11 w-11 items-start justify-end p-1.5"
                   >
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white"><X className="h-3.5 w-3.5" /></span>
@@ -534,23 +541,23 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
               ))}
               <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-black/20 text-gray-500 active:border-[#d3da0c] dark:border-white/20">
                 <Plus className="h-6 w-6" />
-                <span className="text-xs">Add photos</span>
+                <span className="text-xs">{t('organizer.createEvent.addPhotos', 'Add photos')}</span>
                 <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { p.onGallerySelect(e); e.target.value = ''; }} />
               </label>
             </div>
 
             <div>
-              <FieldLabel>Cloud Photo Album Link (Google Drive, Baidu, WeChat, iCloud, Dropbox)</FieldLabel>
+              <FieldLabel>{t('organizer.createEvent.cloudAlbumLinkLabel', 'Cloud Photo Album Link (Google Drive, Baidu, WeChat, iCloud, Dropbox)')}</FieldLabel>
               <input
                 className={inputClass}
                 type="url"
                 inputMode="url"
                 value={formData.photoAlbumUrl || ''}
                 onChange={(e) => setField('photoAlbumUrl', e.target.value)}
-                placeholder="https://drive.google.com/... or cloud album URL"
+                placeholder={t('organizer.createEvent.cloudAlbumLinkPlaceholder', 'https://drive.google.com/... or cloud album URL')}
               />
               <span className="mt-1 block text-xs text-gray-500">
-                Attendees can open this link on the event page to view & download event photos.
+                {t('organizer.createEvent.cloudAlbumLinkHint', 'Attendees can open this link on the event page to view & download event photos.')}
               </span>
             </div>
           </div>
@@ -559,7 +566,7 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
         {/* ───────── Tickets ───────── */}
         <Section
           id="tickets" icon={Ticket} title={t('organizer.createEvent.tickets', 'Tickets')}
-          summary={`${ticketTiers.length} categor${ticketTiers.length === 1 ? 'y' : 'ies'} · ${totalTickets} tickets`}
+          summary={t('organizer.createEvent.ticketsSummary', '{{categories}} categories · {{total}} tickets', { categories: ticketTiers.length, total: totalTickets })}
           done={ticketsDone} open={!!openSections.tickets} onToggle={toggleSection}
         >
           <div className="space-y-2">
@@ -572,22 +579,22 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
                     type="button" onClick={() => setOpenTier(open ? null : tier.id)} aria-expanded={open}
                     className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left"
                   >
-                    <Ticket className="h-4 w-4 shrink-0 text-[#7a8000] dark:text-[#d3da0c]" />
+                    <Ticket className="h-4 w-4 shrink-0 text-[#233818] dark:text-[#d3da0c]" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-[#020b00] dark:text-white">
                         {tier.name || `${t('organizer.createEvent.ticket', 'Ticket')} ${index + 1}`}
                       </span>
                       <span className="block truncate text-xs text-gray-500">
-                        {tier.price !== '' ? `¥${tier.price}` : 'Set price'} · {tier.quantity !== '' ? `${tier.quantity} available` : 'Set quantity'}
+                        {tier.price !== '' ? `¥${tier.price}` : t('organizer.createEvent.setPrice', 'Set price')} · {tier.quantity !== '' ? t('organizer.createEvent.availableCount', '{{count}} available', { count: Number(tier.quantity) || 0 }) : t('organizer.createEvent.setQuantity', 'Set quantity')}
                       </span>
                     </span>
-                    {invalid && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-label="Incomplete" />}
+                    {invalid && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-label={t('organizer.createEvent.incomplete', 'Incomplete')} />}
                     <ChevronDown className={`h-5 w-5 shrink-0 text-gray-500 transition-transform ${open ? 'rotate-180' : ''}`} />
                   </button>
                   {open && (
                     <div className="min-w-0 space-y-3 border-t border-black/8 p-3 dark:border-white/8">
                       <label className="block">
-                        <FieldLabel required>Ticket name</FieldLabel>
+                        <FieldLabel required>{t('organizer.createEvent.ticketNameLabel', 'Ticket name')}</FieldLabel>
                         <input
                           className={inputClass} type="text" value={tier.name} autoComplete="off"
                           onChange={(e) => handleTicketTierChange(tier.id, 'name', e.target.value)}
@@ -596,28 +603,28 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
                       </label>
                       <div className="grid grid-cols-2 gap-3">
                         <label className="block min-w-0">
-                          <FieldLabel required>Price (¥)</FieldLabel>
+                          <FieldLabel required>{t('organizer.createEvent.priceCnyLabel', 'Price (¥)')}</FieldLabel>
                           <input
                             className={inputClass} type="number" inputMode="decimal" min="0" step="0.01" value={tier.price}
                             onChange={(e) => handleTicketTierChange(tier.id, 'price', e.target.value)} placeholder="0"
                           />
                         </label>
                         <label className="block min-w-0">
-                          <FieldLabel required>Quantity</FieldLabel>
+                          <FieldLabel required>{t('organizer.createEvent.quantityLabel', 'Quantity')}</FieldLabel>
                           <input
                             className={inputClass} type="number" inputMode="numeric" min="1" step="1" value={tier.quantity}
                             onChange={(e) => handleTicketTierChange(tier.id, 'quantity', e.target.value)} placeholder="100"
                           />
                         </label>
                         <label className="block min-w-0">
-                          <FieldLabel>Sales start</FieldLabel>
+                          <FieldLabel>{t('organizer.createEvent.saleStart', 'Sales start')}</FieldLabel>
                           <input
                             className={inputClass} type="date" value={tier.saleStartDate} min={todayStr()}
                             onChange={(e) => handleTicketTierChange(tier.id, 'saleStartDate', e.target.value)}
                           />
                         </label>
                         <label className="block min-w-0">
-                          <FieldLabel>Sales end</FieldLabel>
+                          <FieldLabel>{t('organizer.createEvent.saleEnd', 'Sales end')}</FieldLabel>
                           <input
                             className={inputClass} type="date" value={tier.saleEndDate} min={tier.saleStartDate || todayStr()}
                             onChange={(e) => handleTicketTierChange(tier.id, 'saleEndDate', e.target.value)}
@@ -635,7 +642,7 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
                         type="button" onClick={() => removeTicketTier(tier.id)} disabled={ticketTiers.length <= 1}
                         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-medium text-red-500 active:bg-red-500/10 disabled:opacity-40"
                       >
-                        <Trash2 className="h-4 w-4" /> Remove this ticket
+                        <Trash2 className="h-4 w-4" /> {t('organizer.createEvent.removeThisTicket', 'Remove this ticket')}
                       </button>
                     </div>
                   )}
@@ -655,21 +662,28 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
           <div className="rounded-xl border border-black/10 p-3 dark:border-white/10">
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-sm font-medium text-[#020b00] dark:text-white">
-                <Users className="h-4 w-4 text-[#7a8000] dark:text-[#d3da0c]" />
+                <Users className="h-4 w-4 text-[#233818] dark:text-[#d3da0c]" />
                 {t('organizer.createEvent.capacityLabel', 'Total capacity')}
               </span>
               <span className="text-lg font-bold text-[#020b00] dark:text-white">{capacityNum || 0}</span>
             </div>
             <p className="mt-1 text-xs text-gray-500">
               {capacityManual
-                ? `${totalTickets} of ${capacityNum || 0} tickets allocated${capacityNum > totalTickets ? ` · ${capacityNum - totalTickets} unallocated` : ''}`
-                : `Calculated from ticket quantities (${totalTickets})`}
+                ? (capacityNum > totalTickets
+                  ? t('organizer.createEvent.capacityAllocatedWithRemainder', '{{allocated}} of {{capacity}} tickets allocated · {{unallocated}} unallocated', { allocated: totalTickets, capacity: capacityNum || 0, unallocated: capacityNum - totalTickets })
+                  : t('organizer.createEvent.capacityAllocated', '{{allocated}} of {{capacity}} tickets allocated', { allocated: totalTickets, capacity: capacityNum || 0 }))
+                : t('organizer.createEvent.calculatedFromTickets', 'Calculated from ticket quantities ({{count}})', { count: totalTickets })}
             </p>
-            <Switch checked={capacityManual} onChange={(v) => setCapacityManual(v)} label="Set capacity manually" description="Cap total attendance below or above your ticket quantities" />
+            <Switch
+              checked={capacityManual}
+              onChange={(v) => setCapacityManual(v)}
+              label={t('organizer.createEvent.setCapacityManually', 'Set capacity manually')}
+              description={t('organizer.createEvent.setCapacityManuallyDesc', 'Cap total attendance below or above your ticket quantities')}
+            />
             {capacityManual && (
               <input
                 className={inputClass} type="number" inputMode="numeric" min="1" step="1" value={formData.capacity}
-                onChange={(e) => setField('capacity', e.target.value)} placeholder="100" aria-label="Total capacity"
+                onChange={(e) => setField('capacity', e.target.value)} placeholder="100" aria-label={t('organizer.createEvent.capacityLabel', 'Total capacity')}
               />
             )}
             {overAllocated && <p className="mt-2 text-xs font-medium text-red-500">{blockingIssue}</p>}
@@ -679,15 +693,15 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
         {/* ───────── Payment ───────── */}
         <Section
           id="payment" icon={CreditCard} title={t('organizer.createEvent.paymentSetup', 'Payment setup')}
-          summary={p.wechatQrPreview || p.alipayQrPreview ? 'QR code added' : 'WeChat and Alipay QR'}
+          summary={p.wechatQrPreview || p.alipayQrPreview ? t('organizer.createEvent.qrCodeAdded', 'QR code added') : t('organizer.createEvent.wechatAndAlipayQr', 'WeChat and Alipay QR')}
           done={!!(p.wechatQrPreview || p.alipayQrPreview)} open={!!openSections.payment} onToggle={toggleSection}
         >
           <div className="grid grid-cols-2 gap-3">
-            {renderQrTile('wechat', 'WeChat Pay', p.wechatQrPreview)}
-            {renderQrTile('alipay', 'Alipay', p.alipayQrPreview)}
+            {renderQrTile('wechat', t('organizer.createEvent.wechatPayLabel', 'WeChat Pay'), p.wechatQrPreview)}
+            {renderQrTile('alipay', t('organizer.createEvent.alipayLabel', 'Alipay'), p.alipayQrPreview)}
           </div>
           <div className="flex items-center justify-between rounded-xl bg-black/5 px-4 py-3 text-sm dark:bg-white/5">
-            <span className="text-gray-600 dark:text-gray-400">Base ticket price</span>
+            <span className="text-gray-600 dark:text-gray-400">{t('organizer.createEvent.baseTicketPrice', 'Base ticket price')}</span>
             <span className="font-semibold text-[#020b00] dark:text-white">{formData.ticketPrice === '' ? '—' : `¥${formData.ticketPrice}`}</span>
           </div>
           <label className="block">
@@ -718,12 +732,12 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
             <Switch
               checked={formData.requireId} onChange={(v) => setField('requireId', v)}
               label={t('organizer.createEvent.requireIdDocument', 'Require ID at entry')}
-              description={t('organizer.createEvent.requireIdDescription', '')}
+              description={t('organizer.createEvent.requireIdDescription', 'Collect full name and document from each attendee for admission control.')}
             />
             <Switch
               checked={formData.showRemainingTickets} onChange={(v) => setField('showRemainingTickets', v)}
               label={t('organizer.createEvent.showTicketsRemaining', 'Show tickets remaining')}
-              description={t('organizer.createEvent.showTicketsRemainingDescription', '')}
+              description={t('organizer.createEvent.showTicketsRemainingDescription', 'Display the number of tickets left on the event page.')}
             />
             <Switch
               checked={formData.promoterEnabled} onChange={(v) => setField('promoterEnabled', v)}
@@ -734,16 +748,16 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
           {formData.promoterEnabled && (
             <div className="grid grid-cols-2 gap-3">
               <label className="block min-w-0">
-                <FieldLabel>Commission %</FieldLabel>
+                <FieldLabel>{t('organizer.createEvent.commissionPercentShort', 'Commission %')}</FieldLabel>
                 <input className={inputClass} type="number" inputMode="decimal" min="0" max="100" step="0.1" value={formData.commissionRate} onChange={(e) => setField('commissionRate', e.target.value)} />
               </label>
               <label className="block min-w-0">
-                <FieldLabel>Referral discount %</FieldLabel>
+                <FieldLabel>{t('organizer.createEvent.referralDiscountPercentShort', 'Referral discount %')}</FieldLabel>
                 <input className={inputClass} type="number" inputMode="decimal" min="0" max="100" step="0.1" value={formData.discountPercent} onChange={(e) => setField('discountPercent', e.target.value)} />
               </label>
               <label className="col-span-2 block min-w-0">
-                <FieldLabel hint="Optional">Max discount amount</FieldLabel>
-                <input className={inputClass} type="number" inputMode="decimal" min="0" step="0.01" value={formData.maxDiscountAmount} onChange={(e) => setField('maxDiscountAmount', e.target.value)} placeholder="No cap" />
+                <FieldLabel hint={t('organizer.createEvent.optional', 'Optional')}>{t('organizer.createEvent.maxDiscountAmount', 'Max discount amount')}</FieldLabel>
+                <input className={inputClass} type="number" inputMode="decimal" min="0" step="0.01" value={formData.maxDiscountAmount} onChange={(e) => setField('maxDiscountAmount', e.target.value)} placeholder={t('organizer.createEvent.noCap', 'No cap')} />
               </label>
             </div>
           )}
@@ -752,7 +766,7 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
         {/* ───────── Preview ───────── */}
         <Section
           id="preview" icon={Share2} title={t('organizer.createEvent.eventPreview', 'Preview')}
-          summary="Updates as you type" open={!!openSections.preview} onToggle={toggleSection}
+          summary={t('organizer.createEvent.updatesAsYouType', 'Updates as you type')} open={!!openSections.preview} onToggle={toggleSection}
         >
           <div className="overflow-hidden rounded-xl border border-black/10 bg-neutral-50 dark:border-white/10 dark:bg-[#020b00]">
             {formData.image ? (
@@ -768,12 +782,12 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
               </h4>
               {previewDate && (
                 <p className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                  <Clock className="h-4 w-4 shrink-0 text-[#7a8000] dark:text-[#d3da0c]" /> {previewDate}
+                  <Clock className="h-4 w-4 shrink-0 text-[#233818] dark:text-[#d3da0c]" /> {previewDate}
                 </p>
               )}
               {(formData.venue || formData.city) && (
                 <p className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                  <MapPin className="h-4 w-4 shrink-0 text-[#7a8000] dark:text-[#d3da0c]" />
+                  <MapPin className="h-4 w-4 shrink-0 text-[#233818] dark:text-[#d3da0c]" />
                   <span className="min-w-0 break-words">{formData.venue}{formData.city ? `, ${formData.city}` : ''}</span>
                 </p>
               )}
@@ -792,13 +806,13 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
               <div className="space-y-1 border-t border-black/8 pt-3 dark:border-white/8">
                 {ticketTiers.map((tier) => (
                   <div key={tier.id} className="flex items-center justify-between gap-3 text-sm">
-                    <span className="min-w-0 truncate text-[#020b00] dark:text-white">{tier.name || 'Ticket'}</span>
+                    <span className="min-w-0 truncate text-[#020b00] dark:text-white">{tier.name || t('organizer.createEvent.ticket', 'Ticket')}</span>
                     <span className="shrink-0 font-semibold text-[#020b00] dark:text-[#d3da0c]">
-                      {tier.price === '' ? '—' : parseFloat(tier.price) === 0 ? 'Free' : `¥${tier.price}`}
+                      {tier.price === '' ? '—' : parseFloat(tier.price) === 0 ? t('organizer.createEvent.free', 'Free') : `¥${tier.price}`}
                     </span>
                   </div>
                 ))}
-                <p className="pt-1 text-xs text-gray-500">Capacity {capacityNum || 0}</p>
+                <p className="pt-1 text-xs text-gray-500">{t('organizer.createEvent.capacityWithCount', 'Capacity {{count}}', { count: capacityNum || 0 })}</p>
               </div>
             </div>
           </div>
@@ -819,7 +833,7 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
             type="button" onClick={() => setConfirmCancel(true)} disabled={p.isSubmitting}
             className="min-h-12 shrink-0 rounded-xl px-3 text-sm font-semibold text-gray-600 active:bg-black/5 disabled:opacity-50 dark:text-gray-300 dark:active:bg-white/10"
           >
-            Cancel
+            {t('common.cancel', 'Cancel')}
           </button>
           <button
             type="button" onClick={() => p.onSubmit('draft')} disabled={submitDisabled}
@@ -836,11 +850,11 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
         </div>
       </div>
 
-      <BottomSheet open={confirmCancel} title="Discard this event?" onClose={() => setConfirmCancel(false)}>
-        <p className="px-3 pb-4 text-sm text-gray-600 dark:text-gray-400">Anything you entered on this page will be lost.</p>
+      <BottomSheet open={confirmCancel} title={t('organizer.createEvent.discardEventTitle', 'Discard this event?')} onClose={() => setConfirmCancel(false)}>
+        <p className="px-3 pb-4 text-sm text-gray-600 dark:text-gray-400">{t('organizer.createEvent.discardEventDesc', 'Anything you entered on this page will be lost.')}</p>
         <div className="grid grid-cols-2 gap-3 px-3 pb-3">
           <button type="button" onClick={() => setConfirmCancel(false)} className="min-h-12 rounded-xl border border-black/15 text-sm font-semibold dark:border-white/15">
-            Keep editing
+            {t('organizer.createEvent.keepEditing', 'Keep editing')}
           </button>
           <button
             type="button"
@@ -850,7 +864,7 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
             }}
             className="min-h-12 rounded-xl bg-red-500 text-sm font-semibold text-white"
           >
-            Discard
+            {t('organizer.createEvent.discard', 'Discard')}
           </button>
         </div>
       </BottomSheet>

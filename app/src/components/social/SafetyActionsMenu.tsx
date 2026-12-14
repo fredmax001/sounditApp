@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Flag, Ban, MoreHorizontal, X, ShieldAlert, Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { API_BASE_URL } from '@/config/api';
@@ -14,12 +15,12 @@ interface SafetyActionsMenuProps {
 }
 
 const REPORT_REASONS = [
-  'Spam or misleading',
-  'Harassment or bullying',
-  'Hate speech or abuse',
-  'Inappropriate or explicit content',
-  'Scam, fraud, or impersonation',
-  'Other',
+  { key: 'spam', label: 'Spam or misleading' },
+  { key: 'harassment', label: 'Harassment or bullying' },
+  { key: 'hate', label: 'Hate speech or abuse' },
+  { key: 'inappropriate', label: 'Inappropriate or explicit content' },
+  { key: 'scam', label: 'Scam, fraud, or impersonation' },
+  { key: 'other', label: 'Other' },
 ];
 
 export const SafetyActionsMenu: React.FC<SafetyActionsMenuProps> = ({
@@ -30,10 +31,11 @@ export const SafetyActionsMenu: React.FC<SafetyActionsMenuProps> = ({
   onBlocked,
   className = '',
 }) => {
+  const { t } = useTranslation();
   const { profile, session, isAuthenticated } = useAuthStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
-  const [selectedReason, setSelectedReason] = useState(REPORT_REASONS[0]);
+  const [selectedReason, setSelectedReason] = useState(REPORT_REASONS[0].label);
   const [details, setDetails] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -54,7 +56,7 @@ export const SafetyActionsMenu: React.FC<SafetyActionsMenuProps> = ({
   const handleReportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAuthenticated) {
-      toast.error('Please sign in to report content');
+      toast.error(t('social.safety.signInToReport', 'Please sign in to report content'));
       return;
     }
     setSubmitting(true);
@@ -74,13 +76,13 @@ export const SafetyActionsMenu: React.FC<SafetyActionsMenuProps> = ({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data?.detail || data?.error?.message || 'Could not submit report');
+        throw new Error(data?.detail || data?.error?.message || t('social.safety.couldNotSubmitReport', 'Could not submit report'));
       }
-      toast.success(data.message || 'Report submitted. Our team will review it within 24 hours.');
+      toast.success(data.message || t('social.safety.reportSubmitted', 'Report submitted. Our team will review it within 24 hours.'));
       setReportModalOpen(false);
       setDetails('');
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to submit report');
+      toast.error(err?.message || t('social.safety.failedSubmitReport', 'Failed to submit report'));
     } finally {
       setSubmitting(false);
     }
@@ -89,7 +91,7 @@ export const SafetyActionsMenu: React.FC<SafetyActionsMenuProps> = ({
   const handleBlockUser = async () => {
     if (!resolvedTargetUserId) return;
     if (!isAuthenticated) {
-      toast.error('Please sign in to block accounts');
+      toast.error(t('social.safety.signInToBlock', 'Please sign in to block accounts'));
       return;
     }
     setSubmitting(true);
@@ -104,17 +106,17 @@ export const SafetyActionsMenu: React.FC<SafetyActionsMenuProps> = ({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data?.detail || data?.error?.message || 'Could not block user');
+        throw new Error(data?.detail || data?.error?.message || t('social.safety.couldNotBlockUser', 'Could not block user'));
       }
       toast.success(
         targetName
-          ? `Blocked ${targetName}. Their content is now hidden.`
-          : 'Account blocked. Their content is now hidden.'
+          ? t('social.safety.blockedNamedUser', 'Blocked {{name}}. Their content is now hidden.', { name: targetName })
+          : t('social.safety.blockedAccount', 'Account blocked. Their content is now hidden.')
       );
       setMenuOpen(false);
       if (onBlocked) onBlocked(resolvedTargetUserId);
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to block account');
+      toast.error(err?.message || t('social.safety.failedBlockAccount', 'Failed to block account'));
     } finally {
       setSubmitting(false);
     }
@@ -129,7 +131,7 @@ export const SafetyActionsMenu: React.FC<SafetyActionsMenuProps> = ({
           e.preventDefault();
           setMenuOpen((prev) => !prev);
         }}
-        aria-label="Safety and moderation options"
+        aria-label={t('social.safety.optionsAria', 'Safety and moderation options')}
         className="flex items-center justify-center w-8 h-8 rounded-full bg-neutral-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 hover:bg-neutral-200 dark:hover:bg-white/20 border border-black/10 dark:border-white/10 transition-colors"
       >
         <MoreHorizontal className="w-4 h-4" />
@@ -146,32 +148,32 @@ export const SafetyActionsMenu: React.FC<SafetyActionsMenuProps> = ({
           />
           <div
             onClick={(e) => e.stopPropagation()}
-            className="absolute right-0 mt-2 w-48 rounded-2xl bg-[#111510] border border-white/15 shadow-2xl py-1.5 z-[95]"
+            className="absolute right-0 mt-2 w-48 rounded-2xl bg-white dark:bg-[#111510] border border-black/10 dark:border-white/15 shadow-2xl py-1.5 z-[95]"
           >
             <button
               type="button"
               onClick={() => {
                 setMenuOpen(false);
                 if (!isAuthenticated) {
-                  toast.error('Please sign in to report content');
+                  toast.error(t('social.safety.signInToReport', 'Please sign in to report content'));
                   return;
                 }
                 setReportModalOpen(true);
               }}
-              className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-amber-300 hover:bg-white/5 transition-colors"
+              className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
             >
               <Flag className="w-3.5 h-3.5 shrink-0" />
-              <span>Report {entityType === 'user' ? 'Account' : 'Content'}</span>
+              <span>{entityType === 'user' ? t('social.safety.reportAccount', 'Report Account') : t('social.safety.reportContent', 'Report Content')}</span>
             </button>
             {resolvedTargetUserId && (
               <button
                 type="button"
                 disabled={submitting}
                 onClick={handleBlockUser}
-                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-red-400 hover:bg-white/5 transition-colors disabled:opacity-50"
+                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-black/5 dark:hover:bg-white/5 transition-colors disabled:opacity-50"
               >
                 <Ban className="w-3.5 h-3.5 shrink-0" />
-                <span>Block {targetName ? targetName.slice(0, 16) : 'Account'}</span>
+                <span>{targetName ? t('social.safety.blockNamed', 'Block {{name}}', { name: targetName.slice(0, 16) }) : t('social.safety.blockAccount', 'Block Account')}</span>
               </button>
             )}
           </div>
@@ -180,24 +182,24 @@ export const SafetyActionsMenu: React.FC<SafetyActionsMenuProps> = ({
 
       {reportModalOpen && (
         <div
-          className="fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[130] bg-black/60 dark:bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setReportModalOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#0F140D] border border-white/15 p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,16px))] sm:pb-5 shadow-2xl"
+            className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#0F140D] border border-black/10 dark:border-white/15 p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,16px))] sm:pb-5 shadow-2xl"
           >
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <ShieldAlert className="w-5 h-5 text-amber-400" />
-                <h3 className="text-base font-bold text-white">
-                  Report {entityType === 'user' ? 'Account' : 'Content'}
+                <ShieldAlert className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                <h3 className="text-base font-bold text-[#020b00] dark:text-white">
+                  {entityType === 'user' ? t('social.safety.reportAccount', 'Report Account') : t('social.safety.reportContent', 'Report Content')}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setReportModalOpen(false)}
-                className="p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10"
+                className="p-1.5 rounded-full text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -205,44 +207,44 @@ export const SafetyActionsMenu: React.FC<SafetyActionsMenuProps> = ({
 
             <form onSubmit={handleReportSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-300 mb-2">
-                  Why are you reporting this?
+                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                  {t('social.safety.whyReporting', 'Why are you reporting this?')}
                 </label>
                 <div className="space-y-1.5">
                   {REPORT_REASONS.map((reason) => (
                     <label
-                      key={reason}
+                      key={reason.key}
                       className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
-                        selectedReason === reason
-                          ? 'bg-[#d3da0c]/15 border-[#d3da0c]/60 text-white'
-                          : 'bg-white/5 border-white/10 text-gray-300 hover:border-white/20'
+                        selectedReason === reason.label
+                          ? 'bg-[#d3da0c]/15 border-[#d3da0c]/60 text-[#020b00] dark:text-white'
+                          : 'bg-neutral-100 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:border-black/20 dark:hover:border-white/20'
                       }`}
                     >
                       <input
                         type="radio"
                         name="report_reason"
-                        value={reason}
-                        checked={selectedReason === reason}
-                        onChange={() => setSelectedReason(reason)}
+                        value={reason.label}
+                        checked={selectedReason === reason.label}
+                        onChange={() => setSelectedReason(reason.label)}
                         className="accent-[#d3da0c]"
                       />
-                      <span>{reason}</span>
+                      <span>{t(`social.safety.reasons.${reason.key}`, reason.label)}</span>
                     </label>
                   ))}
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                  Additional details (optional)
+                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
+                  {t('social.safety.additionalDetailsOptional', 'Additional details (optional)')}
                 </label>
                 <textarea
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
                   rows={2}
                   maxLength={500}
-                  placeholder="Provide any context to help our moderation team..."
-                  className="w-full rounded-xl bg-black/50 border border-white/15 px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
+                  placeholder={t('social.safety.detailsPlaceholder', 'Provide any context to help our moderation team...')}
+                  className="w-full rounded-xl bg-neutral-100 dark:bg-black/50 border border-black/10 dark:border-white/15 px-3 py-2 text-xs text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
                 />
               </div>
 
@@ -250,9 +252,9 @@ export const SafetyActionsMenu: React.FC<SafetyActionsMenuProps> = ({
                 <button
                   type="button"
                   onClick={() => setReportModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-300 hover:bg-white/10"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-neutral-100 dark:hover:bg-white/10"
                 >
-                  Cancel
+                  {t('common.cancel', 'Cancel')}
                 </button>
                 <button
                   type="submit"
@@ -260,7 +262,7 @@ export const SafetyActionsMenu: React.FC<SafetyActionsMenuProps> = ({
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#d3da0c] text-black hover:bg-[#c4cf0a] disabled:opacity-50"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  Submit Report
+                  {t('social.safety.submitReport', 'Submit Report')}
                 </button>
               </div>
             </form>

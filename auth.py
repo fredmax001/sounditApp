@@ -3,7 +3,7 @@ from typing import Optional
 import jwt
 from jwt import InvalidTokenError
 from passlib.context import CryptContext
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from database import get_db
@@ -69,6 +69,47 @@ def decode_REDACTED_PLACEHOLDER(REDACTED_PLACEHOLDER: str) -> Optional[dict]:
         return None
 
 
+ACCESS_COOKIE_NAME = "soundit_access_token"
+REFRESH_COOKIE_NAME = "soundit_refresh_token"
+
+
+def issue_user_access_token(user: User, expires_delta: Optional[timedelta] = None) -> str:
+    """Create a user access JWT embedding the current token_version ('tv') for instant revocation."""
+    tv = int(getattr(user, "token_version", 0) or 0)
+    return REDACTED_PLACEHOLDER(data={"sub": str(user.id), "tv": tv}, expires_delta=expires_delta)
+
+
+def set_auth_cookies(response: Response, access_token: str, refresh_token: Optional[str] = None) -> None:
+    """Set HttpOnly, Secure (in prod), SameSite=Lax cookies alongside Bearer tokens for web clients."""
+    secure = not settings.DEBUG
+    response.set_cookie(
+        key=ACCESS_COOKIE_NAME,
+        value=access_token,
+        httponly=True,
+        secure=secure,
+        samesite="lax",
+        max_age=settings.JWT_EXPIRATION_HOURS * 3600,
+        path="/",
+    )
+    if refresh_token:
+        response.set_cookie(
+            key=REFRESH_COOKIE_NAME,
+            value=refresh_token,
+            httponly=True,
+            secure=secure,
+            samesite="lax",
+            max_age=30 * 86400,
+            path="/api/v1/auth",
+        )
+
+
+def clear_auth_cookies(response: Response) -> None:
+    """Clear auth cookies on logout."""
+    secure = not settings.DEBUG
+    response.delete_cookie(key=ACCESS_COOKIE_NAME, path="/", secure=secure, httponly=True, samesite="lax")
+    response.delete_cookie(key=REFRESH_COOKIE_NAME, path="/api/v1/auth", secure=secure, httponly=True, samesite="lax")
+
+
 def normalize_staff_permissions(role: Optional[str], permissions: Optional[dict]) -> dict:
     """Return effective staff permissions, applying role defaults.
 
@@ -122,18 +163,19 @@ def _is_access_token_payload(payload: dict) -> bool:
 
 
 async def get_current_user(
+    request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     db: Session = Depends(get_db)
 ) -> User:
-    if credentials is None:
+    raw_token = credentials.credentials if credentials else request.cookies.get(ACCESS_COOKIE_NAME)
+    if not raw_token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required",
             headers={"WWW-Authenticate": "Bearer"},
         )
         
-    REDACTED_PLACEHOLDER = credentials.credentials
-    payload = decode_REDACTED_PLACEHOLDER(REDACTED_PLACEHOLDER)
+    payload = decode_REDACTED_PLACEHOLDER(raw_token)
     
     if payload is None:
         raise HTTPException(
@@ -214,6 +256,22 @@ async def get_current_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User account is not active",
         )
+
+    token_tv = payload.get("tv", 0)
+    current_tv = int(getattr(user, "token_version", 0) or 0)
+    try:
+        if int(token_tv) != current_tv:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Session has been revoked. Please sign in again.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+    except (ValueError, TypeError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     
     return user
 
@@ -246,14 +304,15 @@ def require_business_owner_or_manager(current_user: User = Depends(get_current_u
 
 
 async def get_optional_user(
+    request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     db: Session = Depends(get_db)
 ) -> Optional[User]:
-    if credentials is None:
+    raw_token = credentials.credentials if credentials else request.cookies.get(ACCESS_COOKIE_NAME)
+    if not raw_token:
         return None
         
-    REDACTED_PLACEHOLDER = credentials.credentials
-    payload = decode_REDACTED_PLACEHOLDER(REDACTED_PLACEHOLDER)
+    payload = decode_REDACTED_PLACEHOLDER(raw_token)
     
     if payload is None:
         return None
@@ -294,6 +353,12 @@ async def get_optional_user(
         user = db.query(User).filter(User.email == str(user_id)).first()
     
     if user is None or user.status != UserStatus.ACTIVE:
+        return None
+
+    try:
+        if int(payload.get("tv", 0)) != int(getattr(user, "token_version", 0) or 0):
+            return None
+    except (ValueError, TypeError):
         return None
         
     return user
@@ -377,18 +442,10 @@ async def require_organizer(current_user: User = Depends(get_current_user)) -> U
 
 async def require_vendor(current_user: User = Depends(get_current_user)) -> User:
     from models import UserRole
-    if current_user.role not in [UserRole.VENDOR, UserRole.ADMIN, UserRole.SUPER_ADMIN]:
-        from services.security_logger import log_security_event
-        log_security_event(
-            event_type="UNAUTHORIZED_ROLE_ACCESS",
-            user_id=current_user.id,
-            user_email=current_user.email,
-            attempted_action="access_vendor_resource",
-            details={"user_role": str(current_user.role)}
-        )
+    if current_user.role not in [UserRole.ADMIN, UserRole.SUPER_ADMIN]:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Vendor access required. Your account is not authorized as a vendor.",
+            status_code=status.HTTP_410_GONE,
+            detail="Vendor accounts are disabled. Sound It is an entertainment-only platform.",
         )
     return current_user
 

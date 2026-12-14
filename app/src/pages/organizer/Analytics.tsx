@@ -213,8 +213,8 @@ const Analytics = () => {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-40">
-        <Loader2 className="w-10 h-10 text-[#d3da0c] animate-spin mb-4" />
-        <p className="text-gray-400">{t('organizer.analytics.loading')}</p>
+        <Loader2 className="w-10 h-10 text-[#233818] dark:text-[#d3da0c] animate-spin mb-4" />
+        <p className="text-gray-600 dark:text-gray-400">{t('organizer.analytics.loading')}</p>
       </div>
     );
   }
@@ -224,11 +224,11 @@ const Analytics = () => {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <AlertCircle className="w-12 h-12 text-red-500 mb-4" />
-        <p className="text-red-400 mb-2">{t('organizer.analytics.loadErrorTitle')}</p>
+        <p className="text-red-600 dark:text-red-400 mb-2">{t('organizer.analytics.loadErrorTitle')}</p>
         <p className="text-gray-500 text-sm mb-4">{error}</p>
         <button
           onClick={loadAnalytics}
-          className="px-4 py-2 bg-[#d3da0c] text-black rounded-lg hover:bg-[#bbc10b] transition-colors"
+          className="px-4 py-2 bg-[#d3da0c] text-black rounded-lg hover:bg-[#bbc10b] transition-colors font-semibold"
         >
           {t('organizer.analytics.retry')}
         </button>
@@ -244,15 +244,15 @@ const Analytics = () => {
         className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8"
       >
         <div>
-          <h1 className="text-3xl font-display text-white mb-2">
-            <span className="text-[#d3da0c]">{t('organizer.analytics.titleHighlight')}</span> {t('organizer.analytics.titleSuffix')}
+          <h1 className="text-3xl font-display text-[#020b00] dark:text-white mb-2">
+            <span className="text-[#233818] dark:text-[#d3da0c]">{t('organizer.analytics.titleHighlight')}</span> {t('organizer.analytics.titleSuffix')}
           </h1>
-          <p className="text-gray-400">{t('organizer.analytics.subtitle')}</p>
+          <p className="text-gray-600 dark:text-gray-400">{t('organizer.analytics.subtitle')}</p>
         </div>
         <button
           onClick={handleRefresh}
           disabled={isRefreshing}
-          className="flex items-center gap-2 px-4 py-3 bg-white/5 border border-white/10 text-white rounded-lg hover:bg-white/10 transition-colors disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-3 bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors disabled:opacity-50"
         >
           <RefreshCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin' : ''}`} />
           {t('organizer.analytics.refresh')}
@@ -269,15 +269,15 @@ const Analytics = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
-              className="glass rounded-2xl p-6"
+              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6"
             >
               <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/10 flex items-center justify-center">
-                  <Icon className="w-6 h-6 text-[#d3da0c]" />
+                <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center">
+                  <Icon className="w-6 h-6 text-[#233818] dark:text-[#d3da0c]" />
                 </div>
               </div>
-              <p className="text-gray-400 text-sm">{stat.label}</p>
-              <p className="text-2xl font-display text-white">{stat.value}</p>
+              <p className="text-gray-600 dark:text-gray-400 text-sm">{stat.label}</p>
+              <p className="text-2xl font-display text-[#020b00] dark:text-white">{stat.value}</p>
             </motion.div>
           );
         })}
@@ -290,28 +290,28 @@ const Analytics = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
-          className="glass rounded-2xl p-6"
+          className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6"
         >
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-white">{t('organizer.analytics.monthlyRevenueTitle')}</h2>
-            <BarChart3 className="w-5 h-5 text-gray-400" />
+            <h2 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('organizer.analytics.monthlyRevenueTitle')}</h2>
+            <BarChart3 className="w-5 h-5 text-gray-500 dark:text-gray-400" />
           </div>
           {analytics.monthlyRevenue.length === 0 ? (
             <div className="h-48 flex flex-col items-center justify-center">
-              <BarChart3 className="w-12 h-12 text-gray-600 mb-2" />
-              <p className="text-gray-500">{t('organizer.analytics.noRevenueData')}</p>
-              <p className="text-gray-600 text-sm">{t('organizer.analytics.noRevenueDesc')}</p>
+              <BarChart3 className="w-12 h-12 text-gray-400 dark:text-gray-600 mb-2" />
+              <p className="text-gray-600 dark:text-gray-500">{t('organizer.analytics.noRevenueData')}</p>
+              <p className="text-gray-500 dark:text-gray-600 text-sm">{t('organizer.analytics.noRevenueDesc')}</p>
             </div>
           ) : (
             <div className="h-48 flex items-end gap-4">
               {analytics.monthlyRevenue.map((month) => (
                 <div key={month.month} className="flex-1 flex flex-col items-center gap-2">
                   <div
-                    className="w-full bg-[#d3da0c]/20 rounded-t-lg relative group cursor-pointer"
+                    className="w-full bg-[#d3da0c]/25 dark:bg-[#d3da0c]/20 rounded-t-lg relative group cursor-pointer"
                     style={{ height: `${(month.revenue / maxRevenue) * 100}%`, minHeight: '4px' }}
                   >
-                    <div className="absolute bottom-0 left-0 right-0 bg-[#d3da0c] rounded-t-lg transition-all group-hover:opacity-80" style={{ height: '100%' }} />
-                    <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-white/10 px-2 py-1 rounded text-xs text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                    <div className="absolute bottom-0 left-0 right-0 bg-[#b8bf00] dark:bg-[#d3da0c] rounded-t-lg transition-all group-hover:opacity-80" style={{ height: '100%' }} />
+                    <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#020b00] dark:bg-white/15 px-2 py-1 rounded text-xs text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                       ¥{month.revenue.toLocaleString()}
                     </div>
                   </div>
@@ -327,31 +327,31 @@ const Analytics = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5 }}
-          className="glass rounded-2xl p-6"
+          className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6"
         >
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-white">{t('organizer.analytics.topEventsTitle')}</h2>
-            <Calendar className="w-5 h-5 text-gray-400" />
+            <h2 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('organizer.analytics.topEventsTitle')}</h2>
+            <Calendar className="w-5 h-5 text-gray-500 dark:text-gray-400" />
           </div>
           {analytics.topEvents.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-40">
-              <Calendar className="w-12 h-12 text-gray-600 mb-2" />
-              <p className="text-gray-500">{t('organizer.analytics.noEventData')}</p>
-              <p className="text-gray-600 text-sm">{t('organizer.analytics.noEventDataDesc')}</p>
+              <Calendar className="w-12 h-12 text-gray-400 dark:text-gray-600 mb-2" />
+              <p className="text-gray-600 dark:text-gray-500">{t('organizer.analytics.noEventData')}</p>
+              <p className="text-gray-500 dark:text-gray-600 text-sm">{t('organizer.analytics.noEventDataDesc')}</p>
             </div>
           ) : (
             <div className="space-y-4">
               {analytics.topEvents.map((event, index) => (
                 <div key={event.name} className="flex items-center gap-4">
-                  <div className="w-8 h-8 rounded-lg bg-[#d3da0c]/10 flex items-center justify-center text-[#d3da0c] font-medium">
+                  <div className="w-8 h-8 rounded-lg bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center text-[#233818] dark:text-[#d3da0c] font-medium">
                     {index + 1}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-white font-medium truncate">{event.name}</p>
+                    <p className="text-[#020b00] dark:text-white font-medium truncate">{event.name}</p>
                     <p className="text-gray-500 text-sm">{t('organizer.analytics.ticketsSold', { count: event.tickets })}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[#d3da0c] font-medium">¥{event.revenue.toLocaleString()}</p>
+                    <p className="text-[#233818] dark:text-[#d3da0c] font-medium">¥{event.revenue.toLocaleString()}</p>
                   </div>
                 </div>
               ))}

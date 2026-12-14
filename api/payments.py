@@ -398,92 +398,24 @@ def purchase_order(
                 detail=f"Order is not pending. Current status: {order.payment_status}"
             )
         
-        # Update order
-        order.payment_status = PaymentStatus.COMPLETED
-        order.payment_id = data.payment_intent_id
-        order.paid_at = datetime.utcnow()
-        
-        tickets_generated = 0
-        
-        # Generate tickets with race condition protection
-        for item in order.items:
-            # Lock the ticket tier row to prevent overselling
-            tier = db.query(TicketTier).filter(
-                TicketTier.id == item.ticket_tier_id
-            ).with_for_update().first()
-            
-            if not tier:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Ticket tier {item.ticket_tier_id} not found"
-                )
-            
-            # Double-check availability after acquiring lock
-            available = tier.quantity - tier.quantity_sold
-            if item.quantity > available:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Only {available} tickets available for {tier.name}"
-                )
-            
-            # Update tier sold count (now safe with row lock)
-            tier.quantity_sold += item.quantity
-            
-            # Lock and update event
-            event = db.query(Event).filter(
-                Event.id == tier.event_id
-            ).with_for_update().first()
-            
-            if not event:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Event not found for tier {item.ticket_tier_id}"
-                )
-            event.tickets_sold += item.quantity
-            
-            # Generate tickets
-            for _ in range(item.quantity):
-                # Generate secure UUID token
-                qr_token = generate_ticket_token()
-                qr_data = generate_qr_code_url(qr_token)
-                
-                # Log at DEBUG level to avoid exposing sensitive tokens in production logs
-                logger.debug(f"Generating ticket for user {order.user_id}, event {tier.event_id}")
-                
-                # Generate QR code with secure URL
-                qr = qrcode.QRCode(version=6, error_correction=qrcode.constants.ERROR_CORRECT_H, box_size=10, border=2)
-                qr.add_data(qr_data)
-                qr.make(fit=True)
-                
-                img = qr.make_image(fill_color="black", back_color="white")
-                buffered = io.BytesIO()
-                img.save(buffered, format="PNG")
-                qr_base64 = base64.b64encode(buffered.getvalue()).decode()
-                
-                ticket = Ticket(
-                    user_id=order.user_id,
-                    ticket_tier_id=item.ticket_tier_id,
-                    order_id=order.id,
-                    event_id=tier.event_id,
-                    ticket_number=generate_order_number(),
-                    qr_token=qr_token,
-                    qr_code=f"data:image/png;base64,{qr_base64}",
-                    status="active"
-                )
-                
-                db.add(ticket)
-                tickets_generated += 1
-                logger.debug(f"Ticket created for user {order.user_id}")
-        
-        # Single commit for entire transaction
+        if not order.payment_screenshot_url and float(order.total_amount or 0) > 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Payment screenshot proof is required before submitting for manual verification."
+            )
+
+        # Manual QR + screenshot verification model: never auto-complete or mint
+        # tickets from an unverified client purchase call.
+        order.payment_id = data.payment_intent_id or order.payment_id
+        order.payment_status = PaymentStatus.PENDING
         db.commit()
-        
+
         return {
             "success": True,
             "order_id": order.id,
-            "status": "completed",
-            "tickets_generated": tickets_generated,
-            "message": "Tickets generated successfully"
+            "status": "pending_verification",
+            "tickets_generated": 0,
+            "message": "Order submitted for manual organizer/admin verification. Tickets will be issued once approved."
         }
     
     except HTTPException:
@@ -1271,15 +1203,21 @@ def create_stripe_intent(
     try:
         import stripe
         stripe.api_key = settings.STRIPE_SECRET_KEY
-        
+
         order = db.query(Order).filter(Order.id == order_id).first()
-        
+
         if not order:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Order not found"
             )
-        
+
+        if order.user_id != current_user.id and current_user.role not in [UserRole.ADMIN, UserRole.SUPER_ADMIN]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Not authorized to create payment intent for this order"
+            )
+
         # Create PaymentIntent
         intent = stripe.PaymentIntent.create(
             amount=int(order.total_amount * 100),  # Convert to cents
@@ -1289,16 +1227,19 @@ def create_stripe_intent(
                 "order_number": order.order_number
             }
         )
-        
+
         return {
             "client_secret": intent.client_secret,
             "payment_intent_id": intent.id
         }
-    
+
+    except HTTPException:
+        raise
     except Exception as e:
+        logger.error(f"Stripe PaymentIntent error for order {order_id}: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e)
+            detail="Failed to create payment intent"
         )
 
 
@@ -1327,27 +1268,32 @@ async def stripe_webhook(
     if event["type"] == "payment_intent.succeeded":
         payment_intent = event["data"]["object"]
         order_id = payment_intent["metadata"].get("order_id")
-        
-        order = db.query(Order).filter(Order.id == order_id).first()
-        
+
+        order = db.query(Order).filter(Order.id == order_id).with_for_update().first()
+
         if order:
+            if order.payment_status == PaymentStatus.COMPLETED:
+                return {"status": "already_processed"}
+
             order.payment_status = PaymentStatus.COMPLETED
             order.payment_id = payment_intent["id"]
             order.paid_at = datetime.utcnow()
             order.payment_method = PaymentMethod.STRIPE
-            
-            # Generate tickets for Stripe payments
+
+            # Generate tickets for Stripe payments with row locks
             for item in order.items:
-                tier = db.query(TicketTier).filter(TicketTier.id == item.ticket_tier_id).first()
-                
+                tier = db.query(TicketTier).filter(
+                    TicketTier.id == item.ticket_tier_id
+                ).with_for_update().first()
+
                 if tier:
                     # Update tier sold count
-                    tier.quantity_sold += item.quantity
-                    
+                    tier.quantity_sold = (tier.quantity_sold or 0) + item.quantity
+
                     # Update event tickets sold
-                    event = db.query(Event).filter(Event.id == tier.event_id).first()
-                    if event:
-                        event.tickets_sold += item.quantity
+                    ev_obj = db.query(Event).filter(Event.id == tier.event_id).with_for_update().first()
+                    if ev_obj:
+                        ev_obj.tickets_sold = (ev_obj.tickets_sold or 0) + item.quantity
                     
                     # Generate tickets
                     for _ in range(item.quantity):
@@ -1395,6 +1341,7 @@ def validate_ticket_by_token(
     db: Session = Depends(get_db)
 ):
     """Validate a ticket by secure token (for event check-in)"""
+    from auth import staff_allows
     # Check if user is organizer, business, or admin
     if current_user.role not in [UserRole.ORGANIZER, UserRole.BUSINESS, UserRole.ADMIN, UserRole.SUPER_ADMIN]:
         logger.warning(f"Unauthorized validation attempt by user {current_user.id} with role {current_user.role}")
@@ -1402,7 +1349,12 @@ def validate_ticket_by_token(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to validate tickets"
         )
-    
+    if not staff_allows(current_user, "qrScanner"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your staff role does not allow scanning tickets"
+        )
+
     try:
         # Validate UUID format
         uuid.UUID(token)
@@ -1413,12 +1365,12 @@ def validate_ticket_by_token(
             "status": "invalid_token_format",
             "message": "Invalid token format"
         }
-    
+
     logger.info(f"Validating ticket token: {token} by user {current_user.id}")
-    
-    # Find ticket by token
-    ticket = db.query(Ticket).filter(Ticket.qr_token == token).first()
-    
+
+    # Find ticket by token (row-locked to prevent double-scan race)
+    ticket = db.query(Ticket).filter(Ticket.qr_token == token).with_for_update().first()
+
     if not ticket:
         logger.warning(f"Ticket not found for token: {token}")
         return {
@@ -1426,19 +1378,16 @@ def validate_ticket_by_token(
             "status": "ticket_not_found",
             "message": "Ticket not found"
         }
-    
-    # Check if ticket is already used
-    if ticket.status == "used":
-        logger.info(f"Ticket {token} already used at {ticket.used_at} by user {ticket.verified_by_user_id}")
+
+    ev = db.query(Event).filter(Event.id == ticket.event_id).first()
+    if not ev:
         return {
             "valid": False,
-            "status": "already_used",
-            "ticket_id": ticket.id,
-            "used_at": ticket.used_at,
-            "verified_by": ticket.verified_by_user_id,
-            "message": f"Ticket already used at {ticket.used_at}"
+            "status": "event_not_found",
+            "message": "Event not found"
         }
-    
+    _require_event_checkin_access(ev, current_user, db)
+
     # Check if ticket is cancelled
     if ticket.status == "cancelled":
         logger.info(f"Ticket {token} has been cancelled")
@@ -1448,7 +1397,19 @@ def validate_ticket_by_token(
             "ticket_id": ticket.id,
             "message": "Ticket has been cancelled"
         }
-    
+
+    # Check if ticket is already used
+    if ticket.status == "used" or ticket.is_used:
+        logger.info(f"Ticket {token} already used at {ticket.used_at} by user {ticket.verified_by_user_id}")
+        return {
+            "valid": False,
+            "status": "already_used",
+            "ticket_id": ticket.id,
+            "used_at": ticket.used_at,
+            "verified_by": ticket.verified_by_user_id,
+            "message": f"Ticket already used at {ticket.used_at}"
+        }
+
     # Check if ticket is active
     if ticket.status != "active":
         logger.warning(f"Ticket {token} has invalid status: {ticket.status}")
@@ -1459,19 +1420,20 @@ def validate_ticket_by_token(
             "current_status": ticket.status,
             "message": f"Ticket has invalid status: {ticket.status}"
         }
-    
-    # Mark ticket as used
+
+    # Mark ticket as used atomically
     try:
         ticket.status = "used"
+        ticket.is_used = True
         ticket.used_at = datetime.utcnow()
         ticket.verified_by_user_id = current_user.id
         ticket.verification_notes = f"Verified by {current_user.name} on {datetime.utcnow()}"
         ticket.updated_at = datetime.utcnow()
-        
+
         db.commit()
-        
+
         logger.info(f"Ticket {token} successfully validated and marked as used by user {current_user.id}")
-        
+
         return {
             "valid": True,
             "status": "validated",
@@ -1483,13 +1445,13 @@ def validate_ticket_by_token(
             "validated_by": current_user.id,
             "message": "Ticket validated successfully"
         }
-    
+
     except Exception as e:
         db.rollback()
         logger.error(f"Error validating ticket {token}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error validating ticket: {str(e)}"
+            detail="Error validating ticket"
         )
 
 
@@ -1500,33 +1462,56 @@ def validate_ticket(
     db: Session = Depends(get_db)
 ):
     """Validate a ticket (for event check-in)"""
+    from auth import staff_allows
     # Check if user is organizer, business, or admin (BUSINESS and ORGANIZER are unified)
     if current_user.role not in [UserRole.ORGANIZER, UserRole.BUSINESS, UserRole.ADMIN, UserRole.SUPER_ADMIN]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized"
         )
-    
-    ticket = db.query(Ticket).filter(Ticket.ticket_number == ticket_number).first()
-    
+    if not staff_allows(current_user, "qrScanner"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your staff role does not allow scanning tickets"
+        )
+
+    ticket = db.query(Ticket).filter(Ticket.ticket_number == ticket_number).with_for_update().first()
+
     if not ticket:
         return {
             "valid": False,
             "message": "Ticket not found"
         }
-    
-    if ticket.is_used:
+
+    ev = db.query(Event).filter(Event.id == ticket.event_id).first()
+    if not ev:
+        return {
+            "valid": False,
+            "message": "Event not found"
+        }
+    _require_event_checkin_access(ev, current_user, db)
+
+    if ticket.status == "cancelled":
+        return {
+            "valid": False,
+            "status": "cancelled",
+            "message": "Ticket has been cancelled"
+        }
+
+    if ticket.is_used or ticket.status == "used":
         return {
             "valid": False,
             "ticket": ticket,
             "message": f"Ticket already used at {ticket.used_at}"
         }
-    
-    # Mark as used
+
+    # Mark both fields as used atomically
     ticket.is_used = True
+    ticket.status = "used"
     ticket.used_at = datetime.utcnow()
+    ticket.verified_by_user_id = current_user.id
     db.commit()
-    
+
     return {
         "valid": True,
         "ticket": ticket,
@@ -1680,65 +1665,50 @@ async def verify_payment_screenshot(
             detail="No screenshot provided"
         )
     
-    # Read the uploaded file
-    if hasattr(screenshot_file, 'read'):
-        contents = await screenshot_file.read()
-    else:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid file upload"
-        )
-    
-    from utils.upload_storage import save_upload_securely, UploadValidationError
-    # Persist the proof with server-side naming + a strict extension whitelist and
-    # a size cap. Client-supplied filenames/extensions are never trusted.
+    from utils.upload_storage import save_upload_securely, UploadValidationError, SAFE_IMAGE_EXTENSIONS
+    # Persist the proof with server-side naming + strict image whitelist,
+    # magic-byte check, and size cap before reading into OCR.
     try:
         screenshot_url = save_upload_securely(
             screenshot_file,
             "payment_screenshots",
+            allowed_extensions=SAFE_IMAGE_EXTENSIONS,
             prefix=f"{order_ref}_{current_user.id}",
+            require_image_magic=True,
         )
     except UploadValidationError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
         )
-    
-    # Try OCR extraction (basic implementation)
-    # In production, use pytesseract or cloud OCR service
+
+    await screenshot_file.seek(0)
+    contents = await screenshot_file.read()
+
+    # Try OCR extraction — ALWAYS fail closed when PIL or pytesseract is missing
+    ocr_text = ""
+    detected_amount = None
+    detected_date = None
+    detected_time = None
+    detected_payee = None
+    ocr_available = False
     try:
-        # Attempt to use pytesseract if available
         from PIL import Image
-        try:
-            import pytesseract  # type: ignore
-        except ImportError:
-            pytesseract = None
-        
+        import pytesseract  # type: ignore
         image = Image.open(io.BytesIO(contents))
-        
-        # Preprocess image for better OCR
-        # Convert to grayscale
         if image.mode != 'L':
             image = image.convert('L')
-        
-        # Perform OCR with both English and Chinese
         ocr_text = pytesseract.image_to_string(image, lang='chi_sim+eng')
-        
-        # Extract information
         detected_amount = extract_amount_from_text(ocr_text)
         detected_date = extract_date_from_text(ocr_text)
         detected_time = extract_time_from_text(ocr_text)
         detected_payee = extract_payee_from_text(ocr_text)
-        
+        ocr_available = True
     except ImportError:
-        # Fallback: Simulate verification for testing
-        # In production, you should use a proper OCR service
-        ocr_text = ""
-        detected_amount = expected_amount  # Assume correct for testing
-        detected_date = datetime.now().strftime("%Y-%m-%d")
-        detected_time = datetime.now().strftime("%H:%M")
-        detected_payee = "Sound It Entertainment"
-    
+        logger.warning("OCR libraries (PIL/pytesseract) missing — failing closed to manual review.")
+    except Exception as ocr_err:
+        logger.warning(f"OCR extraction error — failing closed to manual review: {ocr_err}")
+
     # Create payment verification record
     verification = PaymentVerification(
         user_id=current_user.id,
@@ -1751,28 +1721,21 @@ async def verify_payment_screenshot(
         expected_amount=expected_amount,
         status="pending"
     )
-    
+
     db.add(verification)
     db.flush()
-    
-    # Verify the payment amount
-    amount_match = detected_amount is not None and abs(detected_amount - expected_amount) < 0.01
-    
-    # Additional checks can be added here:
-    # - Check if the date is recent (within last hour)
-    # - Check if payee matches expected merchant name
-    # - Check for duplicate screenshots
-    
+
+    amount_match = ocr_available and detected_amount is not None and abs(detected_amount - expected_amount) < 0.01
+
     if amount_match:
         verification.status = "verified"
         verification.verified_at = datetime.utcnow()
-        
-        # Generate payment ID
+
         payment_id = f"qr_verify_{verification.id}_{uuid.uuid4().hex[:8]}"
         verification.payment_id = payment_id
-        
+
         db.commit()
-        
+
         return {
             "verified": True,
             "payment_id": payment_id,
@@ -1783,17 +1746,26 @@ async def verify_payment_screenshot(
             "message": "Payment verified successfully"
         }
     else:
-        verification.status = "rejected"
-        verification.rejection_reason = f"Amount mismatch: expected ¥{expected_amount}, detected ¥{detected_amount}"
+        verification.status = "pending_manual_review" if not ocr_available else "rejected"
+        verification.rejection_reason = (
+            "OCR service unavailable — manual organizer/admin review required"
+            if not ocr_available
+            else f"Amount mismatch: expected ¥{expected_amount}, detected ¥{detected_amount}"
+        )
         db.commit()
-        
+
         return {
             "verified": False,
-            "detected_amount": f"¥{detected_amount}" if detected_amount else None,
+            "status": verification.status,
+            "detected_amount": f"¥{detected_amount}" if detected_amount is not None else None,
             "expected_amount": f"¥{expected_amount}",
             "detected_date": detected_date,
             "detected_time": detected_time,
-            "message": f"Payment amount mismatch. Expected: ¥{expected_amount}, Detected: ¥{detected_amount}"
+            "message": (
+                "Screenshot uploaded for manual verification."
+                if not ocr_available
+                else f"Payment amount mismatch. Expected: ¥{expected_amount}, Detected: ¥{detected_amount}"
+            ),
         }
 
 
@@ -1932,9 +1904,9 @@ def extract_yoopay_transaction_id(url: str) -> tuple:
         # Parse the URL
         parsed = urlparse(url.strip())
         
-        # Validate domain - must be yoopay.cn
-        domain = parsed.netloc.lower()
-        if 'yoopay.cn' not in domain:
+        # Validate domain - must be yoopay.cn or a subdomain of yoopay.cn
+        domain = (parsed.hostname or "").lower()
+        if domain != "yoopay.cn" and not domain.endswith(".yoopay.cn"):
             return False, None, f"Invalid domain: {domain}. URL must be from yoopay.cn"
         
         # Extract transaction ID from path
@@ -2140,121 +2112,31 @@ def validate_yoopay_v2_payment(
             can_retry=False
         )
     
-    # Step 3: Mark as validating and save transaction info
-    payment.status = "validating"
+    # Step 3: Record URL + transaction ID as pending_verification (never mark COMPLETED or mint tickets without organizer/admin approval)
+    payment.status = "pending_verification"
     payment.yoopay_url = data.yoopay_url
     payment.yoopay_transaction_id = transaction_id
     payment.validated_at = datetime.utcnow()
-    payment.validation_message = "URL validated successfully, generating tickets"
-    db.commit()
-    
-    # Step 4: Get order and generate tickets
+    payment.validation_message = "Transaction URL submitted — awaiting manual organizer/admin verification and screenshot proof"
+
     order = db.query(Order).filter(Order.id == payment.order_id).first()
-    
-    if not order:
-        payment.status = "failed"
-        payment.validation_message = "Order not found"
-        db.commit()
-        
-        return YooPayValidateResponse(
-            valid=False,
-            payment_id=payment.payment_id,
-            order_id=payment.order_id,
-            status="failed",
-            yoopay_transaction_id=transaction_id,
-            message="Order not found",
-            can_retry=False
-        )
-    
-    try:
-        # Update order status
-        order.payment_status = PaymentStatus.COMPLETED
+    if order and order.payment_status != PaymentStatus.COMPLETED:
         order.payment_id = payment.payment_id
         order.payment_method = PaymentMethod.YOOPAY
-        order.paid_at = datetime.utcnow()
-        
-        # Mark payment as completed
-        payment.status = "completed"
-        payment.completed_at = datetime.utcnow()
-        payment.validation_message = "Payment validated and tickets generated"
-        
-        # Generate tickets
-        tickets_generated = 0
-        for item in order.items:
-            tier = db.query(TicketTier).filter(TicketTier.id == item.ticket_tier_id).first()
-            
-            if not tier:
-                continue
-            
-            # Update tier sold count
-            tier.quantity_sold += item.quantity
-            
-            # Update event tickets sold
-            event = db.query(Event).filter(Event.id == tier.event_id).first()
-            if event:
-                event.tickets_sold += item.quantity
-            
-            # Generate tickets
-            for _ in range(item.quantity):
-                qr_token = generate_ticket_token()
-                qr_data = generate_qr_code_url(qr_token)
-                
-                # Generate QR code
-                qr = qrcode.QRCode(version=6, error_correction=qrcode.constants.ERROR_CORRECT_H, box_size=10, border=2)
-                qr.add_data(qr_data)
-                qr.make(fit=True)
-                
-                img = qr.make_image(fill_color="black", back_color="white")
-                buffered = io.BytesIO()
-                img.save(buffered, format="PNG")
-                qr_base64 = base64.b64encode(buffered.getvalue()).decode()
-                
-                ticket = Ticket(
-                    user_id=order.user_id,
-                    ticket_tier_id=item.ticket_tier_id,
-                    order_id=order.id,
-                    event_id=tier.event_id,
-                    qr_token=qr_token,
-                    qr_code=f"data:image/png;base64,{qr_base64}",
-                    status="active"
-                )
-                
-                db.add(ticket)
-                tickets_generated += 1
-                logger.info(f"Generated ticket for YooPay payment {payment.payment_id}, token: {qr_token}")
-        
-        db.commit()
-        
-        logger.info(f"YooPay payment {payment.payment_id} validated successfully. {tickets_generated} tickets generated.")
-        
-        return YooPayValidateResponse(
-            valid=True,
-            payment_id=payment.payment_id,
-            order_id=payment.order_id,
-            status="completed",
-            yoopay_transaction_id=transaction_id,
-            message=f"Payment validated successfully! {tickets_generated} ticket(s) have been generated.",
-            tickets_generated=tickets_generated,
-            can_retry=False
-        )
-        
-    except Exception as e:
-        db.rollback()
-        logger.error(f"Error generating tickets for YooPay payment {payment.payment_id}: {str(e)}")
-        
-        payment.status = "failed"
-        payment.validation_message = f"Error generating tickets: {str(e)}"
-        db.commit()
-        
-        return YooPayValidateResponse(
-            valid=False,
-            payment_id=payment.payment_id,
-            order_id=payment.order_id,
-            status="failed",
-            yoopay_transaction_id=transaction_id,
-            message=f"Payment was validated but ticket generation failed: {str(e)}",
-            can_retry=True
-        )
+        order.payment_status = PaymentStatus.PENDING
+
+    db.commit()
+
+    return YooPayValidateResponse(
+        valid=False,
+        payment_id=payment.payment_id,
+        order_id=payment.order_id,
+        status="pending_verification",
+        yoopay_transaction_id=transaction_id,
+        message="Payment reference recorded. Manual organizer/admin verification of your screenshot is required before tickets are issued.",
+        tickets_generated=0,
+        can_retry=False,
+    )
 
 
 @router.post("/yoopay-v2/status", response_model=YooPayStatusResponse)
@@ -2570,14 +2452,21 @@ def process_refund(
         )
     
     # Check authorization - only Admin, Super Admin, or Event Organizer owning the event
+    from auth import staff_allows
     is_admin = current_user.role in [UserRole.ADMIN, UserRole.SUPER_ADMIN]
     is_event_organizer = False
     if not is_admin:
+        if not staff_allows(current_user, "financials"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Your staff role does not allow processing refunds"
+            )
         ticket = db.query(Ticket).filter(Ticket.order_id == order.id).first()
         if ticket:
             from models import Event
             event = db.query(Event).filter(Event.id == ticket.event_id).first()
-            if event and event.organizer_id == current_user.id:
+            organizer_ids = _get_user_organizer_ids(current_user, db)
+            if event and event.organizer_id and event.organizer_id in organizer_ids:
                 is_event_organizer = True
     
     if not (is_admin or is_event_organizer):
@@ -2622,10 +2511,21 @@ def process_refund(
     order.refund_amount = refund_amount
     order.refunded_at = datetime.utcnow()
     
-    # Cancel associated tickets if full refund
+    # Cancel associated tickets and release inventory if full refund
     if refund_amount >= order.total_amount:
+        order.payment_status = PaymentStatus.REFUNDED
         for ticket in order.tickets:
             ticket.status = "cancelled"
+            ticket.is_used = False
+        for item in order.items:
+            tier = db.query(TicketTier).filter(TicketTier.id == item.ticket_tier_id).with_for_update().first()
+            if tier:
+                tier.quantity_sold = max(0, (tier.quantity_sold or 0) - (item.quantity or 0))
+                if tier.status == TicketStatus.SOLD_OUT and tier.quantity_sold < (tier.quantity or 0):
+                    tier.status = TicketStatus.AVAILABLE
+                ev_obj = db.query(Event).filter(Event.id == tier.event_id).with_for_update().first()
+                if ev_obj:
+                    ev_obj.tickets_sold = max(0, (ev_obj.tickets_sold or 0) - (item.quantity or 0))
 
     # Post immutable ledger reversal if a canonical FinancialTransaction exists
     try:

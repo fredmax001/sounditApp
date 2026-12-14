@@ -283,12 +283,12 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
     }
   };
 
-  const inputCls = 'w-full bg-[#020b00] border border-white/10 text-white px-3 py-2.5 rounded-xl text-sm focus:outline-none focus:border-[#d3da0c]';
+  const inputCls = 'w-full bg-neutral-100 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white placeholder-gray-500 px-3 py-2.5 rounded-xl text-sm focus:outline-none focus:border-[#d3da0c]';
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-gray-400 text-xs">
+        <p className="text-gray-600 dark:text-gray-400 text-xs">
           {eventId
             ? t('tables.eventMenuHint', 'Event menu: items and prices for this event. Master items are inherited unless overridden.')
             : t('tables.masterMenuHint', 'Master menu: your reusable drink list. Tap the edit button next to any price to edit it directly.')}
@@ -296,8 +296,8 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
         <div className="flex gap-2 shrink-0">
           <input ref={fileRef} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv" className="hidden" onChange={e => e.target.files?.[0] && handleImportFile(e.target.files[0])} />
           <button onClick={() => fileRef.current?.click()} disabled={importing}
-            className="h-9 px-3 rounded-lg bg-white/5 border border-white/10 text-white text-xs font-semibold hover:bg-white/10 transition-colors flex items-center gap-1.5 disabled:opacity-50">
-            {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5 text-[#d3da0c]" />}
+            className="h-9 px-3 rounded-lg bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white text-xs font-semibold hover:bg-neutral-200 dark:hover:bg-white/10 transition-colors flex items-center gap-1.5 disabled:opacity-50">
+            {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5 text-[#233818] dark:text-[#d3da0c]" />}
             {t('tables.importMenu', 'Import menu')}
           </button>
           <button onClick={openCreate} className="h-9 px-3 rounded-lg bg-[#d3da0c] text-black text-xs font-bold hover:bg-[#bbc10b] transition-colors flex items-center gap-1.5">
@@ -308,22 +308,22 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
 
       {/* Import review (spec §4.3) */}
       {parsedItems && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="bg-[#111111] border border-[#d3da0c]/30 rounded-2xl p-4">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-[#d3da0c]/40 dark:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-sm dark:shadow-none rounded-2xl p-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-white text-sm font-semibold">{t('tables.reviewImport', 'Review imported items')} ({parsedItems.length})</h3>
-            <button onClick={() => setParsedItems(null)} className="p-1.5 bg-white/5 rounded-full text-gray-400 hover:text-white"><X className="w-4 h-4" /></button>
+            <h3 className="text-[#020b00] dark:text-white text-sm font-semibold">{t('tables.reviewImport', 'Review imported items')} ({parsedItems.length})</h3>
+            <button onClick={() => setParsedItems(null)} className="p-1.5 bg-neutral-100 dark:bg-white/5 rounded-full text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"><X className="w-4 h-4" /></button>
           </div>
           <div className="space-y-1.5 max-h-64 overflow-y-auto mb-3">
             {parsedItems.map((item, idx) => (
               <div key={idx} className="flex items-center gap-2 text-xs">
                 <input type="checkbox" defaultChecked={item.price != null} id={`imp-${idx}`} className="accent-[#d3da0c] shrink-0" />
-                <label htmlFor={`imp-${idx}`} className="flex-1 text-gray-300 truncate">{item.name}</label>
+                <label htmlFor={`imp-${idx}`} className="flex-1 text-gray-700 dark:text-gray-300 truncate">{item.name}</label>
                 <select defaultValue={item.category || 'other'} onChange={e => { const next = [...parsedItems]; next[idx] = { ...next[idx], category: e.target.value }; setParsedItems(next); }}
-                  className="bg-[#020b00] border border-white/10 text-gray-400 rounded-lg px-1.5 py-1 text-[0.625rem]">
+                  className="bg-neutral-100 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-gray-700 dark:text-gray-400 rounded-lg px-1.5 py-1 text-[0.625rem]">
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
                 <input type="number" defaultValue={item.price ?? ''} placeholder="¥" onChange={e => { const next = [...parsedItems]; next[idx] = { ...next[idx], price: e.target.value ? parseFloat(e.target.value) : null }; setParsedItems(next); }}
-                  className="w-16 bg-[#020b00] border border-white/10 text-white rounded-lg px-1.5 py-1 text-[0.6875rem]" />
+                  className="w-16 bg-neutral-100 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-lg px-1.5 py-1 text-[0.6875rem]" />
               </div>
             ))}
           </div>
@@ -333,7 +333,7 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <Check className="w-3.5 h-3.5" />{t('tables.confirmImport', 'Import selected')}
             </button>
-            <button onClick={() => setParsedItems(null)} className="flex-1 h-10 rounded-xl bg-white/5 text-white text-xs font-semibold hover:bg-white/10 transition-colors">
+            <button onClick={() => setParsedItems(null)} className="flex-1 h-10 rounded-xl bg-neutral-100 dark:bg-white/5 text-[#020b00] dark:text-white text-xs font-semibold hover:bg-neutral-200 dark:hover:bg-white/10 transition-colors">
               {t('kit.common.cancel')}
             </button>
           </div>
@@ -342,7 +342,7 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
 
       {/* Create form (only when adding a new drink) */}
       {showCreateForm && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="bg-[#111111] border border-white/10 rounded-2xl p-4 space-y-3">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-4 space-y-3">
           <div className="grid grid-cols-2 gap-2">
             <input value={createForm.name} onChange={e => setCreateForm({ ...createForm, name: e.target.value })} placeholder={t('tables.drinkName', 'Drink name')} className={inputCls} />
             <select
@@ -360,7 +360,7 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
               }}
               className={inputCls}
             >
-              {CATEGORIES.map(c => <option key={c} value={c} className="bg-[#111111]">{CATEGORY_LABELS[c] || c.replace(/_/g, ' ')}</option>)}
+              {CATEGORIES.map(c => <option key={c} value={c} className="bg-white dark:bg-[#111111]">{CATEGORY_LABELS[c] || c.replace(/_/g, ' ')}</option>)}
             </select>
             <input value={createForm.price} onChange={e => setCreateForm({ ...createForm, price: e.target.value })} placeholder={t('tables.masterPrice', 'Price ¥')} type="number" inputMode="decimal" className={inputCls} />
             {eventId && (
@@ -368,7 +368,7 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
             )}
           </div>
           <input value={createForm.allowed_mixers} onChange={e => setCreateForm({ ...createForm, allowed_mixers: e.target.value })} placeholder={t('tables.allowedMixers', 'Allowed mixers (comma separated)')} className={inputCls} />
-          <div className="flex flex-wrap items-center gap-4 text-xs text-gray-400">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-gray-600 dark:text-gray-400">
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -385,11 +385,11 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
             </label>
             <label className="flex items-center gap-1.5">
               <span>{t('tables.mixersIncludedCount', 'Included mixers')}:</span>
-              <input value={createForm.mixer_included_qty} onChange={e => setCreateForm({ ...createForm, mixer_included_qty: e.target.value })} type="number" className="w-16 bg-[#020b00] border border-white/10 text-white rounded-lg px-2 py-1" />
+              <input value={createForm.mixer_included_qty} onChange={e => setCreateForm({ ...createForm, mixer_included_qty: e.target.value })} type="number" className="w-16 bg-neutral-100 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-lg px-2 py-1" />
             </label>
             <label className="flex items-center gap-1.5">
               <span>{t('tables.mixerExtraPrice', 'Extra ¥')}:</span>
-              <input value={createForm.mixer_extra_price} onChange={e => setCreateForm({ ...createForm, mixer_extra_price: e.target.value })} type="number" className="w-16 bg-[#020b00] border border-white/10 text-white rounded-lg px-2 py-1" />
+              <input value={createForm.mixer_extra_price} onChange={e => setCreateForm({ ...createForm, mixer_extra_price: e.target.value })} type="number" className="w-16 bg-neutral-100 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-lg px-2 py-1" />
             </label>
           </div>
           <div className="flex gap-2">
@@ -397,14 +397,14 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {t('tables.addDrink', 'Add drink')}
             </button>
-            <button onClick={() => setShowCreateForm(false)} className="flex-1 h-10 rounded-xl bg-white/5 text-white text-xs font-semibold hover:bg-white/10 transition-colors">{t('kit.common.cancel')}</button>
+            <button onClick={() => setShowCreateForm(false)} className="flex-1 h-10 rounded-xl bg-neutral-100 dark:bg-white/5 text-[#020b00] dark:text-white text-xs font-semibold hover:bg-neutral-200 dark:hover:bg-white/10 transition-colors">{t('kit.common.cancel')}</button>
           </div>
         </motion.div>
       )}
 
       {/* Lists */}
       {isLoading ? (
-        <div className="space-y-2">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-12 bg-[#111111] rounded-xl animate-pulse" />)}</div>
+        <div className="space-y-2">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-12 bg-neutral-200 dark:bg-[#111111] rounded-xl animate-pulse" />)}</div>
       ) : (
         <>
           {eventId && eventItems.length > 0 && (
@@ -485,15 +485,15 @@ const DrinkTable = ({
   const catOrder = CATEGORIES.filter(c => grouped[c]);
   Object.keys(grouped).forEach(c => { if (!catOrder.includes(c)) catOrder.push(c); });
 
-  const inputCls = 'w-full bg-[#020b00] border border-white/10 text-white px-2.5 py-2 rounded-lg text-xs focus:outline-none focus:border-[#d3da0c]';
+  const inputCls = 'w-full bg-neutral-100 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white px-2.5 py-2 rounded-lg text-xs focus:outline-none focus:border-[#d3da0c]';
 
   return (
     <div>
-      <p className="text-gray-500 text-[0.6875rem] font-semibold uppercase tracking-wide mb-2">{title} ({items.length})</p>
+      <p className="text-gray-600 dark:text-gray-500 text-[0.6875rem] font-semibold uppercase tracking-wide mb-2">{title} ({items.length})</p>
       <div className="space-y-4">
         {catOrder.map(cat => (
           <div key={cat}>
-            <p className="text-[#d3da0c]/70 text-[0.625rem] font-bold uppercase tracking-wider mb-1.5 px-1">
+            <p className="text-[#233818] dark:text-[#d3da0c]/70 text-[0.625rem] font-bold uppercase tracking-wider mb-1.5 px-1">
               {CATEGORY_LABELS[cat] || cat.replace(/_/g, ' ')}
             </p>
             <div className="space-y-1.5">
@@ -502,19 +502,19 @@ const DrinkTable = ({
                 return (
                   <div
                     key={item.id}
-                    className={`bg-[#111111] border rounded-xl px-3 py-2.5 transition-colors ${
-                      isEditing ? 'border-[#d3da0c]/60 ring-1 ring-[#d3da0c]/30' : 'border-white/5'
+                    className={`bg-white dark:bg-[#111111] border shadow-xs dark:shadow-none rounded-xl px-3 py-2.5 transition-colors ${
+                      isEditing ? 'border-[#d3da0c] ring-1 ring-[#d3da0c]/30' : 'border-black/10 dark:border-white/5'
                     }`}
                   >
                     {/* Main row — inline price editor right next to the Edit/Save buttons */}
                     <div className="flex items-center gap-3">
-                      <Martini className="w-4 h-4 text-[#d3da0c] shrink-0" />
+                      <Martini className="w-4 h-4 text-[#233818] dark:text-[#d3da0c] shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-white text-sm truncate">{item.name}</p>
+                        <p className="text-[#020b00] dark:text-white text-sm truncate">{item.name}</p>
                         <p className="text-gray-500 text-[0.6875rem] flex flex-wrap items-center gap-1">
                           {item.supports_mixers && (
-                            <span className="text-[#d3da0c]/80 font-medium">
-                              {item.mixer_included_qty || 4} mixers included
+                            <span className="text-[#233818] dark:text-[#d3da0c]/80 font-medium">
+                              {t('tables.mixersIncluded', '{{count}} mixers included', { count: item.mixer_included_qty || 4 })}
                             </span>
                           )}
                           {item.supports_mixers && (item.allowed_mixers?.length || 0) > 0 && (
@@ -526,7 +526,7 @@ const DrinkTable = ({
                       {isEditing ? (
                         <div className="flex items-center gap-1.5 shrink-0">
                           <div className="relative">
-                            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[#d3da0c] text-xs font-bold">¥</span>
+                            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[#233818] dark:text-[#d3da0c] text-xs font-bold">¥</span>
                             <input
                               type="number"
                               inputMode="decimal"
@@ -537,7 +537,7 @@ const DrinkTable = ({
                                 if (e.key === 'Enter') onSaveEdit(item.id);
                                 if (e.key === 'Escape') onCancelEdit();
                               }}
-                              className="w-24 bg-[#020b00] border border-[#d3da0c] text-[#d3da0c] font-bold text-sm pl-5 pr-2 py-1.5 rounded-lg focus:outline-none"
+                              className="w-24 bg-neutral-100 dark:bg-[#020b00] border border-[#d3da0c] text-[#233818] dark:text-[#d3da0c] font-bold text-sm pl-5 pr-2 py-1.5 rounded-lg focus:outline-none"
                             />
                           </div>
                           <button
@@ -553,7 +553,7 @@ const DrinkTable = ({
                           <button
                             type="button"
                             onClick={onCancelEdit}
-                            className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10"
+                            className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10"
                             aria-label="cancel"
                           >
                             <X className="w-3.5 h-3.5" />
@@ -564,16 +564,16 @@ const DrinkTable = ({
                           <button
                             type="button"
                             onClick={() => onEdit(item)}
-                            className="text-right shrink-0 px-2 py-1 rounded-lg hover:bg-white/5 transition-colors"
+                            className="text-right shrink-0 px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                             title={t('tables.clickToEditPrice', 'Click to edit price')}
                           >
-                            <p className="text-[#d3da0c] text-sm font-semibold">{fmt(showEffective ? item.effective_price : item.price)}</p>
-                            {showEffective && item.event_price != null && <p className="text-gray-600 text-[0.625rem]">{fmt(item.price)} master</p>}
+                            <p className="text-[#233818] dark:text-[#d3da0c] text-sm font-semibold">{fmt(showEffective ? item.effective_price : item.price)}</p>
+                            {showEffective && item.event_price != null && <p className="text-gray-500 dark:text-gray-600 text-[0.625rem]">{fmt(item.price)} master</p>}
                           </button>
                           <button
                             type="button"
                             onClick={() => onEdit(item)}
-                            className="p-2 rounded-lg text-gray-400 hover:text-[#d3da0c] hover:bg-white/5 flex items-center gap-1 text-xs"
+                            className="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:text-[#233818] dark:hover:text-[#d3da0c] hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-1 text-xs"
                             aria-label="edit"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -581,7 +581,7 @@ const DrinkTable = ({
                           <button
                             type="button"
                             onClick={() => onDelete(item.id)}
-                            className="p-2 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10"
+                            className="p-2 rounded-lg text-gray-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10"
                             aria-label="delete"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -592,7 +592,7 @@ const DrinkTable = ({
 
                     {/* Inline full details editor right inside the row (no scrolling to top) */}
                     {isEditing && (
-                      <div className="mt-3 pt-3 border-t border-white/10 space-y-2.5">
+                      <div className="mt-3 pt-3 border-t border-black/10 dark:border-white/10 space-y-2.5">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <input
                             value={editForm.name}
@@ -606,7 +606,7 @@ const DrinkTable = ({
                             className={inputCls}
                           >
                             {CATEGORIES.map(c => (
-                              <option key={c} value={c} className="bg-[#111111]">
+                              <option key={c} value={c} className="bg-white dark:bg-[#111111]">
                                 {CATEGORY_LABELS[c] || c.replace(/_/g, ' ')}
                               </option>
                             ))}
@@ -628,7 +628,7 @@ const DrinkTable = ({
                           placeholder={t('tables.allowedMixers', 'Allowed mixers (comma separated)')}
                           className={inputCls}
                         />
-                        <div className="flex flex-wrap items-center gap-4 text-xs text-gray-400">
+                        <div className="flex flex-wrap items-center gap-4 text-xs text-gray-600 dark:text-gray-400">
                           <label className="flex items-center gap-2 cursor-pointer">
                             <input
                               type="checkbox"
@@ -649,7 +649,7 @@ const DrinkTable = ({
                               value={editForm.mixer_included_qty}
                               onChange={e => setEditForm({ ...editForm, mixer_included_qty: e.target.value })}
                               type="number"
-                              className="w-16 bg-[#020b00] border border-white/10 text-white rounded-lg px-2 py-1"
+                              className="w-16 bg-neutral-100 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-lg px-2 py-1"
                             />
                           </label>
                           <label className="flex items-center gap-1.5">
@@ -658,7 +658,7 @@ const DrinkTable = ({
                               value={editForm.mixer_extra_price}
                               onChange={e => setEditForm({ ...editForm, mixer_extra_price: e.target.value })}
                               type="number"
-                              className="w-16 bg-[#020b00] border border-white/10 text-white rounded-lg px-2 py-1"
+                              className="w-16 bg-neutral-100 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-lg px-2 py-1"
                             />
                           </label>
                         </div>

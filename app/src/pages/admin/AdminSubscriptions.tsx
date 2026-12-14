@@ -5,6 +5,7 @@ import { Check, X, Loader2, Search, AlertCircle, Eye, Calendar } from 'lucide-re
 import { toast } from 'sonner';
 import { useAuthStore } from '@/store/authStore';
 import { API_BASE_URL } from '@/config/api';
+import { getMediaUrl } from '@/lib/appUrl';
 import axios from 'axios';
 
 export default function AdminSubscriptions() {
@@ -15,6 +16,7 @@ export default function AdminSubscriptions() {
     id: number;
     user?: { email?: string; name?: string };
     payment_reference?: string;
+    payment_screenshot?: string;
     role?: string;
     plan_type?: string;
     price?: number;
@@ -405,8 +407,8 @@ export default function AdminSubscriptions() {
               <th className="text-left text-gray-600 dark:text-white/60 font-medium px-6 py-4">{t('admin.adminSubscriptions.plan')}</th>
               <th className="text-left text-gray-600 dark:text-white/60 font-medium px-6 py-4">{t('admin.adminSubscriptions.price')}</th>
               <th className="text-left text-gray-600 dark:text-white/60 font-medium px-6 py-4">{t('admin.adminSubscriptions.status')}</th>
-              <th className="text-left text-gray-600 dark:text-white/60 font-medium px-6 py-4">Start</th>
-              <th className="text-left text-gray-600 dark:text-white/60 font-medium px-6 py-4">End</th>
+              <th className="text-left text-gray-600 dark:text-white/60 font-medium px-6 py-4">{t('admin.adminSubscriptions.startHeader', 'Start')}</th>
+              <th className="text-left text-gray-600 dark:text-white/60 font-medium px-6 py-4">{t('admin.adminSubscriptions.endHeader', 'End')}</th>
               <th className="text-right text-gray-600 dark:text-white/60 font-medium px-6 py-4">{t('admin.adminSubscriptions.actions')}</th>
             </tr>
           </thead>
@@ -461,7 +463,7 @@ export default function AdminSubscriptions() {
                     <button
                       onClick={() => setSelectedSub(sub)}
                       className="p-2 bg-neutral-100 dark:bg-white/5 text-gray-700 dark:text-white rounded-lg hover:bg-neutral-200 dark:hover:bg-white/10 transition-colors"
-                      title="View details"
+                      title={t('admin.adminSubscriptions.viewDetailsTitle', 'View details')}
                     >
                       <Eye className="w-4 h-4" />
                     </button>
@@ -505,55 +507,72 @@ export default function AdminSubscriptions() {
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/60 dark:bg-black/80 backdrop-blur-sm" onClick={() => setSelectedSub(null)}>
           <div className="bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4 border-b border-black/10 dark:border-white/10 pb-3">
-              <h2 className="text-xl font-bold text-[#020b00] dark:text-white">Subscription Details</h2>
+              <h2 className="text-xl font-bold text-[#020b00] dark:text-white">{t('admin.adminSubscriptions.subscriptionDetails', 'Subscription Details')}</h2>
               <button onClick={() => setSelectedSub(null)} className="p-1 hover:bg-black/5 dark:hover:bg-white/5 rounded text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="space-y-3 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-500 dark:text-white/50">User</span>
+                <span className="text-gray-500 dark:text-white/50">{t('admin.adminSubscriptions.user')}</span>
                 <span className="text-[#020b00] dark:text-white">{selectedSub.user?.name || '-'} ({selectedSub.user?.email})</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500 dark:text-white/50">Plan</span>
+                <span className="text-gray-500 dark:text-white/50">{t('admin.adminSubscriptions.plan')}</span>
                 <span className="text-[#020b00] dark:text-[#d3da0c] font-semibold capitalize">{selectedSub.plan_type}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500 dark:text-white/50">Role</span>
+                <span className="text-gray-500 dark:text-white/50">{t('admin.adminSubscriptions.role')}</span>
                 <span className="text-[#020b00] dark:text-white capitalize">{selectedSub.role}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500 dark:text-white/50">Price</span>
+                <span className="text-gray-500 dark:text-white/50">{t('admin.adminSubscriptions.price')}</span>
                 <span className="text-[#020b00] dark:text-white font-medium">¥{selectedSub.price}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500 dark:text-white/50">Status</span>
+                <span className="text-gray-500 dark:text-white/50">{t('admin.adminSubscriptions.status')}</span>
                 <span className="text-[#020b00] dark:text-white capitalize">{selectedSub.status}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500 dark:text-white/50">Start Date</span>
+                <span className="text-gray-500 dark:text-white/50">{t('admin.adminSubscriptions.startDate', 'Start Date')}</span>
                 <span className="text-[#020b00] dark:text-white">{selectedSub.start_date ? new Date(selectedSub.start_date).toLocaleDateString() : '-'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500 dark:text-white/50">End Date</span>
+                <span className="text-gray-500 dark:text-white/50">{t('admin.adminSubscriptions.endDate', 'End Date')}</span>
                 <span className="text-[#020b00] dark:text-white">{selectedSub.end_date ? new Date(selectedSub.end_date).toLocaleDateString() : '-'}</span>
               </div>
               {selectedSub.payment_reference && (
                 <div className="flex justify-between">
-                  <span className="text-gray-500 dark:text-white/50">Reference</span>
+                  <span className="text-gray-500 dark:text-white/50">{t('admin.adminSubscriptions.referenceLabel', 'Reference')}</span>
                   <span className="text-[#020b00] dark:text-white">{selectedSub.payment_reference}</span>
+                </div>
+              )}
+              {selectedSub.payment_screenshot && (
+                <div className="pt-2 border-t border-black/10 dark:border-white/10">
+                  <span className="text-gray-500 dark:text-white/50 block mb-2">{t('admin.adminSubscriptions.paymentProof', 'Payment Proof')}</span>
+                  <a
+                    href={getMediaUrl(selectedSub.payment_screenshot)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/5"
+                  >
+                    <img
+                      src={getMediaUrl(selectedSub.payment_screenshot)}
+                      alt={t('admin.adminSubscriptions.paymentProofAlt', 'Subscription payment proof')}
+                      className="w-full max-h-64 object-contain"
+                    />
+                  </a>
                 </div>
               )}
               {selectedSub.approved_by && (
                 <div className="flex justify-between">
-                  <span className="text-gray-500 dark:text-white/50">Approved By</span>
+                  <span className="text-gray-500 dark:text-white/50">{t('admin.adminSubscriptions.approvedBy', 'Approved By')}</span>
                   <span className="text-[#020b00] dark:text-white">{selectedSub.approved_by}</span>
                 </div>
               )}
               {selectedSub.admin_notes && (
                 <div className="pt-2 border-t border-black/10 dark:border-white/10">
-                  <span className="text-gray-500 dark:text-white/50 block mb-1">Admin Notes</span>
+                  <span className="text-gray-500 dark:text-white/50 block mb-1">{t('admin.adminSubscriptions.adminNotes', 'Admin Notes')}</span>
                   <span className="text-[#020b00] dark:text-white">{selectedSub.admin_notes}</span>
                 </div>
               )}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Send, Bot, Image, FileText, X, Loader2, Upload,
@@ -16,6 +17,7 @@ interface AssistantDrawerProps {
 }
 
 export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProps) {
+  const { t } = useTranslation();
   const { isOpen, setOpen, messages, isLoading, isUploading, sessionId, sendMessage, extractEvent, extractProducts, fetchDrafts, drafts, discardDraft, setUserContext } = useAssistantStore();
   const { session, profile, isAuthenticated } = useAuthStore();
   const location = useLocation();
@@ -134,34 +136,34 @@ export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProp
               bottom: 'var(--keyboard-offset, 0px)',
               maxHeight: 'min(85dvh, calc(var(--vvh, 100dvh) - 1rem))',
             }}
-            className="fixed right-0 md:bottom-24 md:right-6 z-[95] w-full md:w-[26.25rem] h-[80dvh] md:h-[37.5rem] bg-[#020b00] border border-white/10 rounded-t-2xl md:rounded-2xl shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom,0px)]"
+            className="fixed right-0 md:bottom-24 md:right-6 z-[95] w-full md:w-[26.25rem] h-[80dvh] md:h-[37.5rem] bg-[#F4F6F0] dark:bg-[#060D06] border border-black/10 dark:border-white/10 rounded-t-2xl md:rounded-2xl shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom,0px)] text-[#020b00] dark:text-white"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-[#111111]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#111111]">
               <div className="flex items-center gap-2">
                 <div>
-                  <h3 className="text-white font-semibold text-sm">SIA</h3>
-                  <p className="text-gray-500 text-xs">Sound It Assistant</p>
+                  <h3 className="text-[#020b00] dark:text-white font-semibold text-sm">SIA</h3>
+                  <p className="text-gray-600 dark:text-gray-500 text-xs">{t('sia.title', 'Sound It Assistant')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setActiveTab('chat')}
-                  className={`p-2 rounded-lg transition-colors ${activeTab === 'chat' ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white'}`}
+                  className={`p-2 rounded-lg transition-colors ${activeTab === 'chat' ? 'bg-black/10 dark:bg-white/10 text-[#020b00] dark:text-white' : 'text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white'}`}
                 >
                   <MessageSquare className="w-4 h-4" />
                 </button>
                 {isDashboard && (
                   <button
                     onClick={() => setActiveTab('drafts')}
-                    className={`p-2 rounded-lg transition-colors ${activeTab === 'drafts' ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-white'}`}
+                    className={`p-2 rounded-lg transition-colors ${activeTab === 'drafts' ? 'bg-black/10 dark:bg-white/10 text-[#020b00] dark:text-white' : 'text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white'}`}
                   >
                     <Calendar className="w-4 h-4" />
                   </button>
                 )}
                 <button
                   onClick={() => setOpen(false)}
-                  className="p-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-lg ml-1"
+                  className="p-2 text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 rounded-lg ml-1"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -181,10 +183,10 @@ export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProp
                         animate={{ opacity: 1, y: 0 }}
                         className="flex gap-3"
                       >
-                        <div className="w-8 h-8 rounded-full bg-[#d3da0c]/10 flex-shrink-0 flex items-center justify-center">
-                          <Bot className="w-4 h-4 text-[#d3da0c]" />
+                        <div className="w-8 h-8 rounded-full bg-[#d3da0c]/20 dark:bg-[#d3da0c]/10 flex-shrink-0 flex items-center justify-center">
+                          <Bot className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                         </div>
-                        <div className="bg-white/5 border border-white/10 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-gray-200 whitespace-pre-line">
+                        <div className="bg-black/[0.04] dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line">
                           {welcomeMessage}
                         </div>
                       </motion.div>
@@ -209,12 +211,12 @@ export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProp
                           className={`flex gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}
                         >
                           {msg.role === 'user' ? (
-                            <div className="w-8 h-8 rounded-full bg-white/10 flex-shrink-0 flex items-center justify-center">
-                              <span className="text-xs text-white">You</span>
+                            <div className="w-8 h-8 rounded-full bg-black/10 dark:bg-white/10 flex-shrink-0 flex items-center justify-center">
+                              <span className="text-xs text-[#020b00] dark:text-white">{t('common.you', 'You')}</span>
                             </div>
                           ) : (
-                            <div className="w-8 h-8 rounded-full bg-[#d3da0c]/10 flex-shrink-0 flex items-center justify-center">
-                              <Bot className="w-4 h-4 text-[#d3da0c]" />
+                            <div className="w-8 h-8 rounded-full bg-[#d3da0c]/20 dark:bg-[#d3da0c]/10 flex-shrink-0 flex items-center justify-center">
+                              <Bot className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                             </div>
                           )}
                           <div className="max-w-[80%]">
@@ -222,7 +224,7 @@ export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProp
                               className={`px-4 py-3 text-sm whitespace-pre-line rounded-2xl ${
                                 msg.role === 'user'
                                   ? 'bg-[#d3da0c] text-black rounded-tr-sm'
-                                  : 'bg-white/5 border border-white/10 text-gray-200 rounded-tl-sm'
+                                  : 'bg-black/[0.04] dark:bg-white/5 border border-black/10 dark:border-white/10 text-gray-800 dark:text-gray-200 rounded-tl-sm'
                               }`}
                             >
                               {msg.content}
@@ -233,7 +235,7 @@ export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProp
                                   <button
                                     key={aidx}
                                     onClick={() => { setInput(action); handleSendWithText(action); }}
-                                    className="px-2.5 py-1 bg-white/5 hover:bg-[#d3da0c]/10 border border-white/10 hover:border-[#d3da0c]/30 rounded-full text-[0.6875rem] text-gray-400 hover:text-[#d3da0c] transition-colors"
+                                    className="px-2.5 py-1 bg-black/[0.04] dark:bg-white/5 hover:bg-[#d3da0c]/15 border border-black/10 dark:border-white/10 hover:border-[#233818]/40 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 rounded-full text-[0.6875rem] text-gray-600 dark:text-gray-400 hover:text-[#233818] dark:hover:text-[#d3da0c] transition-colors"
                                   >
                                     {action}
                                   </button>
@@ -247,17 +249,17 @@ export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProp
                                     key={evt.id}
                                     href={`/events/${evt.id}`}
                                     onClick={(e) => { e.preventDefault(); window.location.href = `/events/${evt.id}`; }}
-                                    className="flex items-center gap-2 p-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-colors group"
+                                    className="flex items-center gap-2 p-2 bg-black/[0.04] dark:bg-white/5 hover:bg-black/[0.08] dark:hover:bg-white/10 border border-black/10 dark:border-white/10 rounded-lg transition-colors group"
                                   >
                                     {evt.cover_image ? (
                                       <img src={evt.cover_image} alt="" className="w-10 h-10 rounded object-cover" />
                                     ) : (
-                                      <div className="w-10 h-10 rounded bg-[#d3da0c]/10 flex items-center justify-center">
-                                        <Calendar className="w-4 h-4 text-[#d3da0c]" />
+                                      <div className="w-10 h-10 rounded bg-[#d3da0c]/20 dark:bg-[#d3da0c]/10 flex items-center justify-center">
+                                        <Calendar className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                                       </div>
                                     )}
                                     <div className="flex-1 min-w-0">
-                                      <p className="text-xs text-white font-medium truncate group-hover:text-[#d3da0c]">{evt.title}</p>
+                                      <p className="text-xs text-[#020b00] dark:text-white font-medium truncate group-hover:text-[#233818] dark:group-hover:text-[#d3da0c]">{evt.title}</p>
                                       <p className="text-[0.625rem] text-gray-500 truncate">
                                         {evt.start_date} {evt.venue ? `• ${evt.venue}` : ''}
                                         {evt.ticket_price ? ` • ¥${evt.ticket_price}` : ''}
@@ -273,12 +275,12 @@ export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProp
                     })}
                     {isLoading && (
                       <div className="flex gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#d3da0c]/10 flex items-center justify-center">
-                          <Bot className="w-4 h-4 text-[#d3da0c]" />
+                        <div className="w-8 h-8 rounded-full bg-[#d3da0c]/20 dark:bg-[#d3da0c]/10 flex items-center justify-center">
+                          <Bot className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                         </div>
-                        <div className="bg-white/5 border border-white/10 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-2">
-                          <Loader2 className="w-4 h-4 animate-spin text-[#d3da0c]" />
-                          <span className="text-sm text-gray-400">SIA is thinking...</span>
+                        <div className="bg-black/[0.04] dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-2">
+                          <Loader2 className="w-4 h-4 animate-spin text-[#233818] dark:text-[#d3da0c]" />
+                          <span className="text-sm text-gray-600 dark:text-gray-400">{t('sia.thinking', 'SIA is thinking...')}</span>
                         </div>
                       </div>
                     )}
@@ -287,52 +289,52 @@ export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProp
 
                   {/* Quick actions */}
                   {isAuthenticated && isDashboard && (
-                    <div className="px-4 py-2 border-t border-white/10 flex gap-2 overflow-x-auto">
+                    <div className="px-4 py-2 border-t border-black/10 dark:border-white/10 flex gap-2 overflow-x-auto">
                       <button
                         onClick={() => handleFileSelect('event')}
                         disabled={isUploading}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs text-gray-300 whitespace-nowrap transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-black/[0.04] dark:bg-white/5 hover:bg-black/[0.08] dark:hover:bg-white/10 border border-black/10 dark:border-white/10 rounded-full text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap transition-colors"
                       >
-                        <Image className="w-3.5 h-3.5" /> Upload flyer
+                        <Image className="w-3.5 h-3.5" /> {t('sia.uploadFlyer', 'Upload flyer')}
                       </button>
                       <button
                         onClick={() => handleFileSelect('product')}
                         disabled={isUploading}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs text-gray-300 whitespace-nowrap transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-black/[0.04] dark:bg-white/5 hover:bg-black/[0.08] dark:hover:bg-white/10 border border-black/10 dark:border-white/10 rounded-full text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap transition-colors"
                       >
-                        <ShoppingBag className="w-3.5 h-3.5" /> Upload menu
+                        <ShoppingBag className="w-3.5 h-3.5" /> {t('sia.uploadMenu', 'Upload menu')}
                       </button>
                     </div>
                   )}
                   {isAuthenticated && !isDashboard && (
-                    <div className="px-4 py-2 border-t border-white/10 flex gap-2 overflow-x-auto">
+                    <div className="px-4 py-2 border-t border-black/10 dark:border-white/10 flex gap-2 overflow-x-auto">
                       <button
                         onClick={() => { const q = 'Find events near me'; setInput(q); handleSendWithText(q); }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs text-gray-300 whitespace-nowrap transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-black/[0.04] dark:bg-white/5 hover:bg-black/[0.08] dark:hover:bg-white/10 border border-black/10 dark:border-white/10 rounded-full text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap transition-colors"
                       >
                         <Calendar className="w-3.5 h-3.5" /> Find events
                       </button>
                       <button
                         onClick={() => { const q = 'How do I buy tickets?'; setInput(q); handleSendWithText(q); }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs text-gray-300 whitespace-nowrap transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-black/[0.04] dark:bg-white/5 hover:bg-black/[0.08] dark:hover:bg-white/10 border border-black/10 dark:border-white/10 rounded-full text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap transition-colors"
                       >
                         <Ticket className="w-3.5 h-3.5" /> Buy tickets
                       </button>
                       <button
                         onClick={() => { const q = 'Recommend some DJs'; setInput(q); handleSendWithText(q); }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs text-gray-300 whitespace-nowrap transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-black/[0.04] dark:bg-white/5 hover:bg-black/[0.08] dark:hover:bg-white/10 border border-black/10 dark:border-white/10 rounded-full text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap transition-colors"
                       >
                         <Music className="w-3.5 h-3.5" /> DJs
                       </button>
                       <button
                         onClick={() => { const q = 'What is the refund policy?'; setInput(q); handleSendWithText(q); }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs text-gray-300 whitespace-nowrap transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-black/[0.04] dark:bg-white/5 hover:bg-black/[0.08] dark:hover:bg-white/10 border border-black/10 dark:border-white/10 rounded-full text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap transition-colors"
                       >
                         <HelpCircle className="w-3.5 h-3.5" /> Refunds
                       </button>
                       <button
                         onClick={() => { const q = 'How do I contact support?'; setInput(q); handleSendWithText(q); }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs text-gray-300 whitespace-nowrap transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-black/[0.04] dark:bg-white/5 hover:bg-black/[0.08] dark:hover:bg-white/10 border border-black/10 dark:border-white/10 rounded-full text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap transition-colors"
                       >
                         <Mail className="w-3.5 h-3.5" /> Support
                       </button>
@@ -340,15 +342,15 @@ export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProp
                   )}
 
                   {/* Input */}
-                  <div className="p-4 border-t border-white/10 bg-[#111111]">
+                  <div className="p-4 border-t border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#111111]">
                     <div className="flex items-end gap-2">
                       <textarea
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder={isAuthenticated ? "Ask SIA anything..." : "Log in to chat with SIA"}
+                        placeholder={isAuthenticated ? t('sia.placeholder', 'Ask SIA anything...') : t('sia.loginRequired', 'Log in to chat with SIA')}
                         disabled={!isAuthenticated || isLoading}
-                        className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-gray-600 focus:border-[#d3da0c]/40 focus:outline-none resize-none max-h-32"
+                        className="flex-1 bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-[#020b00] dark:text-white text-sm placeholder-gray-500 dark:placeholder-gray-600 focus:border-[#233818]/40 dark:focus:border-[#d3da0c]/40 focus:outline-none resize-none max-h-32"
                         rows={1}
                       />
                       <button
@@ -360,17 +362,17 @@ export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProp
                       </button>
                     </div>
                     {!isAuthenticated && (
-                      <p className="text-xs text-gray-500 mt-2">Sign in to use the assistant.</p>
+                      <p className="text-xs text-gray-500 mt-2">{t('sia.loginRequired', 'Sign in to use the assistant.')}</p>
                     )}
                   </div>
                 </div>
               ) : (
                 <div className="h-full overflow-y-auto p-4 space-y-4">
-                  <h4 className="text-white font-semibold text-sm">Your Drafts</h4>
+                  <h4 className="text-[#020b00] dark:text-white font-semibold text-sm">{t('sia.drafts', 'Your Drafts')}</h4>
                   {drafts.length === 0 ? (
                     <div className="text-center py-8 text-gray-500 text-sm">
                       <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                      <p>No drafts yet.</p>
+                      <p>{t('sia.noDrafts', 'No drafts yet.')}</p>
                       <p className="text-xs mt-1">
                         {isDashboard ? 'Upload a flyer or menu to get started.' : 'Drafts appear here when you upload flyers or menus from your dashboard.'}
                       </p>
@@ -386,9 +388,9 @@ export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProp
                         {draft.status === 'draft' && (
                           <button
                             onClick={() => token && discardDraft(draft.id, token)}
-                            className="mt-2 text-xs text-gray-500 hover:text-red-400 transition-colors"
+                            className="mt-2 text-xs text-gray-500 hover:text-red-500 dark:hover:text-red-400 transition-colors"
                           >
-                            Discard draft
+                            {t('sia.discard', 'Discard draft')}
                           </button>
                         )}
                       </div>

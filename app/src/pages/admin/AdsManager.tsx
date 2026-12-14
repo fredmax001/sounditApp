@@ -324,13 +324,13 @@ const AdsManager = () => {
                     onClick={() => { setEditingAd(ad); setShowEditor(true); }}
                     className="py-2 px-3 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 text-xs font-semibold flex items-center gap-1"
                   >
-                    <Edit2 className="w-3.5 h-3.5" /> Edit
+                    <Edit2 className="w-3.5 h-3.5" /> {t('admin.adsManager.edit', 'Edit')}
                   </button>
                   <button
                     onClick={() => handleDeleteAd(ad.id)}
                     disabled={actionLoading === `delete-${ad.id}`}
                     className="p-2 rounded-xl bg-red-500/10 text-red-500"
-                    aria-label="Delete ad"
+                    aria-label={t('admin.adsManager.deleteAdAria', 'Delete ad')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

@@ -264,14 +264,20 @@ def get_vendor_order(
 @router.get("/{order_id}/track", response_model=VendorOrderTrackResponse)
 def track_vendor_order(
     order_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Public order tracking (minimal data)"""
+    """Order tracking restricted to the buyer, the fulfilling vendor, or an admin."""
     order = db.query(VendorOrder).filter(VendorOrder.id == order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
-    
+
     vendor = db.query(VendorProfile).filter(VendorProfile.id == order.vendor_id).first()
+    is_buyer = order.user_id == current_user.id
+    is_vendor_owner = bool(vendor and vendor.user_id == current_user.id)
+    is_admin = current_user.role in (UserRole.ADMIN, UserRole.SUPER_ADMIN)
+    if not (is_buyer or is_vendor_owner or is_admin):
+        raise HTTPException(status_code=403, detail="Not authorized to view this order")
     
     return {
         "id": order.id,

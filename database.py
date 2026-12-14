@@ -70,7 +70,10 @@ def init_db():
             PromoterProfile, EventPromoter, PromoterReferral, PromoterPayout,
             SecurityLog, AdminActivityLog,
             Reel, ReelLike, ReelComment, ReelSave, Story,
-            PointsTransaction, PointsReward
+            PointsTransaction, PointsReward,
+            UserActivity, UserActivityEvent, UserInterest,
+            ScheduledNotification, SmartNotificationRule,
+            AgentConfiguration, AgentMessageDraft, UserEngagementProfile
         )
         Base.metadata.create_all(bind=engine)
         
@@ -102,6 +105,7 @@ def init_db():
                 ("password_reset_expires_at", "DATETIME"),
                 ("profile_data", "JSON"),
                 ("points_balance", "INTEGER DEFAULT 0"),
+                ("token_version", "INTEGER DEFAULT 0"),
             ]:
                 try:
                     conn.execute(text(f"ALTER TABLE users ADD COLUMN {col} {col_type}"))
@@ -330,12 +334,20 @@ def init_db():
                 ("system_alerts", "BOOLEAN DEFAULT 1"),
                 ("in_app_enabled", "BOOLEAN DEFAULT 1"),
                 ("quiet_hours_enabled", "BOOLEAN DEFAULT 1"),
+                ("morning_reminders_enabled", "BOOLEAN DEFAULT 1"),
+                ("weekly_digest_enabled", "BOOLEAN DEFAULT 1"),
             ]:
                 try:
                     conn.execute(text(f"ALTER TABLE notification_preferences ADD COLUMN {col} {col_type}"))
                     conn.commit()
                 except Exception:
                     pass
+
+            try:
+                conn.execute(text("ALTER TABLE engagement_agent_drafts ADD COLUMN payload_json JSON"))
+                conn.commit()
+            except Exception:
+                pass
 
             for idx_sql in [
                 "CREATE INDEX IF NOT EXISTS ix_notifications_user_read_created ON notifications (user_id, is_read, created_at)",
@@ -401,7 +413,10 @@ def init_db():
             PromoterProfile, EventPromoter, PromoterReferral, PromoterPayout,
             SecurityLog, AdminActivityLog,
             Reel, ReelLike, ReelComment, ReelSave, Story,
-            PointsTransaction, PointsReward
+            PointsTransaction, PointsReward,
+            UserActivity, UserActivityEvent, UserInterest,
+            ScheduledNotification, SmartNotificationRule,
+            AgentConfiguration, AgentMessageDraft, UserEngagementProfile
         )
         try:
             Base.metadata.create_all(bind=engine)
@@ -441,8 +456,11 @@ def init_db():
                     ("system_alerts", "BOOLEAN DEFAULT TRUE"),
                     ("in_app_enabled", "BOOLEAN DEFAULT TRUE"),
                     ("quiet_hours_enabled", "BOOLEAN DEFAULT TRUE"),
+                    ("morning_reminders_enabled", "BOOLEAN DEFAULT TRUE"),
+                    ("weekly_digest_enabled", "BOOLEAN DEFAULT TRUE"),
                 ]:
                     conn.execute(text(f"ALTER TABLE notification_preferences ADD COLUMN IF NOT EXISTS {col} {col_type}"))
+                conn.execute(text("ALTER TABLE engagement_agent_drafts ADD COLUMN IF NOT EXISTS payload_json JSON"))
                 for idx_sql in [
                     "CREATE INDEX IF NOT EXISTS ix_notifications_user_read_created ON notifications (user_id, is_read, created_at DESC)",
                     "CREATE INDEX IF NOT EXISTS ix_notifications_user_type_created ON notifications (user_id, type, created_at DESC)",
@@ -452,6 +470,45 @@ def init_db():
             conn.execute(text("UPDATE booking_requests SET payment_status = 'submitted' WHERE payment_status = 'paid'"))
             conn.execute(text("SELECT 1"))
             conn.commit()
+
+        # Disable legacy vendor role in an isolated transaction so enum/dialect differences never poison init_db
+        try:
+            with engine.begin() as vconn:
+                if engine.dialect.name == "postgresql":
+                    vconn.execute(text("UPDATE users SET role = 'USER' WHERE lower(role::text) = 'vendor'"))
+                    vconn.execute(text("UPDATE subscription_plan_configs SET is_active = FALSE WHERE lower(role::text) = 'vendor'"))
+                else:
+                    vconn.execute(text("UPDATE users SET role = 'user' WHERE lower(role) = 'vendor'"))
+                    vconn.execute(text("UPDATE subscription_plan_configs SET is_active = 0 WHERE lower(role) = 'vendor'"))
+                vconn.execute(text("UPDATE vendor_profiles SET is_approved = FALSE, is_verified = FALSE"))
+        except Exception:
+            pass
+
+    # Purge any non-active / legacy notification engine drafts, schedules, and configs
+    try:
+        with engine.begin() as pconn:
+            pconn.execute(
+                text(
+                    "DELETE FROM scheduled_notifications WHERE id IN ("
+                    "SELECT scheduled_notification_id FROM engagement_agent_drafts "
+                    "WHERE agent_key NOT IN ('morning_reminder', 'weekly_digest') "
+                    "AND scheduled_notification_id IS NOT NULL)"
+                )
+            )
+            pconn.execute(
+                text(
+                    "DELETE FROM engagement_agent_drafts "
+                    "WHERE agent_key NOT IN ('morning_reminder', 'weekly_digest')"
+                )
+            )
+            pconn.execute(
+                text(
+                    "DELETE FROM engagement_agent_configs "
+                    "WHERE agent_key NOT IN ('morning_reminder', 'weekly_digest')"
+                )
+            )
+    except Exception:
+        pass
 
     # Ensure all Performance v2 single-column and composite indexes exist on both SQLite & PostgreSQL
     try:

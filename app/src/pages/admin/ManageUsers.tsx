@@ -237,30 +237,30 @@ const ManageUsers = () => {
     };
 
     const ARTIST_SUBROLES = [
-        { value: 'DJ', label: 'DJ' },
-        { value: 'Singer', label: 'Singer' },
-        { value: 'MC', label: 'MC / Host' },
-        { value: 'Dancer', label: 'Dancer' },
-        { value: 'Photographer', label: 'Photographer' },
-        { value: 'Band', label: 'Musician / Band' },
-        { value: 'Artist', label: 'Other Artist' },
+        { value: 'DJ', label: t('admin.manageUsers.subroleDj', 'DJ') },
+        { value: 'Singer', label: t('admin.manageUsers.subroleSinger', 'Singer') },
+        { value: 'MC', label: t('admin.manageUsers.subroleMc', 'MC / Host') },
+        { value: 'Dancer', label: t('admin.manageUsers.subroleDancer', 'Dancer') },
+        { value: 'Photographer', label: t('admin.manageUsers.subrolePhotographer', 'Photographer') },
+        { value: 'Band', label: t('admin.manageUsers.subroleBand', 'Musician / Band') },
+        { value: 'Artist', label: t('admin.manageUsers.subroleOtherArtist', 'Other Artist') },
     ];
 
     const VENDOR_SUBROLES = [
-        { value: 'food', label: 'Food Vendor' },
-        { value: 'beverage', label: 'Beverage' },
-        { value: 'merch', label: 'Retail & Merch' },
-        { value: 'service', label: 'Services' },
-        { value: 'other', label: 'Other' },
+        { value: 'food', label: t('admin.manageUsers.subroleFoodVendor', 'Food Vendor') },
+        { value: 'beverage', label: t('admin.manageUsers.subroleBeverage', 'Beverage') },
+        { value: 'merch', label: t('admin.manageUsers.subroleMerch', 'Retail & Merch') },
+        { value: 'service', label: t('admin.manageUsers.subroleService', 'Services') },
+        { value: 'other', label: t('admin.manageUsers.subroleOther', 'Other') },
     ];
 
     const BUSINESS_SUBROLES = [
-        { value: 'organizer', label: 'Event Organizer' },
-        { value: 'club', label: 'Club' },
-        { value: 'bar', label: 'Bar' },
-        { value: 'lounge', label: 'Lounge' },
-        { value: 'restaurant', label: 'Restaurant' },
-        { value: 'venue', label: 'Venue' },
+        { value: 'organizer', label: t('admin.manageUsers.subroleOrganizer', 'Event Organizer') },
+        { value: 'club', label: t('admin.manageUsers.subroleClub', 'Club') },
+        { value: 'bar', label: t('admin.manageUsers.subroleBar', 'Bar') },
+        { value: 'lounge', label: t('admin.manageUsers.subroleLounge', 'Lounge') },
+        { value: 'restaurant', label: t('admin.manageUsers.subroleRestaurant', 'Restaurant') },
+        { value: 'venue', label: t('admin.manageUsers.subroleVenue', 'Venue') },
     ];
 
     const handleEditRole = async (
@@ -289,8 +289,8 @@ const ManageUsers = () => {
                 const subLabel = subrolePayload?.artist_type || subrolePayload?.vendor_type || subrolePayload?.business_type;
                 toast.success(
                     subLabel
-                        ? `Updated role to ${newRole} (${subLabel})`
-                        : (t('admin.manageUsers.userRoleUpdated') || 'User role updated')
+                        ? t('admin.manageUsers.roleUpdatedWithSub', 'Updated role to {{role}} ({{sub}})', { role: newRole, sub: subLabel })
+                        : t('admin.manageUsers.userRoleUpdated', 'User role updated')
                 );
                 loadUsers();
             } else {
@@ -307,7 +307,7 @@ const ManageUsers = () => {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <AdminPageHeader chip="Management" title={t('admin.manageUsers.title')} subtitle={t('admin.manageUsers.subtitle')} />
+                <AdminPageHeader chip={t('admin.manageUsers.chipManagement', 'Management')} title={t('admin.manageUsers.title')} subtitle={t('admin.manageUsers.subtitle')} />
                 <button
                     onClick={() => setShowInviteModal(true)}
                     className="px-4 py-2 bg-[#d3da0c] text-black font-extrabold rounded-xl hover:bg-[#b8be0a] transition-colors flex items-center gap-2 shadow-md shadow-[#d3da0c]/20 text-xs sm:text-sm"
@@ -335,20 +335,19 @@ const ManageUsers = () => {
                         className="w-full sm:w-auto px-3 sm:px-4 py-2.5 sm:py-3 bg-white dark:bg-[#0F140D] border border-black/10 dark:border-[#1F261E] rounded-xl text-[#020b00] dark:text-white text-sm focus:border-[#d3da0c] focus:outline-none"
                     >
                         <option value="" className="bg-white dark:bg-[#0F140D]">{t('admin.manageUsers.allRoles')}</option>
-                        <option value="user" className="bg-white dark:bg-[#0F140D]">User</option>
-                        <option value="business" className="bg-white dark:bg-[#0F140D]">Business</option>
-                        <option value="vendor" className="bg-white dark:bg-[#0F140D]">Vendor</option>
-                        <option value="artist" className="bg-white dark:bg-[#0F140D]">Artist</option>
-                        <option value="organizer" className="bg-white dark:bg-[#0F140D]">Organizer</option>
-                        <option value="admin" className="bg-white dark:bg-[#0F140D]">Admin</option>
-                        {isSuperAdmin && <option value="super_admin" className="bg-white dark:bg-[#0F140D]">Super Admin</option>}
+                        <option value="user" className="bg-white dark:bg-[#0F140D]">{t('admin.manageUsers.roleUser', 'User')}</option>
+                        <option value="business" className="bg-white dark:bg-[#0F140D]">{t('admin.manageUsers.roleBusiness', 'Business')}</option>
+                        <option value="artist" className="bg-white dark:bg-[#0F140D]">{t('admin.manageUsers.roleArtist', 'Artist')}</option>
+                        <option value="organizer" className="bg-white dark:bg-[#0F140D]">{t('admin.manageUsers.roleOrganizer', 'Organizer')}</option>
+                        <option value="admin" className="bg-white dark:bg-[#0F140D]">{t('admin.manageUsers.roleAdmin', 'Admin')}</option>
+                        {isSuperAdmin && <option value="super_admin" className="bg-white dark:bg-[#0F140D]">{t('admin.manageUsers.roleSuperAdmin', 'Super Admin')}</option>}
                     </select>
                     <select
                         value={cityFilter}
                         onChange={(e) => setCityFilter(e.target.value)}
                         className="w-full sm:w-auto px-3 sm:px-4 py-2.5 sm:py-3 bg-white dark:bg-[#0F140D] border border-black/10 dark:border-[#1F261E] rounded-xl text-[#020b00] dark:text-white text-sm focus:border-[#d3da0c] focus:outline-none"
                     >
-                        <option value="" className="bg-white dark:bg-[#0F140D]">{t('admin.manageUsers.allCities') || 'All Cities'}</option>
+                        <option value="" className="bg-white dark:bg-[#0F140D]">{t('admin.manageUsers.allCities', 'All Cities')}</option>
                         {cities.map((city) => (
                             <option key={city.id} value={city.id} className="bg-white dark:bg-[#0F140D]">{city.name}</option>
                         ))}
@@ -365,11 +364,11 @@ const ManageUsers = () => {
             </div>
 
             {/* Active filtered count */}
-            <div className="flex items-center justify-between text-xs font-semibold text-gray-500 dark:text-[#9CA3AF] px-1">
-                <span>{filteredUsers.length} users</span>
+            <div className="flex items-center justify-between text-xs font-semibold text-gray-500 dark:text-[#9AA89A] px-1">
+                <span>{t('admin.manageUsers.usersCount', '{{count}} users', { count: filteredUsers.length })}</span>
             </div>
 
-            <div className="bg-white dark:bg-[#111111] rounded-2xl overflow-hidden border border-black/8 dark:border-white/10 shadow-xs dark:shadow-none">
+            <div className="bg-white dark:bg-[#111111] rounded-2xl overflow-hidden border border-black/8 dark:border-[#D4E600]/[0.14] shadow-xs dark:shadow-none">
                 {isLoading ? (
                     <div className="flex justify-center py-20">
                         <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
@@ -409,7 +408,7 @@ const ManageUsers = () => {
                                         </div>
                                         <div className="min-w-0 flex-1">
                                             <p className="text-[#020b00] dark:text-white font-semibold text-sm truncate">
-                                                {`${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Unknown'}
+                                                {`${user.first_name || ''} ${user.last_name || ''}`.trim() || t('admin.manageUsers.unknownName', 'Unknown')}
                                             </p>
                                             <p className="text-gray-500 dark:text-gray-400 text-xs truncate">{user.email}</p>
                                         </div>
@@ -435,37 +434,23 @@ const ManageUsers = () => {
                                             disabled={actionLoading === `edit-${user.id}` || user.role === 'super_admin' || (user.role === 'admin' && !isSuperAdmin)}
                                             className={`px-2.5 py-1 rounded-lg text-[0.6875rem] uppercase tracking-wider border-0 ${getRoleColor(user.role)} disabled:opacity-50`}
                                         >
-                                            <option value="user" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">User</option>
-                                            <option value="business" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Business</option>
-                                            <option value="vendor" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Vendor</option>
-                                            <option value="artist" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Artist</option>
-                                            <option value="organizer" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Organizer</option>
-                                            <option value="admin" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Admin</option>
-                                            {isSuperAdmin && <option value="super_admin" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Super Admin</option>}
+                                            <option value="user" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleUser', 'User')}</option>
+                                            <option value="business" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleBusiness', 'Business')}</option>
+                                            <option value="artist" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleArtist', 'Artist')}</option>
+                                            <option value="organizer" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleOrganizer', 'Organizer')}</option>
+                                            <option value="admin" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleAdmin', 'Admin')}</option>
+                                            {isSuperAdmin && <option value="super_admin" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleSuperAdmin', 'Super Admin')}</option>}
                                         </select>
                                         {user.role === 'artist' && (
                                             <select
                                                 value={user.artist_profile?.artist_type || 'Artist'}
                                                 onChange={(e) => handleEditRole(user.id, 'artist', { artist_type: e.target.value })}
                                                 disabled={actionLoading === `edit-${user.id}`}
-                                                aria-label="Artist subrole"
-                                                className="px-2 py-1 rounded-lg text-[0.6875rem] bg-white/5 border border-white/10 text-gray-200 disabled:opacity-50"
+                                                aria-label={t('admin.manageUsers.artistSubroleAria', 'Artist subrole')}
+                                                className="px-2 py-1 rounded-lg text-[0.6875rem] bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-[#D4E600]/[0.14] text-[#020b00] dark:text-gray-200 disabled:opacity-50"
                                             >
                                                 {ARTIST_SUBROLES.map(opt => (
-                                                    <option key={opt.value} value={opt.value} className="bg-[#111111] text-white">{opt.label}</option>
-                                                ))}
-                                            </select>
-                                        )}
-                                        {user.role === 'vendor' && (
-                                            <select
-                                                value={(user.vendor_profile?.vendor_type || user.vendor_profile?.category || 'other').toLowerCase()}
-                                                onChange={(e) => handleEditRole(user.id, 'vendor', { vendor_type: e.target.value })}
-                                                disabled={actionLoading === `edit-${user.id}`}
-                                                aria-label="Vendor subrole"
-                                                className="px-2 py-1 rounded-lg text-[0.6875rem] bg-white/5 border border-white/10 text-gray-200 disabled:opacity-50"
-                                            >
-                                                {VENDOR_SUBROLES.map(opt => (
-                                                    <option key={opt.value} value={opt.value} className="bg-[#111111] text-white">{opt.label}</option>
+                                                    <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{opt.label}</option>
                                                 ))}
                                             </select>
                                         )}
@@ -474,11 +459,11 @@ const ManageUsers = () => {
                                                 value={(user.business_profile?.business_type || 'organizer').toLowerCase()}
                                                 onChange={(e) => handleEditRole(user.id, user.role, { business_type: e.target.value })}
                                                 disabled={actionLoading === `edit-${user.id}`}
-                                                aria-label="Business subrole"
-                                                className="px-2 py-1 rounded-lg text-[0.6875rem] bg-white/5 border border-white/10 text-gray-200 disabled:opacity-50"
+                                                aria-label={t('admin.manageUsers.businessSubroleAria', 'Business subrole')}
+                                                className="px-2 py-1 rounded-lg text-[0.6875rem] bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-[#D4E600]/[0.14] text-[#020b00] dark:text-gray-200 disabled:opacity-50"
                                             >
                                                 {BUSINESS_SUBROLES.map(opt => (
-                                                    <option key={opt.value} value={opt.value} className="bg-[#111111] text-white">{opt.label}</option>
+                                                    <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{opt.label}</option>
                                                 ))}
                                             </select>
                                         )}
@@ -500,13 +485,13 @@ const ManageUsers = () => {
                                         className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-neutral-100 dark:bg-white/[0.06] text-xs font-semibold text-[#020b00] dark:text-white active:scale-95 transition-all"
                                     >
                                         <Eye className="w-3.5 h-3.5 text-[#d3da0c]" />
-                                        Details
+                                        {t('admin.manageUsers.detailsButton', 'Details')}
                                     </button>
                                     <button
                                         onClick={() => handleToggleVerification(user.id, !!user.is_verified)}
                                         disabled={actionLoading === `verify-${user.id}` || user.role === 'super_admin' || (user.role === 'admin' && !isSuperAdmin)}
                                         className={`p-2.5 rounded-xl transition-colors disabled:opacity-50 ${user.is_verified ? 'bg-[#d3da0c]/20 text-yellow-700 dark:text-[#d3da0c]' : 'bg-neutral-100 dark:bg-white/[0.06] text-gray-500 dark:text-gray-400'}`}
-                                        aria-label="Toggle verification"
+                                        aria-label={t('admin.manageUsers.toggleVerificationAria', 'Toggle verification')}
                                     >
                                         {actionLoading === `verify-${user.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Award className="w-4 h-4" />}
                                     </button>
@@ -527,15 +512,15 @@ const ManageUsers = () => {
                                                 }
                                             }}
                                             className="p-2.5 bg-green-500/10 text-green-600 dark:text-green-400 rounded-xl"
-                                            aria-label="Restore access"
+                                            aria-label={t('admin.manageUsers.restoreAccessTitle', 'Restore access')}
                                         >
                                             <Unlock className="w-4 h-4" />
                                         </button>
                                     ) : (
                                         <button
                                             onClick={async () => {
-                                                if (user.role === 'super_admin') return toast.error('Cannot freeze super admin');
-                                                if (user.role === 'admin' && !isSuperAdmin) return toast.error('Cannot freeze another admin');
+                                                if (user.role === 'super_admin') return toast.error(t('admin.manageUsers.cannotFreezeSuperAdmin', 'Cannot freeze super admin'));
+                                                if (user.role === 'admin' && !isSuperAdmin) return toast.error(t('admin.manageUsers.cannotFreezeAdmin', 'Cannot freeze another admin'));
                                                 freezeUser(session?.access_token || '', user.id);
                                                 try {
                                                     const token = session?.access_token;
@@ -551,7 +536,7 @@ const ManageUsers = () => {
                                             }}
                                             disabled={user.role === 'super_admin' || (user.role === 'admin' && !isSuperAdmin)}
                                             className="p-2.5 bg-red-500/10 text-red-500 rounded-xl disabled:opacity-50"
-                                            aria-label="Suspend user"
+                                            aria-label={t('admin.manageUsers.suspendUserAria', 'Suspend user')}
                                         >
                                             <Lock className="w-4 h-4" />
                                         </button>
@@ -560,7 +545,7 @@ const ManageUsers = () => {
                                         onClick={() => handleDeleteUser(user.id)}
                                         disabled={actionLoading === `delete-${user.id}` || user.role === 'super_admin' || (user.role === 'admin' && !isSuperAdmin)}
                                         className="p-2.5 bg-neutral-100 dark:bg-white/[0.06] text-gray-500 hover:text-red-500 rounded-xl disabled:opacity-50"
-                                        aria-label="Delete user"
+                                        aria-label={t('admin.manageUsers.deleteUserTitle', 'Delete user')}
                                     >
                                         {actionLoading === `delete-${user.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                                     </button>
@@ -573,7 +558,7 @@ const ManageUsers = () => {
                     <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
-                            <tr className="border-b border-black/8 dark:border-white/10 bg-neutral-50 dark:bg-white/5">
+                            <tr className="border-b border-black/8 dark:border-[#D4E600]/[0.14] bg-neutral-50 dark:bg-white/5">
                                 <th className="px-6 py-4 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">{t('admin.manageUsers.identityHeader')}</th>
                                 <th className="px-6 py-4 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">{t('admin.manageUsers.accessLevelHeader')}</th>
                                 <th className="px-6 py-4 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">{t('admin.manageUsers.cityHeader') || 'City'}</th>
@@ -589,7 +574,7 @@ const ManageUsers = () => {
                                          <div 
                                             onClick={() => handleViewUserCard(user.id)}
                                             className="flex items-center gap-4 cursor-pointer group"
-                                            title="Click to view detailed user card"
+                                            title={t('admin.manageUsers.viewDetailedUserCardTitle', 'Click to view detailed user card')}
                                          >
                                             <div className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-white/5 flex items-center justify-center text-gray-500 dark:text-gray-400 relative overflow-hidden group-hover:ring-2 group-hover:ring-[#d3da0c] transition-all">
                                                 {user.avatar_url ? (
@@ -605,7 +590,7 @@ const ManageUsers = () => {
                                             </div>
                                             <div>
                                                 <p className="text-[#020b00] dark:text-white font-medium group-hover:text-[#d3da0c] transition-colors flex items-center gap-1.5">
-                                                    {`${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Unknown'}
+                                                    {`${user.first_name || ''} ${user.last_name || ''}`.trim() || t('admin.manageUsers.unknownName', 'Unknown')}
                                                     <Eye className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#d3da0c] transition-opacity" />
                                                 </p>
                                                 <p className="text-gray-500 dark:text-gray-400 text-xs">{user.email}</p>
@@ -620,13 +605,12 @@ const ManageUsers = () => {
                                                 disabled={actionLoading === `edit-${user.id}` || user.role === 'super_admin' || (user.role === 'admin' && !isSuperAdmin)}
                                                 className={`px-2.5 py-1 rounded text-[0.6875rem] uppercase tracking-wider border-0 cursor-pointer ${getRoleColor(user.role)} disabled:opacity-50`}
                                             >
-                                                <option value="user" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">User</option>
-                                                <option value="business" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Business</option>
-                                                <option value="vendor" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Vendor</option>
-                                                <option value="artist" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Artist</option>
-                                                <option value="organizer" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Organizer</option>
-                                                <option value="admin" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Admin</option>
-                                                {isSuperAdmin && <option value="super_admin" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Super Admin</option>}
+                                                <option value="user" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleUser', 'User')}</option>
+                                                <option value="business" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleBusiness', 'Business')}</option>
+                                                <option value="artist" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleArtist', 'Artist')}</option>
+                                                <option value="organizer" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleOrganizer', 'Organizer')}</option>
+                                                <option value="admin" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleAdmin', 'Admin')}</option>
+                                                {isSuperAdmin && <option value="super_admin" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleSuperAdmin', 'Super Admin')}</option>}
                                             </select>
 
                                             {user.role === 'artist' && (
@@ -634,25 +618,11 @@ const ManageUsers = () => {
                                                     value={user.artist_profile?.artist_type || 'Artist'}
                                                     onChange={(e) => handleEditRole(user.id, 'artist', { artist_type: e.target.value })}
                                                     disabled={actionLoading === `edit-${user.id}`}
-                                                    aria-label="Artist subrole"
-                                                    className="px-2 py-1 rounded text-[0.6875rem] bg-white/[0.04] border border-white/[0.1] text-gray-200 cursor-pointer focus:border-[#d3da0c]/60 focus:outline-none disabled:opacity-50"
+                                                    aria-label={t('admin.manageUsers.artistSubroleAria', 'Artist subrole')}
+                                                    className="px-2 py-1 rounded text-[0.6875rem] bg-neutral-100 dark:bg-white/[0.04] border border-black/10 dark:border-white/[0.1] text-[#020b00] dark:text-gray-200 cursor-pointer focus:border-[#d3da0c]/60 focus:outline-none disabled:opacity-50"
                                                 >
                                                     {ARTIST_SUBROLES.map(opt => (
-                                                        <option key={opt.value} value={opt.value} className="bg-[#111111] text-white">{opt.label}</option>
-                                                    ))}
-                                                </select>
-                                            )}
-
-                                            {user.role === 'vendor' && (
-                                                <select
-                                                    value={(user.vendor_profile?.vendor_type || user.vendor_profile?.category || 'other').toLowerCase()}
-                                                    onChange={(e) => handleEditRole(user.id, 'vendor', { vendor_type: e.target.value })}
-                                                    disabled={actionLoading === `edit-${user.id}`}
-                                                    aria-label="Vendor subrole"
-                                                    className="px-2 py-1 rounded text-[0.6875rem] bg-white/[0.04] border border-white/[0.1] text-gray-200 cursor-pointer focus:border-[#d3da0c]/60 focus:outline-none disabled:opacity-50"
-                                                >
-                                                    {VENDOR_SUBROLES.map(opt => (
-                                                        <option key={opt.value} value={opt.value} className="bg-[#111111] text-white">{opt.label}</option>
+                                                        <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{opt.label}</option>
                                                     ))}
                                                 </select>
                                             )}
@@ -662,11 +632,11 @@ const ManageUsers = () => {
                                                     value={(user.business_profile?.business_type || 'organizer').toLowerCase()}
                                                     onChange={(e) => handleEditRole(user.id, user.role, { business_type: e.target.value })}
                                                     disabled={actionLoading === `edit-${user.id}`}
-                                                    aria-label="Business subrole"
-                                                    className="px-2 py-1 rounded text-[0.6875rem] bg-white/[0.04] border border-white/[0.1] text-gray-200 cursor-pointer focus:border-[#d3da0c]/60 focus:outline-none disabled:opacity-50"
+                                                    aria-label={t('admin.manageUsers.businessSubroleAria', 'Business subrole')}
+                                                    className="px-2 py-1 rounded text-[0.6875rem] bg-neutral-100 dark:bg-white/[0.04] border border-black/10 dark:border-white/[0.1] text-[#020b00] dark:text-gray-200 cursor-pointer focus:border-[#d3da0c]/60 focus:outline-none disabled:opacity-50"
                                                 >
                                                     {BUSINESS_SUBROLES.map(opt => (
-                                                        <option key={opt.value} value={opt.value} className="bg-[#111111] text-white">{opt.label}</option>
+                                                        <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{opt.label}</option>
                                                     ))}
                                                 </select>
                                             )}
@@ -703,7 +673,7 @@ const ManageUsers = () => {
                                             <button
                                                 onClick={() => handleViewUserCard(user.id)}
                                                 className="p-2 rounded-lg bg-neutral-100 dark:bg-white/5 text-gray-700 dark:text-gray-300 hover:text-[#d3da0c] hover:bg-[#d3da0c]/10 transition-colors"
-                                                title="View User Card & Performance"
+                                                title={t('admin.manageUsers.viewCardPerformanceTitle', 'View User Card & Performance')}
                                             >
                                                 <Eye className="w-4 h-4" />
                                             </button>
@@ -748,8 +718,8 @@ const ManageUsers = () => {
                                             ) : (
                                                 <button
                                                     onClick={async () => {
-                                                        if (user.role === 'super_admin') return toast.error('Cannot freeze super admin');
-                                                        if (user.role === 'admin' && !isSuperAdmin) return toast.error('Cannot freeze another admin');
+                                                        if (user.role === 'super_admin') return toast.error(t('admin.manageUsers.cannotFreezeSuperAdmin', 'Cannot freeze super admin'));
+                                                        if (user.role === 'admin' && !isSuperAdmin) return toast.error(t('admin.manageUsers.cannotFreezeAdmin', 'Cannot freeze another admin'));
                                                         freezeUser(session?.access_token || '', user.id);
                                                         try {
                                                             const token = session?.access_token;
@@ -781,7 +751,7 @@ const ManageUsers = () => {
                 )}
             </div>
 
-            <div className="flex items-center justify-between p-6 bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/10 shadow-xs dark:shadow-none">
+            <div className="flex items-center justify-between p-6 bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-[#D4E600]/[0.14] shadow-xs dark:shadow-none">
                 <div className="flex items-center gap-3">
                     <div className="p-2 bg-blue-500/20 text-blue-600 dark:text-blue-400 rounded-lg">
                         <Mail className="w-5 h-5" />
@@ -793,7 +763,7 @@ const ManageUsers = () => {
                 </div>
                 <button
                     onClick={() => setShowBroadcastModal(true)}
-                    className="px-4 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-lg hover:bg-neutral-200 dark:hover:bg-white/10 transition-colors text-xs font-bold uppercase tracking-widest"
+                    className="px-4 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-[#D4E600]/[0.14] text-[#020b00] dark:text-white rounded-lg hover:bg-neutral-200 dark:hover:bg-white/10 transition-colors text-xs font-bold uppercase tracking-widest"
                 >
                     {t('admin.manageUsers.draftMessage')}
                 </button>
@@ -802,7 +772,7 @@ const ManageUsers = () => {
             {/* Invite User Modal */}
             {showInviteModal && (
                 <div className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-xs flex items-center justify-center z-[80] p-4">
-                    <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl p-6 w-full max-w-md shadow-2xl">
+                    <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-2xl p-6 w-full max-w-md shadow-2xl">
                         <div className="flex items-center justify-between mb-6">
                             <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('admin.manageUsers.inviteNewUser')}</h3>
                             <button
@@ -819,7 +789,7 @@ const ManageUsers = () => {
                                     type="email"
                                     value={inviteForm.email}
                                     onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
-                                    className="w-full px-4 py-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none"
+                                    className="w-full px-4 py-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-[#D4E600]/[0.14] rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none"
                                     required
                                 />
                             </div>
@@ -830,7 +800,7 @@ const ManageUsers = () => {
                                         type="text"
                                         value={inviteForm.first_name}
                                         onChange={(e) => setInviteForm({ ...inviteForm, first_name: e.target.value })}
-                                        className="w-full px-4 py-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none"
+                                        className="w-full px-4 py-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-[#D4E600]/[0.14] rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none"
                                     />
                                 </div>
                                 <div>
@@ -839,7 +809,7 @@ const ManageUsers = () => {
                                         type="text"
                                         value={inviteForm.last_name}
                                         onChange={(e) => setInviteForm({ ...inviteForm, last_name: e.target.value })}
-                                        className="w-full px-4 py-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none"
+                                        className="w-full px-4 py-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-[#D4E600]/[0.14] rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none"
                                     />
                                 </div>
                             </div>
@@ -848,14 +818,13 @@ const ManageUsers = () => {
                                 <select
                                     value={inviteForm.role}
                                     onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value })}
-                                    className="w-full px-4 py-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none"
+                                    className="w-full px-4 py-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-[#D4E600]/[0.14] rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none"
                                 >
-                                    <option value="user" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">User</option>
-                                    <option value="business" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Business</option>
-                                    <option value="vendor" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Vendor</option>
-                                    <option value="artist" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Artist</option>
-                                    <option value="organizer" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Organizer</option>
-                                    <option value="admin" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Admin</option>
+                                    <option value="user" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleUser', 'User')}</option>
+                                    <option value="business" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleBusiness', 'Business')}</option>
+                                    <option value="artist" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleArtist', 'Artist')}</option>
+                                    <option value="organizer" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleOrganizer', 'Organizer')}</option>
+                                    <option value="admin" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.manageUsers.roleAdmin', 'Admin')}</option>
                                 </select>
                             </div>
                             <button
@@ -874,7 +843,7 @@ const ManageUsers = () => {
             {/* Broadcast Modal */}
             {showBroadcastModal && (
                 <div className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-xs flex items-center justify-center z-[80] p-4">
-                    <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+                    <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-2xl p-6 w-full max-w-lg shadow-2xl">
                         <div className="flex items-center justify-between mb-6">
                             <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('admin.manageUsers.broadcastMessageTitle')}</h3>
                             <button
@@ -891,7 +860,7 @@ const ManageUsers = () => {
                                     type="text"
                                     value={broadcastSubject}
                                     onChange={(e) => setBroadcastSubject(e.target.value)}
-                                    className="w-full px-4 py-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none"
+                                    className="w-full px-4 py-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-[#D4E600]/[0.14] rounded-lg text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none"
                                     placeholder={t('admin.manageUsers.subjectPlaceholder') || 'Announcement from Sound It'}
                                 />
                             </div>
@@ -901,7 +870,7 @@ const ManageUsers = () => {
                                     value={broadcastMessage}
                                     onChange={(e) => setBroadcastMessage(e.target.value)}
                                     rows={4}
-                                    className="w-full px-4 py-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none resize-none"
+                                    className="w-full px-4 py-2 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-[#D4E600]/[0.14] rounded-lg text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none resize-none"
                                     placeholder={t('admin.manageUsers.broadcastPlaceholder')}
                                     required
                                 />

@@ -272,7 +272,7 @@ const UserDashboard = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pt-24 px-4 py-6 lg:p-10 lg:pt-28 transition-colors">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pt-24 px-4 py-6 lg:p-10 lg:pt-28 transition-colors">
       <div className="flex flex-col items-start justify-between gap-4 mb-8 lg:flex-row lg:items-end lg:gap-8 lg:mb-12">
         <div className="flex items-center gap-4 lg:gap-8">
           <div className="relative group">
@@ -336,8 +336,8 @@ const UserDashboard = () => {
           <Link to="/user/profile">
             <button className="flex items-center gap-2 px-3 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl text-gray-800 dark:text-white font-semibold text-xs lg:px-8 lg:py-4 lg:rounded-2xl lg:text-sm hover:bg-neutral-200 dark:hover:bg-white/10 transition-all">
               <Edit className="w-4 h-4 lg:w-5 lg:h-5" />
-              <span className="hidden lg:inline">{t('user.dashboard.editProfile')}</span>
-              <span className="lg:hidden">Edit</span>
+              <span className="hidden lg:inline">{t('user.dashboard.editProfile', 'Edit Profile')}</span>
+              <span className="lg:hidden">{t('user.dashboard.editShort', 'Edit')}</span>
             </button>
           </Link>
         </div>
@@ -345,9 +345,9 @@ const UserDashboard = () => {
 
       <div className="flex w-full gap-1 lg:gap-2 mb-6 bg-neutral-100 dark:bg-[#111111] p-1.5 rounded-2xl border border-black/8 dark:border-white/5 shadow-xs dark:shadow-2xl">
         {[
-          { id: 'explore', label: t('user.dashboard.exploreHub'), icon: Compass },
-          { id: 'tickets', label: t('user.dashboard.myTickets'), icon: Ticket },
-          { id: 'bookings', label: 'My Bookings', icon: Calendar },
+          { id: 'explore', label: t('user.dashboard.exploreHub', 'Explore Hub'), icon: Compass },
+          { id: 'tickets', label: t('user.dashboard.myTickets', 'My Tickets'), icon: Ticket },
+          { id: 'bookings', label: t('user.dashboard.myBookings', 'My Bookings'), icon: Calendar },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -427,7 +427,7 @@ const UserDashboard = () => {
                     <Link to="/events">
                       <motion.div
                         whileHover={{ scale: 1.02 }}
-                        className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 group hover:border-[#020b00]/30 dark:hover:border-[#d3da0c]/30 shadow-xs dark:shadow-none transition-all cursor-pointer"
+                        className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 group hover:border-[#020b00]/30 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none transition-all cursor-pointer"
                       >
                         <div className="flex items-center gap-4">
                           <div className="w-11 h-11 lg:w-20 lg:h-20 rounded-xl lg:rounded-2xl bg-black/5 dark:bg-[#d3da0c]/15 flex items-center justify-center shrink-0">
@@ -443,7 +443,7 @@ const UserDashboard = () => {
                     <Link to="/artists">
                       <motion.div
                         whileHover={{ scale: 1.02 }}
-                        className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 group hover:border-[#020b00]/30 dark:hover:border-[#d3da0c]/30 shadow-xs dark:shadow-none transition-all cursor-pointer"
+                        className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 group hover:border-[#020b00]/30 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none transition-all cursor-pointer"
                       >
                         <div className="flex items-center gap-4">
                           <div className="w-11 h-11 lg:w-20 lg:h-20 rounded-xl lg:rounded-2xl bg-black/5 dark:bg-[#d3da0c]/15 flex items-center justify-center shrink-0">
@@ -632,7 +632,7 @@ const UserDashboard = () => {
                           </div>
                         </div>
                         {booking.artist?.deposit_eligible === false && booking.payment_status === 'pending' && (
-                          <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">This artist cannot currently receive deposits through Sound It. Your booking request remains active.</p>
+                          <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">{t('user.dashboard.depositNotEligibleNotice', 'This artist cannot currently receive deposits through Sound It. Your booking request remains active.')}</p>
                         )}
                         {canUpload && (
                           <button
@@ -704,8 +704,8 @@ const UserDashboard = () => {
               </div>
               <div>
                 <label className="text-gray-700 dark:text-white/60 text-sm font-medium block mb-2">
-                  {t('eventDetail.paymentReference')} 
-                  <span className="ml-1 text-[#020b00] dark:text-[#d3da0c] font-semibold">(Optional - We will try to auto-detect)</span>
+                  {t('eventDetail.paymentReference', 'Payment Reference')} 
+                  <span className="ml-1 text-[#020b00] dark:text-[#d3da0c] font-semibold">{t('user.dashboard.optionalAutoDetect', '(Optional - We will try to auto-detect)')}</span>
                 </label>
                 <input
                   type="text"

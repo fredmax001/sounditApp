@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { lockBodyScroll } from '@/lib/scrollLock';
 import {
@@ -16,6 +17,9 @@ import {
   Youtube,
 } from 'lucide-react';
 import { useHaptic } from '@/hooks/useHaptic';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
+import { useThemeStore } from '@/store/themeStore';
 
 interface MoreMenuSheetProps {
   isOpen: boolean;
@@ -35,13 +39,18 @@ const XTwitterIcon = ({ className }: { className?: string }) => (
 );
 
 export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { trigger } = useHaptic();
+  const { isDark } = useThemeStore();
 
   useEffect(() => {
     if (!isOpen) return;
+    if (Capacitor.isNativePlatform()) {
+      StatusBar.setStyle({ style: isDark ? StatusBarStyle.Dark : StatusBarStyle.Light }).catch(() => undefined);
+    }
     return lockBodyScroll();
-  }, [isOpen]);
+  }, [isOpen, isDark]);
 
   // Collapsible state matching Image 2 reference: Company & Support open, Ecosystem collapsed
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
@@ -68,21 +77,21 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose })
 
   // 1. COMPANY (FIRST)
   const companyItems = [
-    { label: 'About Us', path: '/about' },
-    { label: 'Get the App', path: '/download' },
-    { label: 'Careers', path: '/careers' },
-    { label: 'Press', path: '/press' },
-    { label: 'Contact', path: '/contact' },
+    { label: t('nav.aboutUs', 'About Us'), path: '/about' },
+    { label: t('nav.getApp', 'Get the App'), path: '/download' },
+    { label: t('nav.careers', 'Careers'), path: '/careers' },
+    { label: t('nav.press', 'Press'), path: '/press' },
+    { label: t('nav.contact', 'Contact'), path: '/contact' },
   ];
 
   // 2. SUPPORT & LEGAL (SECOND)
   const supportLegalItems = [
-    { label: 'Help Center', path: '/help' },
-    { label: 'Terms of Service', path: '/terms' },
-    { label: 'Privacy Policy', path: '/privacy' },
-    { label: 'Refund Policy', path: '/refund-policy' },
-    { label: 'User Agreement', path: '/user-agreement' },
-    { label: 'Organizer Agreement', path: '/organizer-agreement' },
+    { label: t('nav.helpCenter', 'Help Center'), path: '/help' },
+    { label: t('nav.termsOfService', 'Terms of Service'), path: '/terms' },
+    { label: t('nav.privacyPolicy', 'Privacy Policy'), path: '/privacy' },
+    { label: t('nav.refundPolicy', 'Refund Policy'), path: '/refund-policy' },
+    { label: t('nav.userAgreement', 'User Agreement'), path: '/user-agreement' },
+    { label: t('nav.organizerAgreement', 'Organizer Agreement'), path: '/organizer-agreement' },
   ];
 
   // 3. ECOSYSTEM (LAST - BELOW THE OTHER TWO)
@@ -108,52 +117,57 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose })
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
+          {/* Backdrop — semi-transparent light scrim in Light Mode so top StatusBar time/signal stays crisp */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/80 backdrop-blur-md z-[70]"
+            className="fixed inset-0 bg-[rgba(6,13,6,0.35)] dark:bg-black/80 backdrop-blur-md z-[90]"
           />
 
-          {/* Bottom Sheet Drawer matching exact reference visual */}
+          {/* Bottom Sheet Drawer (layered cleanly above bottom tab bar) */}
           <motion.div
             data-modal-open="true"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 320 }}
-            className="fixed inset-x-0 bottom-0 z-[80] max-h-[88dvh] sm:max-w-md sm:mx-auto rounded-t-[1.75rem] bg-[#020b00] border-t border-white/10 shadow-[0_-10px_40px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-white"
+            className="fixed inset-x-0 bottom-0 z-[95] max-h-[88dvh] sm:max-w-md sm:mx-auto rounded-t-[1.75rem] bg-[#F4F6F0] dark:bg-[#0D160D] border-t border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] shadow-[0_-10px_40px_rgba(6,13,6,0.18)] dark:shadow-[0_-10px_40px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-[#060D06] dark:text-white"
             style={{
               paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
             }}
           >
             {/* Grab Handle */}
             <div className="pt-3 pb-1 flex justify-center shrink-0">
-              <div className="w-10 h-1 rounded-full bg-white/20" />
+              <div className="w-10 h-1 rounded-full bg-[#060D06]/20 dark:bg-white/20" />
             </div>
 
             {/* Header: [SOUND IT Logo] | More [X] */}
-            <div className="flex items-center justify-between px-5 py-3 border-b border-white/10 shrink-0">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] shrink-0">
               <div className="flex items-center gap-2.5">
+                <img
+                  src="/logo-light.png"
+                  alt="SOUND IT"
+                  className="h-5 sm:h-6 w-auto object-contain block dark:hidden"
+                />
                 <img
                   src="/intro_sound.png"
                   alt="SOUND IT"
-                  className="h-5 sm:h-6 w-auto object-contain"
+                  className="h-5 sm:h-6 w-auto object-contain hidden dark:block"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = '/logo-dark.png';
                   }}
                 />
-                <span className="text-white/30 text-lg font-light leading-none">|</span>
-                <span className="text-white font-extrabold text-[1.0625rem] tracking-tight">More</span>
+                <span className="text-[#060D06]/25 dark:text-white/30 text-lg font-light leading-none">|</span>
+                <span className="text-[#060D06] dark:text-white font-extrabold text-[1.0625rem] tracking-tight">{t('nav.more', 'More')}</span>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 flex items-center justify-center text-gray-300 hover:text-white transition-all"
-                aria-label="Close menu"
+                className="w-8 h-8 rounded-full bg-white dark:bg-[#142014] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] hover:bg-[#EBF0DC] dark:hover:bg-[#1A291A] active:scale-95 flex items-center justify-center text-[#233818] dark:text-[#D4DDD4] transition-all"
+                aria-label={t('common.close', 'Close')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -161,7 +175,7 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose })
 
             {/* Scrollable Content */}
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-              {/* SECTION 1: ECOSYSTEM (FIRST, matching Image 2 reference) */}
+              {/* SECTION 1: ECOSYSTEM */}
               <div className="space-y-2">
                 <button
                   type="button"
@@ -169,13 +183,13 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose })
                   className="w-full flex items-center justify-between py-1 text-left group"
                 >
                   <div className="flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-[#d3da0c] shrink-0" />
-                    <span className="text-xs font-black uppercase tracking-wider text-[#d3da0c]">
-                      ECOSYSTEM
+                    <Building2 className="w-4 h-4 text-[#233818] dark:text-[#D4E600] shrink-0" />
+                    <span className="text-xs font-black uppercase tracking-wider text-[#233818] dark:text-[#D4E600]">
+                      {t('nav.ecosystem', 'ECOSYSTEM')}
                     </span>
                   </div>
                   <ChevronDown
-                    className={`w-4 h-4 text-[#d3da0c] transition-transform duration-200 ${
+                    className={`w-4 h-4 text-[#233818] dark:text-[#D4E600] transition-transform duration-200 ${
                       openSections.ecosystem ? 'rotate-180' : ''
                     }`}
                   />
@@ -190,18 +204,18 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose })
                       transition={{ duration: 0.2 }}
                       className="overflow-hidden"
                     >
-                      <div className="rounded-2xl bg-[#071205]/90 border border-white/10 overflow-hidden divide-y divide-white/[0.08] shadow-inner">
+                      <div className="rounded-2xl bg-[#F4F6F0] dark:bg-[#060D06] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] overflow-hidden divide-y divide-[rgba(6,13,6,0.08)] dark:divide-[#D4E600]/[0.10] shadow-xs dark:shadow-none">
                         {ecosystemItems.map((item) => (
                           <button
                             key={item.label}
                             type="button"
                             onClick={() => handleExternalNav(item.url)}
-                            className="w-full px-4 py-3 flex items-center justify-between text-left group hover:bg-white/[0.04] active:bg-white/[0.08] transition-colors"
+                            className="w-full px-4 py-3 flex items-center justify-between text-left group hover:bg-[#EBF0DC] active:bg-[#EBF0DC] dark:hover:bg-[#142014] dark:active:bg-[#142014] transition-colors"
                           >
-                            <span className="text-sm font-medium text-white group-hover:text-[#d3da0c] transition-colors">
+                            <span className="text-sm font-medium text-[#060D06] dark:text-white group-hover:font-bold group-active:font-bold transition-all">
                               {item.label}
                             </span>
-                            <ChevronRight className="w-4 h-4 text-gray-500 group-hover:text-[#d3da0c] transition-colors" />
+                            <ChevronRight className="w-4 h-4 text-[#4A554A] dark:text-[#9AA89A] group-hover:text-[#233818] dark:group-hover:text-[#D4E600] transition-colors" />
                           </button>
                         ))}
                       </div>
@@ -210,7 +224,7 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose })
                 </AnimatePresence>
               </div>
 
-              {/* SECTION 2: COMPANY (SECOND, matching Image 2 reference) */}
+              {/* SECTION 2: COMPANY */}
               <div className="space-y-2">
                 <button
                   type="button"
@@ -218,13 +232,13 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose })
                   className="w-full flex items-center justify-between py-1 text-left group"
                 >
                   <div className="flex items-center gap-2">
-                    <LayoutGrid className="w-4 h-4 text-[#d3da0c] shrink-0" />
-                    <span className="text-xs font-black uppercase tracking-wider text-[#d3da0c]">
-                      COMPANY
+                    <LayoutGrid className="w-4 h-4 text-[#233818] dark:text-[#D4E600] shrink-0" />
+                    <span className="text-xs font-black uppercase tracking-wider text-[#233818] dark:text-[#D4E600]">
+                      {t('footer.company.title', 'COMPANY')}
                     </span>
                   </div>
                   <ChevronDown
-                    className={`w-4 h-4 text-[#d3da0c] transition-transform duration-200 ${
+                    className={`w-4 h-4 text-[#233818] dark:text-[#D4E600] transition-transform duration-200 ${
                       openSections.company ? 'rotate-180' : ''
                     }`}
                   />
@@ -239,18 +253,18 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose })
                       transition={{ duration: 0.2 }}
                       className="overflow-hidden"
                     >
-                      <div className="rounded-2xl bg-[#071205]/90 border border-white/10 overflow-hidden divide-y divide-white/[0.08] shadow-inner">
+                      <div className="rounded-2xl bg-[#F4F6F0] dark:bg-[#060D06] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] overflow-hidden divide-y divide-[rgba(6,13,6,0.08)] dark:divide-[#D4E600]/[0.10] shadow-xs dark:shadow-none">
                         {companyItems.map((item) => (
                           <button
                             key={item.label}
                             type="button"
                             onClick={() => handleInternalNav(item.path)}
-                            className="w-full px-4 py-3 flex items-center justify-between text-left group hover:bg-white/[0.04] active:bg-white/[0.08] transition-colors"
+                            className="w-full px-4 py-3 flex items-center justify-between text-left group hover:bg-[#EBF0DC] active:bg-[#EBF0DC] dark:hover:bg-[#142014] dark:active:bg-[#142014] transition-colors"
                           >
-                            <span className="text-sm font-medium text-white group-hover:text-[#d3da0c] transition-colors">
+                            <span className="text-sm font-medium text-[#060D06] dark:text-white group-hover:font-bold group-active:font-bold transition-all">
                               {item.label}
                             </span>
-                            <ChevronRight className="w-4 h-4 text-gray-500 group-hover:text-white transition-colors" />
+                            <ChevronRight className="w-4 h-4 text-[#4A554A] dark:text-[#9AA89A] group-hover:text-[#233818] dark:group-hover:text-white transition-colors" />
                           </button>
                         ))}
                       </div>
@@ -259,7 +273,7 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose })
                 </AnimatePresence>
               </div>
 
-              {/* SECTION 3: SUPPORT & LEGAL (THIRD, matching Image 2 reference) */}
+              {/* SECTION 3: SUPPORT & LEGAL */}
               <div className="space-y-2">
                 <button
                   type="button"
@@ -267,13 +281,13 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose })
                   className="w-full flex items-center justify-between py-1 text-left group"
                 >
                   <div className="flex items-center gap-2">
-                    <Headphones className="w-4 h-4 text-[#d3da0c] shrink-0" />
-                    <span className="text-xs font-black uppercase tracking-wider text-[#d3da0c]">
-                      SUPPORT & LEGAL
+                    <Headphones className="w-4 h-4 text-[#233818] dark:text-[#D4E600] shrink-0" />
+                    <span className="text-xs font-black uppercase tracking-wider text-[#233818] dark:text-[#D4E600]">
+                      {t('nav.supportAndLegal', 'SUPPORT & LEGAL')}
                     </span>
                   </div>
                   <ChevronDown
-                    className={`w-4 h-4 text-[#d3da0c] transition-transform duration-200 ${
+                    className={`w-4 h-4 text-[#233818] dark:text-[#D4E600] transition-transform duration-200 ${
                       openSections.support ? 'rotate-180' : ''
                     }`}
                   />
@@ -288,18 +302,18 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose })
                       transition={{ duration: 0.2 }}
                       className="overflow-hidden"
                     >
-                      <div className="rounded-2xl bg-[#071205]/90 border border-white/10 overflow-hidden divide-y divide-white/[0.08] shadow-inner">
+                      <div className="rounded-2xl bg-[#F4F6F0] dark:bg-[#060D06] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] overflow-hidden divide-y divide-[rgba(6,13,6,0.08)] dark:divide-[#D4E600]/[0.10] shadow-xs dark:shadow-none">
                         {supportLegalItems.map((item) => (
                           <button
                             key={item.label}
                             type="button"
                             onClick={() => handleInternalNav(item.path)}
-                            className="w-full px-4 py-3 flex items-center justify-between text-left group hover:bg-white/[0.04] active:bg-white/[0.08] transition-colors"
+                            className="w-full px-4 py-3 flex items-center justify-between text-left group hover:bg-[#EBF0DC] active:bg-[#EBF0DC] dark:hover:bg-[#142014] dark:active:bg-[#142014] transition-colors"
                           >
-                            <span className="text-sm font-medium text-white group-hover:text-[#d3da0c] transition-colors">
+                            <span className="text-sm font-medium text-[#060D06] dark:text-white group-hover:font-bold group-active:font-bold transition-all">
                               {item.label}
                             </span>
-                            <ChevronRight className="w-4 h-4 text-gray-500 group-hover:text-white transition-colors" />
+                            <ChevronRight className="w-4 h-4 text-[#4A554A] dark:text-[#9AA89A] group-hover:text-[#233818] dark:group-hover:text-white transition-colors" />
                           </button>
                         ))}
                       </div>
@@ -318,7 +332,7 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose })
                         key={item.label}
                         type="button"
                         onClick={() => handleExternalNav(item.url)}
-                        className="w-12 h-12 rounded-2xl bg-black/40 border border-[#d3da0c]/40 hover:border-[#d3da0c] active:scale-95 flex items-center justify-center text-[#d3da0c] transition-all shadow-md"
+                        className="w-12 h-12 rounded-2xl bg-white dark:bg-[#142014] border border-[rgba(6,13,6,0.12)] dark:border-[#D4E600]/40 hover:bg-[#EBF0DC] hover:border-[#233818] dark:hover:border-[#D4E600] active:scale-95 flex items-center justify-center text-[#233818] dark:text-[#D4E600] transition-all shadow-xs dark:shadow-md"
                         aria-label={item.label}
                         title={item.label}
                       >
@@ -327,7 +341,7 @@ export const MoreMenuSheet: React.FC<MoreMenuSheetProps> = ({ isOpen, onClose })
                     );
                   })}
                 </div>
-                <p className="text-xs text-gray-500 font-medium text-center">
+                <p className="text-xs text-[#4A554A] dark:text-[#9AA89A] font-medium text-center">
                   © 2026 Sound It Entertainment
                 </p>
               </div>

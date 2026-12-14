@@ -1,11 +1,251 @@
 # Sound It Platform — Agent Work Log
 
-> This file tracks ongoing audits, fixes, and known issues so agents can resume work without re-discovering the same problems.
+> **New Agents Start Here:** Read [AGENT_HANDOFF.md](./AGENT_HANDOFF.md) (and activate skill `.agents/skills/soundit-dev-handoff/SKILL.md`) for platform architecture, mandatory Light Mode + i18n defaults for new pages, current live state, and exact pickup instructions. This file retains historical session logs.
 
 ---
 
 ## Last Updated
-2026-11-26
+2026-12-08
+
+---
+
+### 217. Cross-Platform Save QR Reliability & Complete Legacy Engine / `provider_coach` Purge (2026-12-08)
+- **Cross-Platform Save QR (`app/src/lib/downloadImage.ts`, `app/src/components/MobileQrPayment.tsx`, `app/ios/App/App/AppDelegate.swift`, `app/ios/App/App/Base.lproj/Main.storyboard`, `app/android/app/src/main/java/com/sounditent/app/SoundItMediaPlugin.java`, `app/android/app/src/main/java/com/sounditent/app/MainActivity.java`, `app/android/app/src/main/AndroidManifest.xml`, `app/src/i18n/locales/*.json`)**:
+  - Wired `handleSaveQR` in `MobileQrPayment.tsx` with `Saving...` / `保存中...` loading state and localized safe-area toasts (`QR code saved` / `二维码已保存`, `QR code saved to Photos` / `二维码已保存至相册`, WeChat long-press prompt `Long-press the QR code to scan or save` / `长按上方二维码即可识别或保存`, and Photos permission error toast).
+  - Implemented `saveQrCodeToDevice` (`downloadImage.ts`): checks WeChat WebView (`/MicroMessenger/i`, keeping native `<img>` tag intact for long-press), renders CORS-fetched/loaded QR onto an offscreen `<canvas>` with `24px` white quiet-zone padding as `image/png`, triggers iOS Safari / standalone PWA Share Sheet (`navigator.canShare({ files: [file] })`), falls back to `URL.createObjectURL` + hidden `<a download="soundit-payment-qr.png">` with `1000ms` revocation, and on Capacitor native iOS/Android calls custom `SoundItMedia.saveToPhotos` (Swift `PHPhotoLibrary.requestAuthorization(for: .addOnly)` + Android `MediaStore` / `WRITE_EXTERNAL_STORAGE < Q` runtime permission).
+- **Zero-Reference `provider_coach` & Legacy Draft Purge (`database.py`, `services/engagement_agents.py`, `services/notification_worker.py`, `api/smart_notifications.py`, `tests/test_engagement_agents.py`)**:
+  - Replaced all `"provider_coach"` / legacy-worker blacklist references with strict allowlist `ACTIVE_ENGINE_KEYS = ("morning_reminder", "weekly_digest")`, purging all non-active drafts (`308` legacy `talent_spotlight` drafts + any `provider_coach` schedules/configs) from production PostgreSQL.
+  - Bumped `service-worker.js` to `soundit-v48` (`8,245` i18n leaves, `0` missing in `fr`/`zh`), rebuilt (`npm run build`, Capacitor `ios` + `android` sync), installed onto `Fred Max` (`38C8118A-8397-51CB-AA93-9A04EC74452B`), deployed to `72.62.254.251`, and verified live (`0` `provider_coach` refs, `/api/v1/admin/agents/overview` -> `['morning_reminder', 'weekly_digest']`, `/api/v1/admin/agents/drafts` -> `total: 0`, `https://sounditent.com/health` -> `{"status":"healthy"}`).
+
+---
+
+### 216. Compact Single-Screen & Strictly Localized Scan to Pay Checkout Modal (2026-12-08)
+- **Strict Single-Language Localization (`app/src/i18n/locales/en.json`, `app/src/i18n/locales/zh.json`, `app/src/i18n/locales/fr.json`)**:
+  - Updated `payment.*` and `eventDetail.*` keys (`wechatPay` -> `微信支付`, `alipay` -> `支付宝`, `wechatQrLabel` / `alipayQrLabel`, `saveQr`, `openWechat` / `openAlipay`, `wechatNotOpening` / `alipayNotOpening`, `step1Notice` / `step2Notice`, `iHavePaidUploadNow` -> `我已付款 — 上传截图`, and common tier labels `tierPreSale` / `tierEarlyBird` / `tierVip` / `tierDoor` / `tierGeneral`), removing all mixed English+Chinese bilingual hacks (`8,239` leaves, `0` missing in `fr`/`zh`).
+- **Compact Brand-Palette QR Payment Flow (`app/src/components/MobileQrPayment.tsx`, `app/src/pages/EventDetail.tsx`, `app/src/components/TableBooking.tsx`)**:
+  - Redesigned the **Scan to Pay** modal with Dark (`#0D160D` surface, `rgba(6, 13, 6, 0.82)` backdrop, `rgba(212, 230, 0, 0.16)` border) and Light (`#FFFFFF` / `#F4F6F0` / `#EBF0DC`) support, top row (`Scan to Pay` / `扫码支付` + inline `{tierName} • ¥{amount}` pill + `32×32` circular close button), segmented WeChat/Alipay toggle (`#060D06`/`#D4E600` active pill with vector brand icons), `210px` crisp white QR card with localized provider badge, equal-width `Save QR` + `Open WeChat` (`#07C160`) / `Open Alipay` (`#1677FF`) buttons, centered collapsible help tips, deduplicated warm-olive 2-step manual verification card, and anchored `48px` full-width CTA (`I Have Paid — Upload Screenshot` + arrow / `我已付款 — 上传截图`) with bottom safe-area inset clearance.
+  - Bumped `app/public/service-worker.js` to `soundit-v47`, verified `scripts/audit_page_defaults.py` (`122` active pages OK), `npm run build`, Capacitor `ios`+`android` sync, and installed updated signed iOS `App.app` onto `Fred Max` (`38C8118A-8397-51CB-AA93-9A04EC74452B`).
+
+---
+
+### 215. High-Contrast Sage-Alabaster, Forest-Black & Deep Olive Light Mode Overhaul (2026-12-08)
+- **Replaced Unreadable Yellow-on-White Light Mode Tokens (`app/src/index.css`, `app/index.html`, `app/src/store/themeStore.ts`, `app/src/App.tsx`, `app/src/layouts/MainLayout.tsx`, `app/src/layouts/MobileLayout.tsx`, `app/src/components/ui/PageContainer.tsx`, `app/public/service-worker.js`)**:
+  - Updated global Light Mode tokens to **Sage Alabaster (`#F4F6F0`)** canvas, **Pure White (`#FFFFFF`)** elevated cards with `rgba(6, 13, 6, 0.10)` borders, **Soft Sage-Lime (`#EBF0DC`)** subtle pills/badges/monogram circles, **Forest Black (`#060D06`)** solid primary CTAs paired with `#D4E600` text/icons, **Deep Olive (`#233818`)** editorial eyebrows/links/icons/`¥` prices, and `#060D06` / `#4A554A` text (`141` TSX files updated across `pages/`, `components/`, and `layouts/`; Dark Mode `#060D06`/`#0D160D`/`#142014` preserved intact).
+- **Chrome, `More` Sheet & Floating Bottom Tab Bar (`MobileHeader.tsx`, `Navbar.tsx`, `MobileBottomNav.tsx`, `MoreMenuSheet.tsx`)**:
+  - Switched Light Mode header logo to `/logo-light.png` and replaced fallback `/default-avatar.png` black circles with photo or `#EBF0DC` circle + `#060D06` initials framed by `1.5px solid #060D06`.
+  - Updated floating bottom tab bar (`rgba(255, 255, 255, 0.94)`) with `#060D06` active pill and `#D4E600` active icon/label.
+  - Fixed `MoreMenuSheet.tsx` Light Mode status-bar legibility (`rgba(6, 13, 6, 0.35)` backdrop + `StatusBarStyle.Light`, `z-[95]` sheet above bottom tab bar), `#233818` section headers/icons, and `#EBF0DC` active/pressed row fills.
+- **Screen-by-Screen Light Mode Polish & `96px` Bottom Clearance (`Home.tsx`, `MobileSectionHeader.tsx`, `MobileFilterPills.tsx`, `MobileListRow.tsx`, `CityGuide.tsx`, `DiscoveryFeed.tsx`, `DiscoveryResultCard.tsx`, `FollowButton.tsx`, `EventDetail.tsx`, `Events.tsx`, `user/Profile.tsx`, `PublicProfile.tsx`, `business/Dashboard.tsx`)**:
+  - Updated Home (`EXPERIENCE` bold `#060D06` with `4px` `#D4E600` highlighter underline, `#233818` `HOT THIS WEEK` & links, `#060D06`+`#D4E600` active `All` pill & `Get Tickets`), Discovery (`#FFFFFF` 2×2 architectural category cards with circular `#D4E600` icon badges, white-framed `Featured in <City>` cards with frosted dark `Artist` pill & dark titles, `#EBF0DC` `Following` / `#FFFFFF` `+ Follow` pills, `#EBF0DC` monogram circles), Profile (cover image on top with overlapping circular avatar below), and Organizer Dashboard (`/logo-light.png`, `#233818` eyebrows/icons/lock/`View All >`, `#EBF0DC` role & period pills, `#060D06`+`#D4E600` `Create Event` tile).
+  - Enforced `calc(env(safe-area-inset-bottom, 0px) + 96px)` bottom scroll clearance across Light Mode tabs and bumped `service-worker.js` to `soundit-v46`.
+
+---
+
+### 214. Forest-Black & Electric Lime Dark Mode Brand Palette Purge (2026-12-08)
+- **Purged Cool Blue-Grey / Slate Tokens Across App, Native Wrappers & Emails (`app/index.html`, `app/capacitor.config.ts`, `app/public/site.webmanifest`, `app/public/manifest.webmanifest`, `app/public/auth-halftone-bg.png`, `app/src/index.css`, `app/src/App.tsx`, `app/src/main.tsx`, `app/src/store/themeStore.ts`, `email_service.py`, `services/engagement_agents.py`, `tests/test_engagement_agents.py`)**:
+  - Replaced all cool slate/blue-grey dark tokens (`#0C0D10`, `#15181E`, `#16181D`, `#1E222B`, `#1F2937`, `#111827`, `#262A34`, `#9CA3AF`) with Sound It's brand dark-mode tokens (`#060D06` canvas, `#0D160D` elevated card/nav/sheet, `#142014` deep moss inputs/secondary pills, `rgba(13, 22, 13, 0.92)` glass overlays, `rgba(212, 230, 0, 0.14)` hairline borders, `#D4E600` active borders/accents paired with `#060D06` CTA text, `#D4DDD4` secondary text, `#9AA89A` muted text), while preserving Light Mode intact.
+  - Updated **Event Details & Ticket Purchasing** (`EventDetail.tsx`), **Home**, **Discovery** (`CityGuide.tsx` + `DiscoveryFeed.tsx`), **Recaps**, **Notifications**, **Edit Profile**, **Sign In / 2-Step Sign Up**, **Intro Splash Screen** (`LoadingScreen.tsx`), shared chrome (`Navbar.tsx`, `Footer.tsx`, `PWAInstallPrompt.tsx`, `CookieConsent.tsx`), and **Admin** screens to share seamless `#060D06` / `#0D160D` / `#142014` dark surfaces.
+  - Updated global confirmation toasts (`App.tsx` `<Toaster />`, `LiveNotificationBridge.tsx`) to `rgba(13, 22, 13, 0.96)` with `rgba(212, 230, 0, 0.4)` border.
+  - Updated dark-mode Welcome & Weekly Digest HTML emails (`email_service.py`) to outer `#060D06`, cards `#0D160D`, borders `#1E2E1E`, CTAs `#D4E600` (`#060D06` bold text), and body `#D4DDD4`; re-rendered `/auth-halftone-bg.png` on `#060D06` and bumped `service-worker.js` to `soundit-v45`.
+
+---
+
+### 213. Editorial Splash Screen, Discovery Follow Pills, Toast Pill & Notifications Fix, and 2-Step Auth Redesign (2026-12-08)
+- **Editorial Seasonal Splash Screen (`app/src/lib/seasonalTheme.ts`, `app/src/components/intro/HolidayDecorations.tsx`, `app/src/components/LoadingScreen.tsx`, `app/src/store/themeStore.ts`)**:
+  - Replaced emoji snow/holiday status-bar pills with full-bleed `#0C0D10` obsidian backdrop behind translucent safe-area status bar, top-right frosted `Skip` pill, GPU `<canvas>` bokeh motes, date-driven `getActiveSeasonalTheme()` `<SeasonalBadge />`, and bottom `#D4E600` spinner + `Loading Sound It...`.
+- **Discovery `+ Follow` Buttons & Global Horizontal Toast Pill + Notifications Fix (`DiscoveryFeed.tsx`, `DiscoveryResultCard.tsx`, `FollowButton.tsx`, `index.css`, `App.tsx`, `LiveNotificationBridge.tsx`, `MobileLayout.tsx`, `Notifications.tsx`)**:
+  - Restored inline `+ Follow` (`FollowButton`) pills on Discovery `All` Artists rows and `CityGuide` cards.
+  - Fixed `[data-sonner-toaster]` / `[data-sonner-toast]` horizontal pill layout (`width: max-content; min-width: 120px; max-width: calc(100vw - 32px)`) so confirmation toasts never collapse or wrap letter-by-letter vertically, added `whitespace-nowrap` on city selectors, unified `Notifications.tsx` & `MobileLayout.tsx` on `#0C0D10`, and added the sparse-list `"You're all caught up"` footer when `0 < notifications.length < 5`.
+- **Auth Redesign — Obsidian Halftone Backdrop, Dark Google OAuth Pill & 2-Step Sign Up (`schemas.py`, `api/auth.py`, `app/public/auth-halftone-bg.png`, `app/src/components/GoogleAuthButton.tsx`, `app/src/layouts/AuthLayout.tsx`, `app/src/pages/auth/Login.tsx`, `app/src/pages/auth/Register.tsx`, `app/public/service-worker.js`, `app/src/i18n/locales/*.json`)**:
+  - Generated text-free `#0C0D10` + 3D `#D4E600` halftone dot-matrix wave backdrop (`app/public/auth-halftone-bg.png`).
+  - Refactored `GoogleAuthButton.tsx` (`useGoogleLogin` on web/iOS + `@capgo/capacitor-social-login` on Android) into a unified dark `#1E222B` rounded pill (`Continue with Google` + multi-color `G` SVG) with zero white iframe wrapper.
+  - Refactored `AuthLayout.tsx` (frosted `36x36` safe-area back button, `30px` logo, frosted `max-w-[380px]` translucent card, removed bottom home link & corner brackets).
+  - Redesigned `Login.tsx` (`Welcome Back`, `16px` inputs, `Forgot password?`, `#D4E600` `Sign In` pill, dark Google pill, `Explore as Guest`, preserved 2FA OTP) and `Register.tsx` Step 1 (`fan`/`artist`/`organizer`/`business` 2×2 role cards, `Shanghai`/`Guangzhou`/`Shenzhen`/`Beijing`/`More ▾` city strip + searchable modal) & Step 2 (`Role • City ✎` edit pill, Full Name, Username with debounced `GET /api/v1/auth/check-username` `Available ✓` / `Taken` badge, Email, Password with 3-segment strength bar).
+  - Bumped `service-worker.js` to `soundit-v44`; verified `scripts/fill_translations.py --dry-run --lang fr --lang zh` (`8,218` leaves, `0` missing), `scripts/audit_page_defaults.py` (`122` pages OK), `npm run build`, Capacitor `ios` + `android` sync, and signed iOS build installed onto `Fred Max` (`38C8118A-8397-51CB-AA93-9A04EC74452B`).
+
+---
+
+### 212. User-Focused Notification Engines, Click-Tracking Affinity & Dark Weekly City Digest (2026-12-08)
+- **Removed `Provider Activation Coach` (`provider_coach`) & Simplified Admin Console (`services/engagement_agents.py`, `database.py`, `api/smart_notifications.py`, `app/src/components/admin/AutonomousAgentsPanel.tsx`)**:
+  - Removed `provider_coach` worker logic completely and added automatic startup + overview purge deleting any `provider_coach` `AgentMessageDraft` rows, linked `ScheduledNotification` rows, and retired 4-worker `AgentConfiguration` entries (`provider_coach`, `event_radar`, `talent_spotlight`, `click_optimizer`). Artists and Businesses no longer receive automated profile-completion spam.
+  - Replaced the 4 worker cards in `/admin/notifications` (`Broadcasts & Alerts`) with **2 user-facing engines**:
+    1. **Morning Smart Reminder (`morning_reminder`)** — Default schedule `09:00` user local time | Channels: `Push + In-App`.
+    2. **Weekly Personalized City Digest (`weekly_digest`)** — Default schedule `Thursday 09:00` user local time | Channels: `Email + Push` (`Email On` enabled by default).
+  - Replaced multi-mode clutter with a clean **Manual Review / Autopilot** segmented toggle and 4 live header metrics: `Active Subscribers`, `User Clicks Tracked (7d)`, `Morning Reminders Queued`, and `Weekly Digests Queued`.
+- **Click-Tracking (`user_activity_events`) & 30-Day Rolling Affinity (`models.py`, `database.py`, `services/activity_tracker.py`, `services/interest_engine.py`, `app/src/lib/activityTracker.ts`, `authStore.ts`, `EventDetail.tsx`, `ArtistDetail.tsx`, `PublicProfile.tsx`, `CityGuide.tsx`, `LiveNotificationBridge.tsx`, `nativePush.ts`)**:
+  - Added `UserActivityEvent` (`user_activity_events`) table with composite index `(user_id, created_at)` and exact weights: `view_event` (`+2`), `save_event` (`+5`), `ticket_click` (`+5`), `view_artist` (`+2`), `follow_artist` (`+5`), `follow_venue` (`+5`), `view_venue` (`+2`), `notification_click` (`+3`), and `city_filter_change` (`+1.5`, updating `User.preferred_city`).
+  - Added `compute_user_weekly_affinity()` using a 30-day rolling decay window to rank each user's top City (defaulting to `User.preferred_city`), top Entity Preference (`events` / `artists` / `venues`), and top Genres, exposed via `GET /api/v1/activity/affinity`.
+- **Engine 1 (`morning_reminder`), Engine 2 (`weekly_digest`), Dark HTML Email & User Toggles (`email_service.py`, `services/notification_worker.py`, `api/notifications.py`, `schemas.py`, `NotificationSettings.tsx`, `EditProfile.tsx`)**:
+  - `morning_reminder` picks 1 reminder via the 4-step waterfall (Upcoming City Event -> Artist/DJ Spotlight -> Venue Spotlight -> National Highlight), enforcing 30-day per-entity dedup, max 3 pushes/week, and a 14-day pause after 4 consecutive ignored pushes (reset immediately on click).
+  - `weekly_digest` compiles up to 5 recommendations (2 events + 2 DJs/artists + 1 featured venue) scheduled for Thursday `09:00` local time, rendered via `render_weekly_digest_email_html()` (`#0C0D10` canvas, `#16181D` cards, `#FFFFFF` headings, `#D1D5DB` body text, `#D4E600` CTAs, `<meta name="color-scheme" content="dark">`, and one-click Notification Preferences + Unsubscribe footer links).
+  - Added `morning_reminders_enabled` and `weekly_digest_enabled` to `NotificationPreference` and surfaced **Morning Reminders**, **Weekly City Digest**, and **Email Updates** toggles in both [NotificationSettings.tsx](file:///Users/fredmax/Desktop/CODE/SOUND%20IT%20WEB%20APP%20COMPLETE/app/src/pages/user/NotificationSettings.tsx) and the **Privacy** tab of [EditProfile.tsx](file:///Users/fredmax/Desktop/CODE/SOUND%20IT%20WEB%20APP%20COMPLETE/app/src/pages/user/EditProfile.tsx), synced across `en`/`fr`/`zh` (`8,180` leaves, `0` missing), `soundit-v41`, `npm run build`, and Capacitor `ios` + `android`.
+
+---
+
+### 210. PWA Manifest MIME, Service Worker Registration/Caching & Physical iPhone Install (2026-12-07)
+- **PWA Root Causes Fixed (`deploy/nginx_sounditent.conf`, `/etc/nginx/conf.d/soundit.conf`, `app/public/service-worker.js`, `app/src/main.tsx`, `app/public/site.webmanifest`, `app/public/manifest.webmanifest`, `app/src/components/PWAInstallPrompt.tsx`)**:
+  - Nginx previously served `/site.webmanifest` and `/manifest.webmanifest` as `application/octet-stream` with `X-Content-Type-Options: nosniff`, and matched `/service-worker.js` under the static `1y immutable` `.js` rule. Updated Nginx to serve `.webmanifest` with `application/manifest+json` (`no-cache`) and `location = /service-worker.js` with `no-cache, no-store, must-revalidate` + `Service-Worker-Allowed: /`.
+  - `app/src/main.tsx` previously registered `/service-worker.js` only inside `pushManager.init()`, which returned early whenever `PushManager` wasn't exposed (e.g., non-standalone iOS Safari tabs). Added direct `navigator.serviceWorker.register('/service-worker.js')` for all non-Capacitor web environments.
+  - Added a `fetch` handler (network-first navigation with offline `/` fallback, cache-first icons/manifests) to `app/public/service-worker.js` (`soundit-v38`), separated `"any"` and `"maskable"` icons in both `.webmanifest` files, and added `beforeinstallprompt` / `appinstalled` support (`pwa.installNow`) to `PWAInstallPrompt.tsx`.
+- **iOS Build & Install**:
+  - Synced Capacitor (`ios` + `android`), rebuilt signed `Debug-iphoneos/App.app` using renewed provisioning profile `88834353-...`, and installed onto connected iPhone `Fred Max` (`38C8118A-8397-51CB-AA93-9A04EC74452B`).
+
+---
+
+### 209. Unify Ticket Buyer Auto-Follow Across Organizer/Business & User Profile APIs (2026-12-06)
+- **Root Causes Identified**:
+  - `api/tickets.py` `create_ticket_order` only inserted `OrganizerFollow`, omitting universal `UserFollow` (`following_id = organizer.user_id`), while `approve_ticket_order` and `api/ticketing.py` did not auto-follow at all (e.g., Dec 4 buyer `Retto` `#264` existed in `OrganizerFollow` but was missing from `UserFollow`).
+  - `api/auth.py` (`_compute_user_counts`), `api/business.py` (`/business/profile`, `/business/followers`), and `api/social.py` (`/users/{id}/follow-counts`, `/users/{id}/followers`, `/followers`) queried split follow tables (`OrganizerFollow` vs `UserFollow`), causing organizers/businesses to see mismatched or missing followers across Public Profile, Dashboard Followers, and Account Profile.
+  - `/business/followers` hardcoded `eventsAttended: 0`.
+- **Fixes Applied & Production Backfill**:
+  - Added `ensure_buyer_follows_organizer()` in `api/tickets.py` (excluding self/admins) and wired it into `create_ticket_order`, `approve_ticket_order` (including registered `guest_email` accounts), and `api/ticketing.py`.
+  - Unified `OrganizerFollow` + `UserFollow` (deduplicated, non-admin, non-self) in `api/business.py` (plus real `eventsAttended` counts), `api/social.py`, and `api/auth.py`.
+  - Backfilled all existing `TicketOrder` / `Ticket` / `OrganizerFollow` buyers into `UserFollow` and cleaned self/admin `OrganizerFollow` rows (`2` removed), restarted `soundit.service`, and confirmed matching counts across `/auth/me`, `/business/profile`, `/business/followers`, `/social/followers`, `/social/users/3/follow-counts`, and `/social/users/3/followers`.
+  - Synced Capacitor (`ios` + `android`) and built the iOS Simulator bundle; physical iPhone signing (`generic/platform=iOS`) requires signing back into Apple ID `djfredmax221@gmail.com` in Xcode (`Xcode 2.app` -> Settings -> Accounts) to renew the expired `2026-12-04` 7-day Personal Team profile (`d228cc77-...`) and reconnecting the iPhone.
+
+---
+
+### 208. Enforce Ticket Payment Proof Screenshot & Fix System Language Auto-Detection (2026-12-06)
+- **Root Causes Identified**:
+  - In `EventDetail.tsx`, returning from WeChat / Alipay / Yoopay triggered `payReturnPrompt` / `resumePrompt`, setting `buyerConfirmed = true`, which bypassed screenshot validation (`if (!screenshot && !buyerConfirmed)`), hid the `*` required indicator, and showed `"Optional, your payment confirmation was already sent to the organizer"` — causing Chinese attendees used to automatic checkout systems to skip uploading their payment screenshot.
+  - `api/tickets.py` `create_ticket_order` left `payment_screenshot` optional even on paid tickets (`expected_amount > 0`), and `Tickets.tsx` offered no way to upload a missing proof screenshot onto a pending paid order.
+  - `app/src/i18n/index.ts` lacked `load: 'languageOnly'`, `nonExplicitSupportedLngs: true`, and `convertDetectedLanguage` to normalize regional/script browser & WeChat WebView locales (`zh-CN`, `zh-Hans-CN`, `zh-TW`, `zh-HK`) to `'zh'`.
+- **Fixes Applied**:
+  - **`app/src/i18n/index.ts`**: Added `normalizeSupportedLanguage`, normalized stale regional `localStorage.i18nextLng` values at boot, and configured `load: 'languageOnly'`, `nonExplicitSupportedLngs: true`, and `detection.convertDetectedLanguage`.
+  - **`EventDetail.tsx`, `MobileQrPayment.tsx`, `Checkout.tsx`**: Removed the `buyerConfirmed` screenshot bypass on paid orders (`totalAmount > 0`), required screenshot upload with instant image preview & red error highlighting, added clear localized + bilingual (`zh` + `en`) notices explaining that payments are **not** automatic and organizers must review the screenshot to approve the ticket, and reminded buyers to screenshot right after paying before closing WeChat/Alipay.
+  - **`api/tickets.py` & `app/src/pages/user/Tickets.tsx`**: Rejected paid orders (`expected_amount > 0`) missing `payment_screenshot` (`400`), exposed `payment_screenshot` in `/tickets/my-orders`, added `POST /api/v1/tickets/my-orders/{order_id}/upload-proof`, and surfaced a prominent `"Upload Screenshot"` button & modal on pending paid orders missing proof in **My Tickets**. Bumped `service-worker.js` to `soundit-v37` (`8,119` locale keys, `0` missing).
+
+---
+
+### 207. Fix Default "Event Curator" Role Subtitle on Regular User Profiles (2026-12-03)
+- **Root Cause (`app/src/components/MobileHeader.tsx`, `app/src/pages/user/EditProfile.tsx`, `app/src/i18n/locales/*.json`)**:
+  - In `MobileHeader.tsx`, `roleSubtitle` fell back to `t('nav.roleMember', 'Event Curator')` whenever a regular `USER` had no `profile_data.occupation` set, causing every regular user's mobile drawer profile header to label them `"Event Curator"` even when they are not event creators/organizers.
+  - `EditProfile.tsx` also used `'Event Curator'` in `bioPlaceholder` and `occupationPlaceholder`.
+- **Fix**:
+  - Changed `nav.roleMember` fallback in `MobileHeader.tsx` and `en`/`fr`/`zh` locales to **Community Member** (`Membre de la communauté` / `社区成员`) while preserving any custom `profile_data.occupation` a user explicitly enters; updated `nav.roleBusiness` to **Event Organizer** (`Organisateur d'événements` / `活动主办方`); updated `EditProfile.tsx` bio/occupation placeholders to general attendee examples; and bumped `service-worker.js` to `soundit-v36`.
+
+---
+
+### 206. Mobile Popular Events Card Width Collapse Fix (2026-12-03)
+- **Root Cause (`app/src/components/ui/MobileEventCard.tsx`, `app/src/components/ui/MobileListRow.tsx`)**:
+  - In `MobileEventCard`, `<Link>` wrapped `<motion.div>` inside `Home.tsx`'s horizontal `flex` container (`overflow-x-auto`) without an explicit width or `flex-shrink-0`. Because all children of `motion.div` are `position: absolute` (`0px` intrinsic content width), `w-[min(100%,13.75rem)]` resolved `100%` of `0px` and collapsed every **Popular Events** card to `0px × 200px`, leaving the section height blank on mobile.
+- **Fix (`MobileEventCard.tsx`, `MobileListRow.tsx`, `service-worker.js`)**:
+  - Placed explicit `w-[220px] max-w-[calc(100vw-2rem)] flex-shrink-0` on `<Link>` for `standard` cards (`w-full` for `featured`) and `w-full` on the inner `<motion.div>`, wrapped `flyer_image` with `getMediaUrl(...)` + `/hero-event.jpg` `onError` fallback, changed `MobileListRow.tsx` thumbnail width from `w-[min(100%,4.5rem)]` to `w-[72px]`, and bumped `service-worker.js` to `soundit-v35`.
+
+---
+
+### 205. Admin Notification Dropdown & Global Pull-to-Refresh (2026-12-03)
+- **Admin Notification Bell Dropdown (`app/src/components/NotificationBell.tsx`, `app/src/i18n/locales/*.json`)**:
+  - Updated `NotificationBell` so Admin sessions count both unread `/api/v1/notifications/unread-count` items and `/api/v1/admin/pending-actions` (`total_count`), and clicking the bell opens an interactive desktop/mobile dropdown instead of immediately redirecting to `/admin/notifications`.
+  - Renders `Pending Review` queue items and `Recent Updates` notifications in Light + Dark mode and `en`/`fr`/`zh`, marks clicked notifications as read, routes clicks safely via `resolveAdminDestination(type, action_url)` to the relevant `/admin/*` destination (or `/admin/survey`, `/admin/verification-center`, `/admin/events`, `/admin/businesses`, `/admin/withdrawals`), and keeps an `Open Broadcasts & Alerts` footer link to `/admin/notifications`.
+- **Native & Mobile Web Pull-to-Refresh (`app/src/components/PullToRefreshManager.tsx`, `app/src/App.tsx`, `app/public/service-worker.js`)**:
+  - Added `PullToRefreshManager` (mounted inside `<Router>` in `App.tsx`) handling downward touch drag at scroll top (`scrollTop <= 2`, outside open dialogs/inputs/nested scrolled containers) to counter `overscroll-behavior-y: none` in Capacitor iOS/Android WebViews and mobile browsers.
+  - Shows a localized floating pill (`common.pullToRefresh` -> `common.releaseToRefresh` -> `common.refreshing`), clears `queryCache.clear()`, stores `SKIP_SPLASH_ONCE_KEY` so reload bypasses re-playing `LoadingScreen`, and bumped service worker to `soundit-v34`.
+
+---
+
+### 204. 2026 Experience Survey — Admin Dashboard, Attendee Popup & Public Shareable Link (2026-12-03)
+- **Database & API (`models.py`, `api/survey.py`, `main.py`, `api/meta_tags.py`)**:
+  - Added `ExperienceSurveySubmission` (`experience_survey_submissions`) storing source channel, language, Q1–Q18 responses (including 9-aspect ratings dict and 0–10 NPS score), and optional follow-up contact.
+  - Added `api/survey.py`: `GET /api/v1/survey/2026/config`, `POST /api/v1/survey/2026/submit` (`10/hour` rate limit), and admin endpoints (`GET /admin/summary`, `GET /admin/responses` with filters/search, `PUT /admin/config`, `DELETE /admin/responses/{id}`, `GET /admin/export` UTF-8 BOM CSV).
+- **Public Page, Attendee Popup & Admin Dashboard (`survey2026.ts`, `Survey.tsx`, `SurveyPromptModal.tsx`, `admin/SurveyManager.tsx`, `AdminLayout.tsx`, `Footer.tsx`, `App.tsx`)**:
+  - Built `/survey` and `/2026-experience` covering Sections 1–5 (Q1–Q18), star rating, 9-aspect matrix, 0–10 NPS selector, conditional Q3/Q11/Q16 fields, live progress bar, Copy/Share buttons, Light+Dark mode, and `en`/`fr`/`zh` (`8,095` keys, `0` missing; `service-worker.js` `soundit-v32`).
+  - Built `SurveyPromptModal` (auto-shows on website & native app when enabled by admin, respects dismissal cooldown & completion, skips `/admin*`, `/survey*`, `/onboarding`, auth/checkout/scan routes).
+  - Built `/admin/survey` (`SurveyManager.tsx`) under Admin `Content & Growth` with live KPIs (Total, Avg Stars, NPS Score, Community Opt-In), Aspect Score bars, chart breakdowns, filterable response inspector, popup audience toggle (`all` / `logged_in` / `attendees`), share link copier, and CSV export.
+
+---
+
+### 203. Universal Light Mode, Authentic New-Page Defaults, Complete Dashboard i18n & Agent Handoff Skill (2026-12-03)
+- **Authentic Automatic Defaults Layer (`RouteDefaultsManager.tsx`, `PageContainer.tsx`, `useAppDefaults.ts`, `themeStore.ts`, `App.tsx`, `AdminLayout.tsx`, `AuthLayout.tsx`, `MainLayout.tsx`, `ResponsiveLayout.tsx`, `index.css`)**:
+  - Added `RouteDefaultsManager` inside `<Router>` (`App.tsx`) to enforce persisted Light/Dark/System theme synchronization, `<html lang>` + `dir` attribute syncing, and unified `useAnalytics()` across every route including standalone and newly added pages.
+  - Added `PageContainer` (`app/src/components/ui/PageContainer.tsx`) and `useAppDefaults()` (`app/src/hooks/useAppDefaults.ts`) for standalone/new pages; updated `<Toaster />` and maintenance screen in `App.tsx` to follow `isDark` and `t(...)`.
+  - Fixed `themeStore.ts` `initTheme()` so `'system'` resolves dynamically via `getSystemTheme()` and `Capacitor.isNativePlatform()` updates native `StatusBar`; removed the forced-dark `useEffect` in `AdminLayout.tsx` so Light/Dark toggle works across `/admin/*`.
+  - Updated `app/src/index.css` (`html.light` overrides for `.glass`, `.glass-strong`, `.glass-card-premium`, `.glass-button-secondary`, `.floating-nav`, `.shimmer-glass`) and fixed `Navbar` Light Mode top-bar contrast + `Footer` newsletter `footer.insider.*` translations (`en`/`fr`/`zh`).
+- **Complete Dashboard i18n + Full Active-Site Light Mode Conversion (`116+` pages/components across public, portal dashboards, admin, and shared UI)**:
+  - Wired `useTranslation()` and full Light + Dark mode across `DashboardLayout`, `MobileLayout`, `AdminLayout`, 33 Admin files + 41 shared components, 24 Business/Organizer/Artist/User/Auth pages, and 36 Public/Editorial/Legal/Payment/Standalone pages (`Recaps`, `Reels`, `Community`, `About`, `Careers`, `Press`, `Help`, `Contact`, `Cart`, `Subscriptions`, `Terms`/`Privacy`/Legal pages, `Scan`, `OnSiteTools`, `CheckedInGuests`, `Validate`, `NotFound`, `Unsubscribe`, `Checkout`, `Onboarding`).
+  - Fixed `Terms.tsx` CJK section badge splitting and `about.story.c1Body` / `payment.desktopQrInstruction` escaped translations across `en.json`, `fr.json`, and `zh.json` (`7,922+` leaves, `0` missing strings).
+- **Guardrail Audit, Handoff Doc & Workspace Skill (`scripts/audit_page_defaults.py`, `app/package.json`, `AGENT_HANDOFF.md`, `.agents/skills/soundit-dev-handoff/SKILL.md`)**:
+  - Added `npm run check:defaults` (`scripts/audit_page_defaults.py`), verified all `120` active pages pass Light Mode & i18n compliance (`0` failures), and documented onboarding/pickup state in `AGENT_HANDOFF.md` plus workspace skill `.agents/skills/soundit-dev-handoff/SKILL.md`.
+
+---
+
+### 202. Vendor Role Removal (Entertainment-Only Platform), Full FR/ZH Translation Fix & iOS Intro Screen Glitch Fix (2026-12-02)
+- **Vendor Role & Storefront Removal (`database.py`, `auth.py`, `api/auth.py`, `api/admin.py`, `api/events.py`, `api/vendors.py`, `api/cities.py`, `api/drinks.py`, `api/social.py`, `api/sitemap.py`, `api/meta_tags.py`, `Register.tsx`, `App.tsx`, `ProtectedRoute.tsx`, `authStore.ts`, `DiscoveryFeed.tsx`, `CityGuide.tsx`, `Home.tsx`, `EventDetail.tsx`, `Navbar.tsx`, `Footer.tsx`, `MobileHeader.tsx`, `MobileBottomNav.tsx`, `PublicProfile.tsx`, `Profile.tsx`, `Onboarding.tsx`, `NativeProductTour.tsx`)**:
+  - Converted all existing production PostgreSQL `VENDOR` users (`5` accounts: 2 active + 3 deleted) to `UserRole.USER`, disabled `VendorProfile.is_approved`/`is_verified`, deactivated `VENDOR` subscription plans, and added an isolated startup transaction in `database.py` using uppercase `'USER'` enum value on PostgreSQL.
+  - Blocked vendor registration (`400` in `api/auth.py`), removed `vendor` from `/api/v1/auth/roles`, gated vendor endpoints (`410 Gone` on `/vendors/{id}`, empty responses on `/vendors`, `/events/{id}/vendors`), redirected `/vendors*`, `/marketplace`, `/food`, `/vendor-store/*`, `/dashboard/vendor*`, and `/admin/vendors` on frontend, and removed vendor role cards/links from signup, onboarding, discovery, event detail, footer, and navigation.
+- **Effective French (`fr`) & Chinese (`zh`) Translations (`app/src/i18n/locales/*.json`, `scripts/fill_translations.py`, `Home.tsx`, `Events.tsx`, `CityGuide.tsx`, `Recaps.tsx`, `Notifications.tsx`, `PublicProfile.tsx`, `MobileHeader.tsx`, `MobileBottomNav.tsx`, `MoreMenuSheet.tsx`, `MobileSectionHeader.tsx`, `MobileFilterPills.tsx`, `MobileHeroCarousel.tsx`, `MobileEventCard.tsx`, `MobileListRow.tsx`, `FollowButton.tsx`, `Navbar.tsx`, `Footer.tsx`)**:
+  - Added `--include-same-as-en` to `scripts/fill_translations.py`, purged 75 French and 278 Chinese stale English entries from `scripts/.translation_cache/`, synced all missing fallback keys into `en.json` (`5,138` leaves), and translated all missing/blank/English-identical entries into `fr.json` and `zh.json` (`0` missing strings across both locales).
+  - Wired `useTranslation()` / `t(...)` across core mobile/web UI chrome (`MobileHeader`, `MoreMenuSheet`, `MobileSectionHeader`, `MobileFilterPills`, `MobileHeroCarousel`, `MobileEventCard`, `MobileListRow`, `FollowButton`, `Navbar`, `Footer`) and primary pages (`Home`, `Events`, `CityGuide`, `Recaps`, `Notifications`, `PublicProfile`).
+- **iOS Intro / Splash Screen Glitch Fix (`HolidayDecorations.tsx`, `LoadingScreen.tsx`, `App.tsx`, `main.tsx`, `index.html`, `CookieConsent.tsx`)**:
+  - Fixed invalid GSAP-style `x: "+=..."` and per-render `Math.random()` in `HolidayDecorations.tsx` (`ChristmasDecorations`, active Dec 1–27), replaced heavy `blur-[120px]`/`blur-[75px]`/`filter: blur(100px)` layers on `LoadingScreen.tsx` & `index.html` with lightweight CSS radial gradients (eliminating `GPUProcessProxy::gpuProcessExited` in WKWebView), memoized `onFinish` in `App.tsx` + `onFinishRef` in `LoadingScreen.tsx` so startup re-renders do not reset splash timers, guarded `reloadForFreshAssets()` in `main.tsx` against native Capacitor shells and infinite reload loops, and hid web `CookieConsent` inside native Capacitor apps so Onboarding displays cleanly.
+  - Verified on `iPhone 16 Pro` Simulator (App launches smoothly past splash directly onto Onboarding screen), verified live on `https://sounditent.com` (`{"status":"healthy"}`, `/api/v1/auth/roles` = `['user', 'business', 'artist']`, `POST /api/v1/auth/register` with `role='vendor'` = `400`), synced Capacitor iOS & Android assets, and verified live French & Chinese UI in browser.
+
+---
+
+### 201. Finance Staff Email/Push Invitation + PIN Verification Flow & Direct Native OS Share Sheet (2026-12-01)
+- **Finance Staff Notification, Email & Organizer PIN Verification Flow (`email_service.py`, `api/auth.py`, `api/business.py`, `Staff.tsx`, `Notifications.tsx`, `Login.tsx`)**:
+  - Extracted shared `build_staff_session_payload()` in `api/auth.py` and added `send_staff_invitation_email()` in `email_service.py`.
+  - Updated `api/business.py` (`create_staff`, `resend_staff_invite`, `get_staff_invitations`, `accept_staff_invitation`, `switch_to_staff_workspace`):
+    - Inviting an existing user (by user picker or matching email) now sets `status="Pending"`, creates an in-app `Notification` + dispatches native APNs/FCM/Web Push via `PushService(db).send_notification()` (`action_url="/notifications?staff_invite=<id>"`), and sends the invitation email.
+    - Accepting an invitation (`POST /api/v1/business/staff/invitations/{staff_id}/accept`) verifies the staff member's **Email + Organizer-Assigned Access PIN / Password**, marks the membership `Active`, notifies the organizer, sets `HttpOnly` auth cookies, and immediately returns a scoped `BUSINESS` + `staff_role` session routing directly to `/dashboard/business/finance`.
+    - Added `POST /api/v1/business/staff/{staff_id}/resend-invite` and `POST /api/v1/business/staff/switch/{staff_id}` so active staff can verify PIN/password and switch into the organizer's Finance Workspace anytime from Notifications.
+  - Updated `Staff.tsx`: required Access PIN/Password in both `Create Credentials` and `Select Existing User` modes, plus **Copy Access Info** and **Resend Invite & Email** card actions.
+  - Updated `Notifications.tsx`: added `?staff_invite=<id>` deep-link handling, unauthenticated `/login` return-to support (`Login.tsx` `location.state.from` + `type="text"` identifier input), and an inline **Accept & Enter PIN** verification modal that transitions straight into `/dashboard/business/finance`.
+- **Direct Native OS Share Sheet & Recap/Post OpenGraph Rich Link Cards (`app/src/lib/nativeShare.ts`, `api/meta_tags.py`, `main.py`, `EventDetail.tsx`, `ArtistDetail.tsx`, `VendorDetail.tsx`, `PublicProfile.tsx`, `Profile.tsx`, `Recaps.tsx`, `Community.tsx`)**:
+  - Replaced intermediate custom share popups on tap with `triggerNativeShare()`, invoking iOS/Android `@capacitor/share` (`CapShare.share`) or Mobile Web/PWA `navigator.share()` synchronously inside the click handler (with `UniversalShareModal` kept cleanly as Desktop fallback) so AirDrop, Messages, Mail, WeChat Contacts, and WhatsApp render rich OpenGraph preview cards immediately.
+  - Updated `main.py` and `api/meta_tags.py` to forward `request.query_params` into `get_dynamic_meta_html()` and normalize `/var/www/soundit-uploads/` URLs so shared Reels (`/recaps?id=...`) and Community Posts (`/recaps?post=...`, `/community?post=...`) produce dynamic `og:title`, `og:description`, and `og:image` link preview cards alongside Events, Artists, Vendors, and Profiles.
+- **Verification & Build**:
+  - `python3 -m py_compile` passed, `npm run build` (`tsc -b && vite build`) exited 0, live `https://sounditent.com/events/14` OpenGraph tags and `401` RBAC checks passed, end-to-end Finance Staff invite → email/push → wrong-PIN `401` → valid-PIN `200 OK` (`/dashboard/business/finance`) → workspace switch test passed (test rows cleaned up), and Xcode iOS `Debug-iphoneos/App.app` build succeeded (`xcodebuild` awaiting physical iPhone USB connection for `devicectl install`).
+
+---
+
+### 200. Global Mobile Horizontal Overflow Fix, Event Detail Responsive Redesign & Native/PWA Social Share Deep Links (2026-12-01)
+- **Root Cause Identified**:
+  - Across 60+ responsive layouts (including `EventDetail.tsx`, `ArtistDetail.tsx`, `VendorDetail.tsx`, `TableBooking.tsx`), containers used `className="grid lg:grid-cols-3"` (or `md:grid-cols-2` / `sm:grid-cols-2`) **without an unprefixed `grid-cols-1`**. On mobile viewports (`< 1024px`), CSS Grid defaulted `grid-template-columns` to implicit `auto` tracks and direct grid items defaulted to `min-width: auto`. Combined with `truncate` (`white-space: nowrap`) on long Chinese venue addresses inside `EventDetail.tsx`, the grid track expanded past the mobile viewport (~460px on a 390px iPhone), causing every child (title, info cards, venue card, description, Lineup, Organizer, and Ticket Purchase box) to extend past the right edge and get clipped across iOS, Android, and PWA.
+- **Global Shared CSS & Layout Fixes (`app/src/index.css`, `EventDetail.tsx`, `ArtistDetail.tsx`, `VendorDetail.tsx`, `TableBooking.tsx`)**:
+  - Added zero-specificity (`:where(...)`) `@layer base` safeguards in `app/src/index.css`: `*, *::before, *::after { box-sizing: border-box; }`, `:where(.grid) { grid-template-columns: minmax(0, 1fr); }`, `:where(.grid > *) { min-width: 0; }`, and `img, video, svg, canvas { max-width: 100%; }` so responsive grids never blow out on mobile while preserving all Tailwind `grid-cols-*` and `min-w-*` overrides.
+  - Updated `EventDetail.tsx`: explicit `grid-cols-1 lg:grid-cols-3` + `min-w-0` on grid columns; natural title wrapping (`break-words [overflow-wrap:anywhere]`); replaced cramped mobile 3-column info chips + truncated map row with a balanced 2-column Date + Going grid and a full-width Venue & Location card with aligned `MapPin` icon, natural CJK/English address wrapping (no `truncate`), and `Map` badge; added `break-words [overflow-wrap:anywhere]` to event description; added `min-w-0`/`shrink-0` to Lineup, Organizer, Vendors, Related Events, Ticket Tier buttons, `#ticket-selector`, and sticky mobile purchase bar; added safe-area top offset to floating hero Back/Save/Share buttons.
+  - Applied explicit `grid-cols-1` + `min-w-0` + `break-words` fixes to `ArtistDetail.tsx`, `VendorDetail.tsx`, and `TableBooking.tsx`.
+- **Native & PWA Social App Sharing (`app/src/components/ui/UniversalShareModal.tsx`, `app/ios/App/App/Info.plist`, `app/android/app/src/main/AndroidManifest.xml`)**:
+  - Fixed share origin resolution (`https://sounditent.com` on Capacitor/localhost), replaced `window.open(..., '_blank')` with `openSocialApp(deepLinkUrl, webFallbackUrl)` using `window.location.href` + `visibilitychange` web fallback for WeChat, WhatsApp, SMS/iMessage, X, Instagram, TikTok, and Xiaohongshu, and declared `LSApplicationQueriesSchemes` (iOS) and `<queries>` intents (Android).
+- **Build, Deploy & Multi-Width Verification**:
+  - Built frontend (`tsc -b && vite build`, 0 errors), synced `app/dist/` to `app/ios/App/App/public/` and `app/android/app/src/main/assets/public/`, and deployed to `https://sounditent.com` (`/health` → `{"status":"healthy"}`).
+  - Verified live on `https://sounditent.com/events/14` across all 9 viewports (**320x568, 360x800, 375x812, 390x844, 414x896, 430x932, 844x390 landscape, 768x1024 tablet, 1280x800 desktop**) in both dark and light mode: **0 horizontal overflow** and **0 clipped elements**.
+
+---
+
+### 199. Security Hardening: Unused Package Removal, Auth Cookie Dual-Mode, `token_version` JWT Revocation & Cleanup (2026-11-29)
+- **Dependency & Artifact Cleanup (`app/package.json`, `app/package-lock.json`, local + `/var/www/soundit/current/`)**:
+  - Removed 6 unused frontend packages (`@gsap/react`, `@hookform/resolvers`, `gsap`, `lenis`, `sharp`, `zod`) and ran `npm audit fix` (without `--force`), reducing npm vulnerabilities from 24 to **1 moderate** (`i18next <26.3.4`, requires major v27 bump).
+  - Removed leftover `.tar.gz` deployment bundles locally and on production (`/var/www/soundit/current/`) plus the empty 0-byte `soundit.db`.
+- **Server-Side JWT Revocation & Dual-Mode `HttpOnly` Auth Cookies (`models.py`, `database.py`, `auth.py`, `api/auth.py`, `api/auth_password.py`, `api/two_factor.py`)**:
+  - Added `User.token_version` (`INTEGER NOT NULL DEFAULT 0`, migrated on production PostgreSQL and added to SQLite auto-migration in `database.py`).
+  - Added `issue_user_access_token()`, `set_auth_cookies()`, and `clear_auth_cookies()` in `auth.py` setting `HttpOnly; SameSite=Lax; Secure` (when `not settings.DEBUG`) cookies (`soundit_access_token` and `soundit_refresh_token`) alongside JSON Bearer tokens for Capacitor compatibility.
+  - Updated `get_current_user()` and `get_optional_user()` to accept either `Authorization: Bearer` or `soundit_access_token` cookie and reject tokens whose `tv` claim does not match `User.token_version`.
+  - Updated `register`, `login`, `admin_login`, `refresh_access_token` (with `REFRESH_COOKIE_NAME` cookie fallback), `google_login`, `login_with_2fa`, and `login_with_pin` to issue `tv`-bound JWTs + cookies; added `POST /api/v1/auth/logout`; incremented `token_version` and cleared refresh tokens on logout, `reset-password`, and `change-password`.
+- **Frontend Credentials & Verification (`app/src/config/api.ts`, `app/src/store/authStore.ts`, `Login.tsx`, `Register.tsx`, `AdminLogin.tsx`, `tests/test_tenant_isolation_security.py`)**:
+  - Enabled `axios.defaults.withCredentials = true`, added `credentials: 'include'` on auth/refresh requests, and wired `authStore.logout()` to call `POST /api/v1/auth/logout`.
+  - Added `test_15_cookie_auth_and_token_revocation` verifying HTTPS `HttpOnly` cookies, cookie-based `/auth/me`, and immediate JWT revocation on `/auth/logout` and `/auth/change-password`.
+  - Built frontend (`tsc -b && vite build`), synced Capacitor Android & iOS wrappers (`npx cap sync`), deployed to `72.62.254.251`, verified `16 passed` (`tests/test_tenant_isolation_security.py` + `tests/test_subscriptions.py`), restarted `soundit.service`, and verified live `https://sounditent.com/health` (`{"status":"healthy"}`) and `POST /api/v1/auth/logout` (`200 OK`, clearing `HttpOnly; Secure; SameSite=lax` cookies).
+- **Pending User Confirmation**:
+  - Credential rotation (`SSH root`, DB password, admin accounts, `JWT_SECRET`) and rewriting pre-`9ae92af` Git history (`git-filter-repo` not installed locally; requires force-push coordination with remotes) remain intentionally unexecuted until user confirmation.
+
+---
+
+### 198. Subscription i18n Keys, Single-Tier Business Pricing (¥200/mo, ¥1,800/yr) & Yoopay Mobile/2-Step Proof Flow (2026-11-29)
+- **Fixed Missing i18n Keys & Mobile Billing Toggle (`en.json`, `fr.json`, `zh.json`, `Subscriptions.tsx`, `UpgradeModal.tsx`)**:
+  - Added missing `subscriptions.*` (`monthly`, `yearly`, `month`, `year`, `saveBadge`, `lifetimeAccess`, `submitPaymentProof`, `backToPayment`, `uploadProofSubtitle`, `paymentProofSubmitted`, `payReturnTitle`, `payReturnBody`, `payReturnYes`, `payReturnNo`) and `upgrade.*` keys so raw key paths no longer render on `/subscriptions` or upgrade prompts.
+  - Updated the Monthly / Yearly toggle in `Subscriptions.tsx` with responsive padding and `max-w-full` / `whitespace-nowrap` so labels never clip horizontally on narrow mobile screens, and added inline yearly savings display.
+- **Consolidated Business Subscription to Single Tier (`subscription_config.py`, `services/subscription_service.py`, `api/subscriptions.py`, `tests/test_subscriptions.py`)**:
+  - Updated `SUBSCRIPTION_PRICING` and `SUBSCRIPTION_YEARLY_PRICING` so `business` / `organizer` offers a single `premium` tier at **¥200/month** and **¥1,800/year** with all Business features unlocked (preserving legacy `basic`/`pro` feature lookups for existing subscribers until expiry).
+  - Updated production PostgreSQL `subscription_plan_configs`: deactivated `business` `basic`/`pro` rows (`is_active = False`) and updated `business` `premium` to `200.0` (monthly) and `1800.0` (yearly).
+  - Verified `tests/test_subscriptions.py` (`[PASS]`) and live `get_subscription_plans(role='business')` returning 1 plan (`¥200/mo`, `¥1,800/yr`).
+- **Yoopay Mobile Link & 2-Step "I Have Paid" Flow (`MobileQrPayment.tsx`, `Subscriptions.tsx`, `api/subscriptions.py`, `AdminSubscriptions.tsx`)**:
+  - Fixed Yoopay fallback URL in `api/subscriptions.py` to `https://yoopay.cn/tc/603316601`, fixed `confirm_payment` self-reference collision and `SUB-*` reference preservation, and exposed `screenshot_uploaded` + `payment_screenshot` to `/my-subscription` and admin endpoints.
+  - Updated `Subscriptions.tsx` + `MobileQrPayment.tsx` to open `https://yoopay.cn/tc/603316601` directly via `@capacitor/browser` on native apps and external link on mobile web (hiding the QR code on mobile & native apps, keeping QR on desktop), followed by a 2-step **I Have Paid** → **Upload Payment Screenshot** flow (plus pay-return detection) and fixed pending-payment resume.
+- **Build, Deploy & Native Wrappers (`soundit-v27`)**:
+  - Built frontend (`tsc -b && vite build`, 0 errors), deployed backend + `app/dist/` + `service-worker.js` (`soundit-v27`) to `sounditent.com`, restarted `soundit.service`, and verified `/health` (`{"status":"healthy"}`).
+  - Synced Capacitor (`npx cap sync android` & `npx cap sync ios`), built & signed `app/ios/build/Build/Products/Debug-iphoneos/App.app` (`codesign --verify --strict --deep` valid), installed & launched `app.sounditent.com` onto physical iPhone `Fred Max` (`38C8118A-8397-51CB-AA93-9A04EC74452B`) via `devicectl`, and built Android [app-debug.apk](file:///Users/fredmax/Desktop/CODE/SOUND%20IT%20WEB%20APP%20COMPLETE/app/android/app/build/outputs/apk/debug/app-debug.apk) (`BUILD SUCCESSFUL`).
 
 ---
 

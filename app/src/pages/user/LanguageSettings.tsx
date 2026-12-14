@@ -17,15 +17,8 @@ interface LanguageOption {
 
 const LANGUAGES: LanguageOption[] = [
   { code: 'en', nativeName: 'English', englishName: 'English', suggested: true },
-  { code: 'es', nativeName: 'Español', englishName: 'Spanish', suggested: true },
-  { code: 'zh', nativeName: '中文', englishName: 'Chinese', suggested: true },
   { code: 'fr', nativeName: 'Français', englishName: 'French' },
-  { code: 'pt', nativeName: 'Português', englishName: 'Portuguese' },
-  { code: 'ru', nativeName: 'Русский', englishName: 'Russian' },
-  { code: 'ar', nativeName: 'العربية', englishName: 'Arabic' },
-  { code: 'de', nativeName: 'Deutsch', englishName: 'German' },
-  { code: 'ja', nativeName: '日本語', englishName: 'Japanese' },
-  { code: 'ko', nativeName: '한국어', englishName: 'Korean' },
+  { code: 'zh', nativeName: '中文', englishName: 'Chinese', suggested: true },
 ];
 
 const LanguageSettings = () => {
@@ -47,7 +40,8 @@ const LanguageSettings = () => {
         if (res.ok) {
           const me = await res.json();
           if (me.preferred_language) {
-            const lang = String(me.preferred_language).split('-')[0];
+            const requestedLang = String(me.preferred_language).split('-')[0];
+            const lang = LANGUAGES.some(option => option.code === requestedLang) ? requestedLang : 'en';
             setSelected(lang);
             if (i18n.language.split('-')[0] !== lang) i18n.changeLanguage(lang);
           }
@@ -120,7 +114,7 @@ const LanguageSettings = () => {
   const all = LANGUAGES.filter(l => !l.suggested);
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pb-12 transition-colors">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pb-12 transition-colors">
       <MobilePageHeader
         title={t('kit.language.title')}
         onBack={() => navigate('/settings')}

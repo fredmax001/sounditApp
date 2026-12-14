@@ -22,8 +22,6 @@ import {
   ScanLine,
   LayoutDashboard,
   Wallet,
-  Store,
-  ShoppingBag,
   BarChart3,
   Users,
   Settings,
@@ -50,14 +48,13 @@ const MobileBottomNav = () => {
   const role = profile?.role_type || profile?.role;
   const isBusiness = role === 'business' || role === 'organizer';
   const isArtist = role === 'artist' || role === 'dj';
-  const isVendor = role === 'vendor';
   const isAdmin = role === 'admin' || role === 'super_admin';
   const isStaffScanner = canScan();
 
   const isDashboardRoute =
     location.pathname.startsWith('/dashboard') ||
     location.pathname.startsWith('/admin') ||
-    ((isBusiness || isArtist || isVendor) && location.pathname.startsWith('/settings'));
+    ((isBusiness || isArtist) && location.pathname.startsWith('/settings'));
 
   // Dynamic scroll state: expands on scroll down, decreases on scroll up to normal size
   const [isExpanded, setIsExpanded] = useState(false);
@@ -108,27 +105,16 @@ const MobileBottomNav = () => {
   const navItems = useMemo<NavItem[]>(() => {
     const pathname = location.pathname;
     const onBusinessRoute = pathname.startsWith('/dashboard/business') || pathname.startsWith('/dashboard/organizer');
-    const onVendorRoute = pathname.startsWith('/dashboard/vendor');
     const onArtistRoute = pathname.startsWith('/dashboard/artist');
 
     // Role operational workspace inside dashboard / admin routes
     if (isDashboardRoute) {
-      if (onBusinessRoute || (isBusiness && !onVendorRoute && !onArtistRoute)) {
+      if (onBusinessRoute || (isBusiness && !onArtistRoute)) {
         return [
           { path: '/dashboard/business', label: t('nav.dashboard', 'Dashboard'), icon: LayoutDashboard },
           { path: '/dashboard/business/events', label: t('nav.events', 'Events'), icon: Calendar },
-          { path: '/dashboard/business/ticket-orders', label: 'Orders', icon: Wallet },
-          { path: '/dashboard/business/analytics', label: 'Analytics', icon: BarChart3 },
-          { path: '/settings', label: t('nav.settings', 'Settings'), icon: Settings },
-        ];
-      }
-
-      if (onVendorRoute || (isVendor && !onBusinessRoute && !onArtistRoute)) {
-        return [
-          { path: '/dashboard/vendor', label: t('nav.dashboard', 'Dashboard'), icon: LayoutDashboard },
-          { path: '/dashboard/vendor/products', label: 'My Products', icon: Store },
-          { path: '/scan', label: t('nav.scan', 'Scan'), icon: ScanLine },
-          { path: '/dashboard/vendor/orders', label: t('vendor.orders.navLabel', 'Orders'), icon: ShoppingBag },
+          { path: '/dashboard/business/ticket-orders', label: t('nav.orders', 'Orders'), icon: Wallet },
+          { path: '/dashboard/business/analytics', label: t('nav.analytics', 'Analytics'), icon: BarChart3 },
           { path: '/settings', label: t('nav.settings', 'Settings'), icon: Settings },
         ];
       }
@@ -156,13 +142,13 @@ const MobileBottomNav = () => {
 
     // Platform routes (EXACTLY FIVE destinations: Home, Discover, Events, Recaps, More)
     return [
-      { path: '/', label: 'Home', icon: Home },
-      { path: '/discovery', label: 'Discover', icon: Compass },
-      { path: '/events', label: 'Events', icon: Calendar },
-      { path: '/recaps', label: 'Recaps', icon: PlaySquare },
-      { path: '#more', label: 'More', icon: Menu },
+      { path: '/', label: t('nav.home', 'Home'), icon: Home },
+      { path: '/discovery', label: t('nav.discovery', 'Discover'), icon: Compass },
+      { path: '/events', label: t('nav.events', 'Events'), icon: Calendar },
+      { path: '/recaps', label: t('nav.recaps', 'Recaps'), icon: PlaySquare },
+      { path: '#more', label: t('nav.more', 'More'), icon: Menu },
     ];
-  }, [location.pathname, isDashboardRoute, isBusiness, isArtist, isVendor, isAdmin, t]);
+  }, [location.pathname, isDashboardRoute, isBusiness, isArtist, isAdmin, t]);
 
   const isActive = (path: string) => {
     if (path === '#more') {
@@ -179,7 +165,6 @@ const MobileBottomNav = () => {
       path === '/' ||
       path === '/dashboard/business' ||
       path === '/dashboard/artist' ||
-      path === '/dashboard/vendor' ||
       path === '/admin'
     ) {
       return location.pathname === path;
@@ -209,9 +194,7 @@ const MobileBottomNav = () => {
     location.pathname === '/profile/edit' ||
     location.pathname === '/get-verified' ||
     location.pathname === '/dashboard/business/create-event' ||
-    /^\/dashboard\/business\/events\/[^/]+\/edit/.test(location.pathname) ||
-    location.pathname === '/dashboard/vendor/menu-import' ||
-    location.pathname === '/dashboard/vendor/payment-settings';
+    /^\/dashboard\/business\/events\/[^/]+\/edit/.test(location.pathname);
 
   // Hide bottom nav when mobile software keyboard is open (works with both overlay & resizes-content engines)
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(() =>
@@ -347,13 +330,13 @@ const MobileBottomNav = () => {
           className="pointer-events-auto relative w-full flex items-center justify-between rounded-full border overflow-hidden transition-colors"
           style={{
             background: isDark
-              ? 'rgba(7, 14, 4, 0.88)'
-              : 'rgba(255, 255, 255, 0.92)',
+              ? 'rgba(13, 22, 13, 0.92)'
+              : 'rgba(255, 255, 255, 0.94)',
             backdropFilter: 'blur(24px) saturate(180%)',
             WebkitBackdropFilter: 'blur(24px) saturate(180%)',
             borderColor: isDark
-              ? 'rgba(255, 255, 255, 0.12)'
-              : 'rgba(0, 0, 0, 0.08)',
+              ? 'rgba(212, 230, 0, 0.14)'
+              : 'rgba(6, 13, 6, 0.10)',
           }}
         >
           {/* Subtle top hairline highlight */}
@@ -379,11 +362,11 @@ const MobileBottomNav = () => {
                         scale: isExpanded ? 1.08 : 1.0,
                       }}
                       transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-                      className="relative w-11 h-11 sm:w-12 sm:h-12 bg-gradient-to-br from-[#d3da0c] to-[#b8be09] rounded-full flex items-center justify-center shadow-md shadow-[#d3da0c]/30 border-2 border-[#020b00] dark:border-[#020b00]"
+                      className="relative w-11 h-11 sm:w-12 sm:h-12 bg-gradient-to-br from-[#d3da0c] to-[#b8be09] rounded-full flex items-center justify-center shadow-md shadow-[#d3da0c]/30 border-2 border-[#060D06] dark:border-[#060D06]"
                     >
-                      <Icon className="w-5 h-5 text-black" strokeWidth={2.5} />
+                      <Icon className="w-5 h-5 text-[#060D06]" strokeWidth={2.5} />
                     </motion.div>
-                    <span className="text-[0.5625rem] font-semibold text-gray-500 dark:text-gray-300 mt-0.5 leading-none">
+                    <span className="text-[0.5625rem] font-semibold text-[#4A554A] dark:text-[#D4DDD4] mt-0.5 leading-none">
                       {item.label}
                     </span>
                   </button>
@@ -398,11 +381,11 @@ const MobileBottomNav = () => {
                   className="relative flex-1 flex flex-col items-center justify-center h-full py-1 rounded-full touch-feedback group min-w-0"
                   aria-label={item.label}
                 >
-                  {/* Active highlight background capsule pill */}
+                  {/* Active highlight background capsule pill — Forest Black (#060D06) on Light, Lime tint on Dark */}
                   {active && (
                     <motion.div
                       layoutId="floating-nav-active-pill"
-                      className="absolute inset-x-1 inset-y-1 bg-[#d3da0c]/15 dark:bg-[#d3da0c]/20 rounded-full border border-[#d3da0c]/30 pointer-events-none"
+                      className="absolute inset-x-1 inset-y-1 bg-[#060D06] dark:bg-[#D4E600]/20 rounded-full border border-[#060D06] dark:border-[#D4E600]/30 pointer-events-none"
                       transition={{ type: 'spring', stiffness: 450, damping: 35 }}
                     />
                   )}
@@ -422,8 +405,8 @@ const MobileBottomNav = () => {
                         isExpanded ? 'w-5 h-5' : 'w-[1.1875rem] h-[1.1875rem]'
                       } ${
                         active
-                          ? 'text-[#020b00] dark:text-[#d3da0c]'
-                          : 'text-[#020b00]/60 dark:text-white/45 group-hover:text-black dark:group-hover:text-white'
+                          ? 'text-[#D4E600]'
+                          : 'text-[#4A554A] dark:text-[#9AA89A] group-hover:text-[#060D06] dark:group-hover:text-white'
                       }`}
                       strokeWidth={active ? 2.5 : 1.9}
                     />
@@ -433,8 +416,8 @@ const MobileBottomNav = () => {
                   <span
                     className={`relative z-10 text-[0.625rem] tracking-tight mt-0.5 leading-none truncate max-w-full px-0.5 transition-colors duration-150 ${
                       active
-                        ? 'text-[#020b00] dark:text-[#d3da0c] font-semibold'
-                        : 'text-[#020b00]/60 dark:text-white/45 font-medium'
+                        ? 'text-[#D4E600] font-semibold'
+                        : 'text-[#4A554A] dark:text-[#9AA89A] font-medium'
                     }`}
                   >
                     {item.label}

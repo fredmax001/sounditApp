@@ -88,7 +88,7 @@ export default function ProductCard({ product, vendorId, compact = false, vendor
         <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white/5 border border-white/10 rounded-xl overflow-hidden hover:border-[#d3da0c]/30 transition-colors"
+            className="bg-white/5 border border-white/10 rounded-xl overflow-hidden hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-colors"
         >
             <div className="aspect-square bg-gray-800 overflow-hidden relative">
                 {product.image_url ? (

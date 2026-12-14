@@ -405,7 +405,7 @@ export default function TableBooking({
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 min-w-0">
         {packages.map((pkg) => (
           <motion.div
             key={pkg.id}
@@ -509,50 +509,50 @@ export default function TableBooking({
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {showBookingModal && selectedPackage && (
-            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm">
+            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 dark:bg-black/90 backdrop-blur-sm">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-[#141414] border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto"
+                className="bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto shadow-2xl"
               >
                 {/* Header */}
-                <div className="p-6 border-b border-white/10">
+                <div className="p-6 border-b border-black/10 dark:border-white/10">
                   <div className="flex items-start justify-between">
                     <div>
-                      <h2 className="text-2xl font-bold text-white">{t('tableBooking.book', 'Book')} {selectedPackage.name}</h2>
-                      <p className="text-white/60">{eventTitle}</p>
+                      <h2 className="text-2xl font-bold text-[#020b00] dark:text-white">{t('tableBooking.book', 'Book')} {selectedPackage.name}</h2>
+                      <p className="text-gray-600 dark:text-white/60">{eventTitle}</p>
                     </div>
                     <button
                       onClick={() => setShowBookingModal(false)}
-                      className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                      className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg transition-colors"
                     >
-                      <X className="w-5 h-5 text-white" />
+                      <X className="w-5 h-5 text-[#020b00] dark:text-white" />
                     </button>
                   </div>
-                  <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#d3da0c]/10 rounded-xl">
-                    <span className="text-[#d3da0c] font-bold text-xl">¥{selectedPackage.price}</span>
-                    <span className="text-white/60">{t('tableBooking.total', 'total')}</span>
+                  <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 rounded-xl">
+                    <span className="text-[#233818] dark:text-[#d3da0c] font-bold text-xl">¥{selectedPackage.price}</span>
+                    <span className="text-gray-600 dark:text-white/60">{t('tableBooking.total', 'total')}</span>
                   </div>
                 </div>
 
                 <form onSubmit={handleProceedToPayment} className="p-6 space-y-6">
                   {/* Package Summary */}
-                  <div className="bg-white/5 rounded-xl p-4">
-                    <h3 className="text-white font-semibold mb-3">{t('tableBooking.packageIncludes', 'Package includes')}</h3>
+                  <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-transparent rounded-xl p-4">
+                    <h3 className="text-[#020b00] dark:text-white font-semibold mb-3">{t('tableBooking.packageIncludes', 'Package includes')}</h3>
                     <div className="space-y-2">
                       {selectedPackage.included_items?.map((item, idx) => (
-                        <div key={idx} className="flex items-center gap-2 text-white/80 text-sm">
-                          <PartyPopper className="w-4 h-4 text-[#d3da0c]" />
+                        <div key={idx} className="flex items-center gap-2 text-gray-700 dark:text-white/80 text-sm">
+                          <PartyPopper className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                           {item}
                         </div>
                       ))}
                       {selectedPackage.drinks?.length > 0 && (
-                        <div className="mt-3 pt-3 border-t border-white/10">
-                          <p className="text-white/60 text-sm mb-2">{t('tableBooking.drinks', 'Drinks')}</p>
+                        <div className="mt-3 pt-3 border-t border-black/10 dark:border-white/10">
+                          <p className="text-gray-600 dark:text-white/60 text-sm mb-2">{t('tableBooking.drinks', 'Drinks')}</p>
                           {selectedPackage.drinks.map((drink, idx) => (
-                            <div key={idx} className="flex items-center gap-2 text-white/80 text-sm pl-6">
-                              <Wine className="w-3 h-3 text-[#d3da0c]" />
+                            <div key={idx} className="flex items-center gap-2 text-gray-700 dark:text-white/80 text-sm pl-6">
+                              <Wine className="w-3 h-3 text-[#233818] dark:text-[#d3da0c]" />
                               {drink}
                             </div>
                           ))}
@@ -563,17 +563,17 @@ export default function TableBooking({
 
                   {/* Drink Menu */}
                   {selectedPackage.drink_menu_image_url && (
-                    <div className="bg-white/5 rounded-xl p-4">
-                      <h3 className="text-white font-semibold mb-3 flex items-center gap-2">
-                        <ImageIcon className="w-4 h-4 text-[#d3da0c]" />
+                    <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-transparent rounded-xl p-4">
+                      <h3 className="text-[#020b00] dark:text-white font-semibold mb-3 flex items-center gap-2">
+                        <ImageIcon className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                         {t('tableBooking.drinkMenu', 'Drink Menu')}
                       </h3>
                       <div 
-                        className="h-48 rounded-xl bg-cover bg-center cursor-pointer border border-white/10 hover:border-[#d3da0c]/50 transition-colors"
+                        className="h-48 rounded-xl bg-cover bg-center cursor-pointer border border-black/10 dark:border-white/10 hover:border-[#d3da0c]/50 transition-colors"
                         style={{ backgroundImage: `url("${getMediaUrl(selectedPackage.drink_menu_image_url)}")` }}
                         onClick={() => window.open(selectedPackage.drink_menu_image_url!, '_blank')}
                       />
-                      <p className="text-white/40 text-xs mt-2">
+                      <p className="text-gray-500 dark:text-white/40 text-xs mt-2">
                         {t('tableBooking.drinkMenuHint', 'Tap to view full menu. Tell us what you want in the message to organizer below.')}
                       </p>
                     </div>
@@ -582,39 +582,39 @@ export default function TableBooking({
                   {/* Contact Info */}
                   <div className="grid md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-white/60 text-sm mb-2">{t('tableBooking.contactName', 'Contact Name')} *</label>
+                      <label className="block text-gray-700 dark:text-white/60 text-sm mb-2">{t('tableBooking.contactName', 'Contact Name')} *</label>
                       <input
                         type="text"
                         value={formData.contact_name}
                         onChange={(e) => setFormData({...formData, contact_name: e.target.value})}
-                        className="w-full bg-[#020b00] border border-white/10 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-[#d3da0c]"
+                        className="w-full bg-neutral-100 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white px-4 py-3 rounded-xl focus:outline-none focus:border-[#d3da0c]"
                         required
                       />
                     </div>
                     <div>
-                      <label className="block text-white/60 text-sm mb-2">{t('tableBooking.phoneNumber', 'Phone Number')} *</label>
+                      <label className="block text-gray-700 dark:text-white/60 text-sm mb-2">{t('tableBooking.phoneNumber', 'Phone Number')} *</label>
                       <input
                         type="tel"
                         value={formData.contact_phone}
                         onChange={(e) => setFormData({...formData, contact_phone: e.target.value})}
-                        className="w-full bg-[#020b00] border border-white/10 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-[#d3da0c]"
+                        className="w-full bg-neutral-100 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white px-4 py-3 rounded-xl focus:outline-none focus:border-[#d3da0c]"
                         required
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-white/60 text-sm mb-2">{t('tableBooking.email', 'Email Address')}</label>
+                    <label className="block text-gray-700 dark:text-white/60 text-sm mb-2">{t('tableBooking.email', 'Email Address')}</label>
                     <input
                       type="email"
                       value={formData.contact_email}
                       onChange={(e) => setFormData({...formData, contact_email: e.target.value})}
-                      className="w-full bg-[#020b00] border border-white/10 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-[#d3da0c]"
+                      className="w-full bg-neutral-100 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white px-4 py-3 rounded-xl focus:outline-none focus:border-[#d3da0c]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-white/60 text-sm mb-2 flex items-center gap-2">
+                    <label className="block text-gray-700 dark:text-white/60 text-sm mb-2 flex items-center gap-2">
                       <MessageSquare className="w-4 h-4" />
                       {t('tableBooking.specialRequests', 'Message to Organizer')}
                     </label>
@@ -623,22 +623,22 @@ export default function TableBooking({
                       onChange={(e) => setFormData({...formData, special_requests: e.target.value})}
                       rows={3}
                       placeholder={t('tableBooking.specialRequestsPlaceholder', 'Tell us what drinks or arrangements you want...')}
-                      className="w-full bg-[#020b00] border border-white/10 text-white px-4 py-3 rounded-xl focus:outline-none focus:border-[#d3da0c]"
+                      className="w-full bg-neutral-100 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white placeholder-gray-500 px-4 py-3 rounded-xl focus:outline-none focus:border-[#d3da0c]"
                     />
                   </div>
 
                   {/* Financial breakdown */}
                   {eventTicketPrice != null && allocationPercent != null && (
-                    <div className="bg-white/5 rounded-xl p-4 space-y-1.5 text-sm">
-                      <div className="flex justify-between"><span className="text-white/60">{t('tables.packagePrice', 'Package price')}</span><span className="text-white font-medium">{yuan(packageCents)}</span></div>
-                      <div className="flex justify-between"><span className="text-white/60">{t('tables.ticketsDeduction', 'Included tickets')}</span><span className="text-white/80">−{yuan(ticketTotalCents)} ({guestsCount} × {yuan(Math.round((eventTicketPrice || 0) * 100))})</span></div>
-                      <div className="flex justify-between"><span className="text-white/60">{t('tables.tableAllocation', 'Table allocation')}</span><span className="text-white/80">−{yuan(allocationCents)} ({allocationPercent}% {t('tables.oncePerTable', 'once per table')})</span></div>
-                      <div className="border-t border-white/10 my-1" />
-                      <div className="flex justify-between"><span className="text-[#d3da0c] font-semibold">{t('tables.drinkAllowance', 'Drink allowance')}</span><span className="text-[#d3da0c] font-bold">{yuan(allowanceCents)}</span></div>
-                      <div className="flex justify-between"><span className="text-white/60">{t('tables.allowanceUsed', 'Selected drinks')}</span><span className="text-white/80">−{yuan(confirmedCents)}</span></div>
-                      <div className="flex justify-between"><span className="text-white/60">{t('tables.allowanceRemaining', 'Remaining')}</span><span className={remainingCents < 0 ? 'text-red-400 font-bold' : 'text-white font-bold'}>{yuan(Math.max(0, remainingCents))}</span></div>
+                    <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-transparent rounded-xl p-4 space-y-1.5 text-sm">
+                      <div className="flex justify-between"><span className="text-gray-600 dark:text-white/60">{t('tables.packagePrice', 'Package price')}</span><span className="text-[#020b00] dark:text-white font-medium">{yuan(packageCents)}</span></div>
+                      <div className="flex justify-between"><span className="text-gray-600 dark:text-white/60">{t('tables.ticketsDeduction', 'Included tickets')}</span><span className="text-gray-700 dark:text-white/80">−{yuan(ticketTotalCents)} ({guestsCount} × {yuan(Math.round((eventTicketPrice || 0) * 100))})</span></div>
+                      <div className="flex justify-between"><span className="text-gray-600 dark:text-white/60">{t('tables.tableAllocation', 'Table allocation')}</span><span className="text-gray-700 dark:text-white/80">−{yuan(allocationCents)} ({allocationPercent}% {t('tables.oncePerTable', 'once per table')})</span></div>
+                      <div className="border-t border-black/10 dark:border-white/10 my-1" />
+                      <div className="flex justify-between"><span className="text-[#233818] dark:text-[#d3da0c] font-semibold">{t('tables.drinkAllowance', 'Drink allowance')}</span><span className="text-[#233818] dark:text-[#d3da0c] font-bold">{yuan(allowanceCents)}</span></div>
+                      <div className="flex justify-between"><span className="text-gray-600 dark:text-white/60">{t('tables.allowanceUsed', 'Selected drinks')}</span><span className="text-gray-700 dark:text-white/80">−{yuan(confirmedCents)}</span></div>
+                      <div className="flex justify-between"><span className="text-gray-600 dark:text-white/60">{t('tables.allowanceRemaining', 'Remaining')}</span><span className={remainingCents < 0 ? 'text-red-600 dark:text-red-400 font-bold' : 'text-[#020b00] dark:text-white font-bold'}>{yuan(Math.max(0, remainingCents))}</span></div>
                       {allowanceCents < 0 && (
-                        <p className="text-red-400 text-xs pt-1">{t('tables.configError', 'Package configuration error — please contact the organizer.')}</p>
+                        <p className="text-red-600 dark:text-red-400 text-xs pt-1">{t('tables.configError', 'Package configuration error — please contact the organizer.')}</p>
                       )}
                     </div>
                   )}
@@ -660,19 +660,19 @@ export default function TableBooking({
                       const qty = sel?.qty || 0;
                       const lineCents = Math.round(drink.effective_price * 100) * qty;
                       return (
-                        <div key={drink.id} className={`rounded-xl border p-3 transition-colors ${sel?.asUpgrade ? 'border-amber-500/40 bg-amber-500/5' : 'border-white/10 bg-[#020b00]'}`}>
+                        <div key={drink.id} className={`rounded-xl border p-3 transition-colors ${sel?.asUpgrade ? 'border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/5' : 'border-black/10 dark:border-white/10 bg-[#F4F6F0] dark:bg-[#060D06]'}`}>
                           <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="text-white text-sm font-medium truncate">{drink.name}</p>
-                              <p className="text-white/40 text-xs">{yuan(Math.round(drink.effective_price * 100))}
+                              <p className="text-[#020b00] dark:text-white text-sm font-medium truncate">{drink.name}</p>
+                              <p className="text-gray-500 dark:text-white/40 text-xs">{yuan(Math.round(drink.effective_price * 100))}
                                 {drink.supports_mixers && (
-                                  <span className="text-[#d3da0c]/80"> · {t('tables.mixersIncluded', '{{count}} mixers included', { count: drink.mixer_included_qty || 4 })}</span>
+                                  <span className="text-[#233818] dark:text-[#d3da0c]/80"> · {t('tables.mixersIncluded', '{{count}} mixers included', { count: drink.mixer_included_qty || 4 })}</span>
                                 )}
                               </p>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
-                              <button type="button" onClick={() => setDrinkQty(drink.id, qty - 1)} className="w-8 h-8 rounded-lg bg-white/10 text-white hover:bg-white/20 disabled:opacity-30" disabled={qty === 0}>−</button>
-                              <span className="text-white text-sm w-5 text-center">{qty}</span>
+                              <button type="button" onClick={() => setDrinkQty(drink.id, qty - 1)} className="w-8 h-8 rounded-lg bg-black/5 dark:bg-white/10 text-[#020b00] dark:text-white hover:bg-black/10 dark:hover:bg-white/20 disabled:opacity-30" disabled={qty === 0}>−</button>
+                              <span className="text-[#020b00] dark:text-white text-sm w-5 text-center">{qty}</span>
                               <button type="button" onClick={() => setDrinkQty(drink.id, qty + 1)} className="w-8 h-8 rounded-lg bg-[#d3da0c] text-black font-bold hover:bg-[#bbc10b]">+</button>
                             </div>
                           </div>
@@ -688,7 +688,7 @@ export default function TableBooking({
                                     const nextQ = totalSelected < maxIncluded ? curQ + 1 : 0;
                                     return { ...prev, [drink.id]: { ...cur, mixers: { ...cur.mixers, [m]: nextQ } } };
                                   })}
-                                  className={`px-2.5 py-1 rounded-full text-[0.6875rem] font-medium border transition-colors ${(sel?.mixers?.[m] || 0) > 0 ? 'bg-[#d3da0c]/15 text-[#d3da0c] border-[#d3da0c]/40' : 'bg-white/5 text-gray-400 border-white/10'}`}>
+                                  className={`px-2.5 py-1 rounded-full text-[0.6875rem] font-medium border transition-colors ${(sel?.mixers?.[m] || 0) > 0 ? 'bg-[#d3da0c]/20 dark:bg-[#d3da0c]/15 text-[#233818] dark:text-[#d3da0c] border-[#d3da0c]/50 dark:border-[#d3da0c]/40' : 'bg-neutral-100 dark:bg-white/5 text-gray-600 dark:text-gray-400 border-black/10 dark:border-white/10'}`}>
                                   {m}{(sel?.mixers?.[m] || 0) > 0 ? ` ×${sel!.mixers[m]}` : ''}
                                 </button>
                               ))}
@@ -697,7 +697,7 @@ export default function TableBooking({
                           {qty > 0 && lineCents > remainingCents && (
                             <label className="mt-2 flex items-center gap-2 text-xs cursor-pointer">
                               <input type="checkbox" checked={!!sel?.asUpgrade} onChange={(e) => toggleUpgrade(drink.id, e.target.checked)} className="accent-[#d3da0c]" />
-                              <span className="text-amber-400">{t('tables.requestAsUpgrade', 'Over allowance — request as upgrade (pending organizer confirmation)')}</span>
+                              <span className="text-amber-700 dark:text-amber-400">{t('tables.requestAsUpgrade', 'Over allowance — request as upgrade (pending organizer confirmation)')}</span>
                             </label>
                           )}
                         </div>
@@ -705,16 +705,16 @@ export default function TableBooking({
                     };
 
                     return (
-                      <div className="bg-white/5 rounded-xl p-4">
-                        <h3 className="text-white font-semibold mb-1 flex items-center gap-2">
-                          <Wine className="w-4 h-4 text-[#d3da0c]" />
+                      <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-transparent rounded-xl p-4">
+                        <h3 className="text-[#020b00] dark:text-white font-semibold mb-1 flex items-center gap-2">
+                          <Wine className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                           {t('tables.chooseDrinks', 'Choose your drinks')}
                         </h3>
-                        <p className="text-white/40 text-xs mb-3">{t('tables.chooseDrinksHint', 'Selections within your allowance are included. Bigger requests go through an upgrade request.')}</p>
+                        <p className="text-gray-600 dark:text-white/40 text-xs mb-3">{t('tables.chooseDrinksHint', 'Selections within your allowance are included. Bigger requests go through an upgrade request.')}</p>
                         <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
                           {cats.map(cat => (
                             <div key={cat}>
-                              <p className="text-[#d3da0c]/70 text-[0.625rem] font-bold uppercase tracking-wider mb-1.5">
+                              <p className="text-[#233818] dark:text-[#d3da0c]/70 text-[0.625rem] font-bold uppercase tracking-wider mb-1.5">
                                 {CATEGORY_LABELS[cat] || cat.replace(/_/g, ' ')}
                               </p>
                               <div className="space-y-2">
@@ -731,7 +731,7 @@ export default function TableBooking({
                   {/* Upgrade request notes */}
                   {upgradeLine && (
                     <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 space-y-3">
-                      <p className="text-amber-400 text-sm font-semibold flex items-center gap-2">
+                      <p className="text-amber-700 dark:text-amber-400 text-sm font-semibold flex items-center gap-2">
                         {t('tables.upgradeRequest', 'Upgrade request')}: {upgradeLine.item.name} ×{upgradeLine.qty}
                       </p>
                       <textarea
@@ -739,12 +739,12 @@ export default function TableBooking({
                         onChange={(e) => setUpgradeNotes(e.target.value)}
                         rows={2}
                         placeholder={t('tables.upgradeNotes', 'Notes for the organizer (preferred bottle, mixers, special request)...')}
-                        className="w-full bg-[#020b00] border border-white/10 text-white px-3 py-2.5 rounded-xl text-sm focus:outline-none focus:border-amber-500"
+                        className="w-full bg-[#F4F6F0] dark:bg-[#060D06] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white placeholder-gray-500 px-3 py-2.5 rounded-xl text-sm focus:outline-none focus:border-amber-500"
                       />
                       <div className="flex gap-2">
                         {(['contact_me', 'settle_at_venue'] as const).map(p => (
                           <button key={p} type="button" onClick={() => setUpgradePreference(p)}
-                            className={`flex-1 py-2.5 rounded-xl text-xs font-semibold border transition-colors ${upgradePreference === p ? 'bg-amber-500/20 text-amber-300 border-amber-500/50' : 'bg-white/5 text-gray-400 border-white/10'}`}>
+                            className={`flex-1 py-2.5 rounded-xl text-xs font-semibold border transition-colors ${upgradePreference === p ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/50' : 'bg-white dark:bg-white/5 text-gray-600 dark:text-gray-400 border-black/10 dark:border-white/10'}`}>
                             {p === 'contact_me' ? t('tables.prefContact', 'Contact me to confirm extra payment') : t('tables.prefVenue', 'I’ll settle the difference at the venue')}
                           </button>
                         ))}
@@ -753,11 +753,11 @@ export default function TableBooking({
                   )}
 
                   {/* Actions: Proceed to Payment */}
-                  <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t border-white/10">
+                  <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t border-black/10 dark:border-white/10">
                     <button
                       type="button"
                       onClick={() => setShowBookingModal(false)}
-                      className="px-6 py-3 text-white/60 hover:text-white transition-colors text-center order-2 sm:order-1"
+                      className="px-6 py-3 text-gray-600 dark:text-white/60 hover:text-[#020b00] dark:hover:text-white transition-colors text-center order-2 sm:order-1"
                     >
                       {t('common.cancel', 'Cancel')}
                     </button>
@@ -782,23 +782,30 @@ export default function TableBooking({
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {showQrModal && selectedPackage && (
-            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+            <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-black/65 dark:bg-[rgba(6,13,6,0.82)] backdrop-blur-sm">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-[#141414] rounded-2xl p-6 max-w-sm w-full border border-white/10 max-h-[88dvh] overflow-y-auto"
+                className="bg-white dark:bg-[#0D160D] rounded-[24px] p-[18px] pb-[max(env(safe-area-inset-bottom,0px),14px)] max-w-[390px] w-full border border-black/10 dark:border-[#D4E600]/[0.16] max-h-[94dvh] overflow-y-auto shadow-2xl text-[#060D06] dark:text-white"
               >
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-xl font-semibold text-white">{t('eventDetail.scanToPay', 'Scan to Pay')}</h3>
-                  <button onClick={() => setShowQrModal(false)} className="p-2 hover:bg-white/10 rounded-lg text-white">
-                    <X className="w-5 h-5" />
+                <div className="flex items-center justify-between gap-2 mb-3.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h3 className="text-[19px] font-bold leading-tight text-[#060D06] dark:text-white whitespace-nowrap">
+                      {t('eventDetail.scanToPay', 'Scan to Pay')}
+                    </h3>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#EBF0DC] dark:bg-[#142014] border border-[#060D06]/15 dark:border-[#D4E600]/[0.35] text-[#233818] dark:text-[#D4E600] truncate">
+                      {selectedPackage.name} • ¥{selectedPackage.price}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowQrModal(false)}
+                    aria-label={t('common.close', 'Close')}
+                    className="w-8 h-8 rounded-full bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-white/10 hover:bg-[#EBF0DC] dark:hover:bg-[#1a291a] flex items-center justify-center shrink-0 transition-colors"
+                  >
+                    <X className="w-4 h-4 text-[#060D06] dark:text-[#D4DDD4]" />
                   </button>
-                </div>
-                <div className="mb-3 text-center">
-                  <p className="text-white/60 text-xs font-medium">
-                    {selectedPackage.name} · <span className="text-[#d3da0c] font-bold">¥{selectedPackage.price}</span>
-                  </p>
                 </div>
 
                 <MobileQrPayment
@@ -809,6 +816,7 @@ export default function TableBooking({
                   alipayPayUrl={alipayPayUrl}
                   paymentInstructions={paymentInstructions}
                   hideYoopay={!!wechatQrUrl || !!alipayQrUrl}
+                  showAmountSummary={false}
                   onDeepLinkTap={() => { leftForPaymentAt.current = Date.now(); }}
                 />
               </motion.div>
@@ -822,25 +830,25 @@ export default function TableBooking({
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {payReturnPrompt && selectedPackage && (
-            <div className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+            <div className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/70 dark:bg-black/85 backdrop-blur-sm">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-[#141414] rounded-2xl p-6 max-w-sm w-full border border-white/10 text-center"
+                className="bg-white dark:bg-[#141414] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-white/10 text-center shadow-2xl"
               >
                 <div className="w-16 h-16 bg-[#d3da0c]/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Smartphone className="w-8 h-8 text-[#d3da0c]" />
+                  <Smartphone className="w-8 h-8 text-[#233818] dark:text-[#d3da0c]" />
                 </div>
-                <h3 className="text-xl font-semibold text-white mb-2">
+                <h3 className="text-xl font-semibold text-[#020b00] dark:text-white mb-2">
                   {t('eventDetail.payReturnTitle', 'Did you complete the payment?')}
                 </h3>
-                <p className="text-gray-400 text-sm mb-4">
+                <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">
                   {t('eventDetail.payReturnBody', 'If you finished paying in the app, confirm below and the organizer is notified instantly.')}
                 </p>
-                <div className="p-3 bg-white/5 rounded-xl mb-4">
-                  <span className="text-white/60 text-sm">{t('eventDetail.amountToPay', 'Amount')}</span>
-                  <p className="text-xl font-bold text-[#d3da0c]">
+                <div className="p-3 bg-neutral-100 dark:bg-white/5 rounded-xl mb-4">
+                  <span className="text-gray-600 dark:text-white/60 text-sm">{t('eventDetail.amountToPay', 'Amount')}</span>
+                  <p className="text-xl font-bold text-[#233818] dark:text-[#d3da0c]">
                     ¥{selectedPackage.price.toLocaleString()}
                   </p>
                 </div>
@@ -858,7 +866,7 @@ export default function TableBooking({
                   </button>
                   <button
                     onClick={() => setPayReturnPrompt(false)}
-                    className="w-full bg-white/10 text-white py-3 rounded-xl font-medium hover:bg-white/15 transition-colors"
+                    className="w-full bg-neutral-100 dark:bg-white/10 text-[#020b00] dark:text-white py-3 rounded-xl font-medium hover:bg-neutral-200 dark:hover:bg-white/15 transition-colors"
                   >
                     {t('eventDetail.payReturnNo', 'Not Yet')}
                   </button>
@@ -874,20 +882,20 @@ export default function TableBooking({
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {resumePrompt && (
-            <div className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+            <div className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/70 dark:bg-black/85 backdrop-blur-sm">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-[#141414] rounded-2xl p-6 max-w-sm w-full border border-white/10 text-center"
+                className="bg-white dark:bg-[#141414] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-white/10 text-center shadow-2xl"
               >
                 <div className="w-16 h-16 bg-amber-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Clock className="w-8 h-8 text-amber-400" />
+                  <Clock className="w-8 h-8 text-amber-600 dark:text-amber-400" />
                 </div>
-                <h3 className="text-xl font-semibold text-white mb-2">
+                <h3 className="text-xl font-semibold text-[#020b00] dark:text-white mb-2">
                   {t('eventDetail.resumeTitle', 'Unfinished Payment')}
                 </h3>
-                <p className="text-gray-400 text-sm mb-4">
+                <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">
                   {t('tableBooking.resumeBody', 'You were booking a table for this event. If you already completed the payment in WeChat or Alipay, confirm below — you can also attach your payment screenshot.')}
                 </p>
                 <div className="flex flex-col gap-3">
@@ -909,13 +917,13 @@ export default function TableBooking({
                       setResumePrompt(false);
                       setShowQrModal(true);
                     }}
-                    className="w-full bg-white/10 text-white py-3 rounded-xl font-medium hover:bg-white/15 transition-colors"
+                    className="w-full bg-neutral-100 dark:bg-white/10 text-[#020b00] dark:text-white py-3 rounded-xl font-medium hover:bg-neutral-200 dark:hover:bg-white/15 transition-colors"
                   >
                     {t('eventDetail.resumeShowQr', 'Show Payment QR Again')}
                   </button>
                   <button
                     onClick={() => { setResumePrompt(false); clearPendingTablePayment(); }}
-                    className="w-full text-gray-500 py-2 text-sm hover:text-gray-300 transition-colors"
+                    className="w-full text-gray-500 py-2 text-sm hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
                   >
                     {t('eventDetail.resumeCancel', 'Cancel')}
                   </button>
@@ -931,70 +939,70 @@ export default function TableBooking({
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {showOrderModal && selectedPackage && (
-            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 dark:bg-black/85 backdrop-blur-sm">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-[#141414] rounded-2xl p-6 max-w-md w-full border border-white/10 max-h-[90dvh] overflow-y-auto"
+                className="bg-white dark:bg-[#141414] rounded-2xl p-6 max-w-md w-full border border-black/10 dark:border-white/10 max-h-[90dvh] overflow-y-auto shadow-2xl"
               >
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-xl font-semibold text-white">{t('eventDetail.confirmPayment', 'Confirm Payment')}</h3>
-                  <button onClick={() => setShowOrderModal(false)} className="p-2 hover:bg-white/10 rounded-lg text-white">
+                  <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('eventDetail.confirmPayment', 'Confirm Payment')}</h3>
+                  <button onClick={() => setShowOrderModal(false)} className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg text-[#020b00] dark:text-white">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
 
                 <form onSubmit={handleOrderSubmit} className="space-y-4">
                   {/* Summary */}
-                  <div className="flex items-center justify-between p-3.5 bg-white/5 rounded-xl">
+                  <div className="flex items-center justify-between p-3.5 bg-neutral-100 dark:bg-white/5 rounded-xl">
                     <div className="min-w-0">
-                      <p className="text-white text-sm font-semibold truncate">{selectedPackage.name}</p>
-                      <p className="text-white/60 text-xs">{guestsCount} {t('tables.guestTicketsIncluded', 'guest tickets included')}</p>
+                      <p className="text-[#020b00] dark:text-white text-sm font-semibold truncate">{selectedPackage.name}</p>
+                      <p className="text-gray-600 dark:text-white/60 text-xs">{guestsCount} {t('tables.guestTicketsIncluded', 'guest tickets included')}</p>
                     </div>
-                    <span className="text-[#d3da0c] font-bold text-lg">
+                    <span className="text-[#233818] dark:text-[#d3da0c] font-bold text-lg">
                       ¥{selectedPackage.price.toLocaleString()}
                     </span>
                   </div>
 
                   {/* Contact details */}
-                  <div className="space-y-3 bg-white/5 rounded-xl p-3.5">
+                  <div className="space-y-3 bg-neutral-100 dark:bg-white/5 rounded-xl p-3.5">
                     <div className="flex justify-between text-xs">
-                      <span className="text-white/60">{t('tableBooking.contactName', 'Name')}:</span>
-                      <span className="text-white font-medium">{formData.contact_name}</span>
+                      <span className="text-gray-600 dark:text-white/60">{t('tableBooking.contactName', 'Name')}:</span>
+                      <span className="text-[#020b00] dark:text-white font-medium">{formData.contact_name}</span>
                     </div>
                     <div className="flex justify-between text-xs">
-                      <span className="text-white/60">{t('tableBooking.phoneNumber', 'Phone')}:</span>
-                      <span className="text-white font-medium">{formData.contact_phone}</span>
+                      <span className="text-gray-600 dark:text-white/60">{t('tableBooking.phoneNumber', 'Phone')}:</span>
+                      <span className="text-[#020b00] dark:text-white font-medium">{formData.contact_phone}</span>
                     </div>
                     {formData.contact_email && (
                       <div className="flex justify-between text-xs">
-                        <span className="text-white/60">{t('tableBooking.email', 'Email')}:</span>
-                        <span className="text-white">{formData.contact_email}</span>
+                        <span className="text-gray-600 dark:text-white/60">{t('tableBooking.email', 'Email')}:</span>
+                        <span className="text-[#020b00] dark:text-white">{formData.contact_email}</span>
                       </div>
                     )}
                     {formData.special_requests && (
-                      <div className="text-xs pt-1 border-t border-white/10">
-                        <span className="text-white/60 block mb-0.5">{t('tableBooking.specialRequests', 'Note')}:</span>
-                        <span className="text-white/80 italic">{formData.special_requests}</span>
+                      <div className="text-xs pt-1 border-t border-black/10 dark:border-white/10">
+                        <span className="text-gray-600 dark:text-white/60 block mb-0.5">{t('tableBooking.specialRequests', 'Note')}:</span>
+                        <span className="text-gray-700 dark:text-white/80 italic">{formData.special_requests}</span>
                       </div>
                     )}
                   </div>
 
                   {/* Payment Screenshot (Optional when buyerConfirmed) */}
                   <div>
-                    <label className="text-white/60 text-sm block mb-1.5">
+                    <label className="text-gray-600 dark:text-white/60 text-sm block mb-1.5">
                       {t('eventDetail.paymentScreenshot', 'Payment Screenshot')}{buyerConfirmed ? '' : ' *'}
                     </label>
                     {buyerConfirmed && (
-                      <p className="text-[#d3da0c]/80 text-xs mb-2">
+                      <p className="text-[#233818] dark:text-[#d3da0c]/80 text-xs mb-2">
                         {t('eventDetail.screenshotOptionalHint', 'Optional, your payment confirmation was already sent to the organizer.')}
                       </p>
                     )}
-                    <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-white/20 rounded-xl cursor-pointer hover:border-[#d3da0c]/50 transition-colors">
+                    <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-black/20 dark:border-white/20 rounded-xl cursor-pointer hover:border-[#d3da0c]/60 transition-colors">
                       <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <Upload className="w-8 h-8 text-white/50 mb-2" />
-                        <p className="text-sm text-white/60 px-2 text-center truncate max-w-xs">
+                        <Upload className="w-8 h-8 text-gray-500 dark:text-white/50 mb-2" />
+                        <p className="text-sm text-gray-600 dark:text-white/60 px-2 text-center truncate max-w-xs">
                           {screenshot ? screenshot.name : t('eventDetail.clickToUpload', 'Click to upload screenshot (optional)')}
                         </p>
                       </div>
@@ -1034,20 +1042,20 @@ export default function TableBooking({
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {showSuccessModal && (
-            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 dark:bg-black/85 backdrop-blur-sm">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-[#141414] border border-white/10 rounded-2xl p-6 max-w-sm w-full text-center"
+                className="bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl"
               >
                 <div className="w-16 h-16 rounded-full bg-[#d3da0c]/20 border border-[#d3da0c]/40 flex items-center justify-center mx-auto mb-4">
-                  <Check className="w-8 h-8 text-[#d3da0c]" />
+                  <Check className="w-8 h-8 text-[#233818] dark:text-[#d3da0c]" />
                 </div>
-                <h3 className="text-xl font-bold text-white mb-2">
+                <h3 className="text-xl font-bold text-[#020b00] dark:text-white mb-2">
                   {t('tableBooking.successTitle', 'Table Booking Submitted!')}
                 </h3>
-                <p className="text-white/60 text-sm mb-6 leading-relaxed">
+                <p className="text-gray-600 dark:text-white/60 text-sm mb-6 leading-relaxed">
                   {t('tableBooking.successDesc', 'Your table reservation has been sent to the organizer for approval. Once confirmed, your scannable guest tickets will appear in My Bookings.')}
                 </p>
                 <div className="flex flex-col gap-2.5">
@@ -1062,7 +1070,7 @@ export default function TableBooking({
                   </button>
                   <button
                     onClick={() => setShowSuccessModal(false)}
-                    className="w-full py-2.5 text-white/60 hover:text-white transition-colors text-sm"
+                    className="w-full py-2.5 text-gray-600 dark:text-white/60 hover:text-[#020b00] dark:hover:text-white transition-colors text-sm"
                   >
                     {t('common.done', 'Done')}
                   </button>

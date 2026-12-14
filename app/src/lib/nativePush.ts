@@ -108,7 +108,7 @@ function ensureListeners(platform: 'ios' | 'android') {
 
   PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
     const data = action.notification.data || {};
-    const url = (data.action_url || data.url) as string | undefined;
+    const url = (data.deep_link || data.url || data.action_url) as string | undefined;
     const notificationId = data.notification_id;
     const target = url || (notificationId ? `/notifications/${notificationId}` : '/notifications');
     window.dispatchEvent(new CustomEvent('notification-click', { detail: { url: target, data } }));

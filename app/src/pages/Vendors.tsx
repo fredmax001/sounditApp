@@ -77,7 +77,7 @@ export default function Vendors() {
   }, [vendors, debouncedSearch]);
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white transition-colors duration-200">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white transition-colors duration-200">
       {/* Header */}
       <section
         className="sticky z-30 bg-white/95 dark:bg-[#020b00]/95 backdrop-blur-md border-b border-black/8 dark:border-white/5 transition-[top] duration-200"
@@ -138,7 +138,7 @@ export default function Vendors() {
                 <Link
                   key={vendor.id}
                   to={`/vendors/${vendor.slug || slugify(vendor.business_name) || vendor.id}`}
-                  className="group bg-white dark:bg-white/5 border border-black/8 dark:border-white/10 rounded-2xl overflow-hidden hover:border-[#020b00]/30 dark:hover:border-[#d3da0c]/30 transition-all shadow-sm dark:shadow-none"
+                  className="group bg-white dark:bg-white/5 border border-black/8 dark:border-white/10 rounded-2xl overflow-hidden hover:border-[#020b00]/30 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-all shadow-sm dark:shadow-none"
                 >
                   <div className="aspect-square bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900 relative overflow-hidden">
                     {vendor.logo_url ? (

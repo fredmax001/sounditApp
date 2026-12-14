@@ -150,7 +150,7 @@ const CMSContent = () => {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <AdminPageHeader chip="Content" title={t('admin.cmsContent.title')} subtitle={t('admin.cmsContent.subtitle')} />
+        <AdminPageHeader chip={t('admin.cmsContent.chipContent', 'Content')} title={t('admin.cmsContent.title')} subtitle={t('admin.cmsContent.subtitle')} />
         {activeTab === 'pages' && (
           <button
             onClick={() => {

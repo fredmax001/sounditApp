@@ -90,6 +90,7 @@ soundit-backend-*.tar.gz
 out/
 app/android/*.keystore
 app/android/*.jks
+app/ios/build-sim/
 
 # Test artifacts
 .playwright-mcp/

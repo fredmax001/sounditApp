@@ -28,6 +28,7 @@ import { useStaffAuthStore } from '@/store/staffAuthStore';
 import { useStaffStore } from '@/store/staffStore';
 import { API_BASE_URL } from '@/config/api';
 import { Html5Qrcode } from 'html5-qrcode';
+import { PageContainer } from '@/components/ui/PageContainer';
 
 interface ScanResult {
   success: boolean;
@@ -281,19 +282,19 @@ const ScanPage = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-black flex flex-col">
+    <PageContainer className="bg-neutral-50 dark:bg-black flex flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between p-4 bg-[#020b00] border-b border-white/10 z-10">
+      <div className="flex items-center justify-between p-4 bg-[#F4F6F0] dark:bg-[#060D06] border-b border-black/10 dark:border-white/10 z-10">
         <button
           onClick={() => {
             if (window.history.length > 1) navigate(-1);
             else navigate('/');
           }}
-          className="p-2 text-white hover:bg-white/10 rounded-full"
+          className="p-2 text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 rounded-full"
         >
           <X className="w-6 h-6" />
         </button>
-        <h1 className="text-white font-semibold">{t('scan.title') || 'Ticket Scanner'}</h1>
+        <h1 className="text-[#020b00] dark:text-white font-semibold">{t('scan.title') || 'Ticket Scanner'}</h1>
         <div className="w-10" />
       </div>
 
@@ -304,25 +305,25 @@ const ScanPage = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/90 p-4"
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 dark:bg-black/90 p-4"
           >
             <motion.div
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}
-              className="bg-[#111111] rounded-2xl p-6 w-full max-w-sm border border-white/5"
+              className="bg-white dark:bg-[#111111] rounded-2xl p-6 w-full max-w-sm border border-black/10 dark:border-white/5 shadow-xl dark:shadow-none"
             >
               {scanResult.success ? (
                 <>
                   <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <CheckCircle className="w-8 h-8 text-green-500" />
+                    <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-500" />
                   </div>
-                  <h2 className="text-white text-xl font-bold text-center mb-2">
+                  <h2 className="text-[#020b00] dark:text-white text-xl font-bold text-center mb-2">
                     {t('scan.validTicket') || 'Valid Ticket'}
                   </h2>
 
                   {selectedEventId && scanResult.ticket?.event_id && scanResult.ticket.event_id !== selectedEventId && (
                     <div className="mb-4 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
-                      <p className="text-yellow-400 text-sm text-center font-medium">
+                      <p className="text-yellow-700 dark:text-yellow-400 text-sm text-center font-medium">
                         {t('scan.wrongEventWarning') || 'This ticket is for a different event'}
                       </p>
                     </div>
@@ -330,34 +331,34 @@ const ScanPage = () => {
 
                   {scanResult.ticket && (
                     <div className="space-y-3 mb-6">
-                      <div className="bg-white/5 rounded-xl p-4 space-y-3">
+                      <div className="bg-black/[0.03] dark:bg-white/5 rounded-xl p-4 space-y-3">
                         <div className="flex items-center gap-3">
-                          <Ticket className="w-5 h-5 text-[#d3da0c]" />
+                          <Ticket className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
                           <div>
                             <p className="text-gray-500 text-xs">{t('scan.ticketNumber') || 'Ticket'}</p>
-                            <p className="text-white text-sm font-mono">{scanResult.ticket.ticket_number}</p>
+                            <p className="text-[#020b00] dark:text-white text-sm font-mono">{scanResult.ticket.ticket_number}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
-                          <Calendar className="w-5 h-5 text-[#d3da0c]" />
+                          <Calendar className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
                           <div>
                             <p className="text-gray-500 text-xs">{t('scan.event') || 'Event'}</p>
-                            <p className="text-white text-sm">{scanResult.ticket.event_title}</p>
+                            <p className="text-[#020b00] dark:text-white text-sm">{scanResult.ticket.event_title}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
-                          <User className="w-5 h-5 text-[#d3da0c]" />
+                          <User className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
                           <div>
                             <p className="text-gray-500 text-xs">{t('scan.attendee') || 'Attendee'}</p>
-                            <p className="text-white text-sm">{scanResult.ticket.user_name}</p>
+                            <p className="text-[#020b00] dark:text-white text-sm">{scanResult.ticket.user_name}</p>
                           </div>
                         </div>
                         {scanResult.ticket.tier_name && (
                           <div className="flex items-center gap-3">
-                            <Ticket className="w-5 h-5 text-[#d3da0c]" />
+                            <Ticket className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
                             <div>
                               <p className="text-gray-500 text-xs">{t('scan.tier') || 'Tier'}</p>
-                              <p className="text-white text-sm">{scanResult.ticket.tier_name}</p>
+                              <p className="text-[#020b00] dark:text-white text-sm">{scanResult.ticket.tier_name}</p>
                             </div>
                           </div>
                         )}
@@ -368,19 +369,19 @@ const ScanPage = () => {
               ) : (
                 <>
                   <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <AlertCircle className="w-8 h-8 text-red-500" />
+                    <AlertCircle className="w-8 h-8 text-red-600 dark:text-red-500" />
                   </div>
-                  <h2 className="text-white text-xl font-bold text-center mb-2">
+                  <h2 className="text-[#020b00] dark:text-white text-xl font-bold text-center mb-2">
                     {t('scan.invalidTicketTitle') || 'Invalid Ticket'}
                   </h2>
-                  <p className="text-gray-400 text-center mb-6">{scanResult.message}</p>
+                  <p className="text-gray-600 dark:text-gray-400 text-center mb-6">{scanResult.message}</p>
                 </>
               )}
 
               <div className="flex gap-3">
                 <button
                   onClick={resetScan}
-                  className="flex-1 py-3 bg-white/10 text-white rounded-xl font-medium flex items-center justify-center gap-2"
+                  className="flex-1 py-3 bg-black/5 dark:bg-white/10 text-[#020b00] dark:text-white rounded-xl font-medium flex items-center justify-center gap-2 hover:bg-black/10 dark:hover:bg-white/15 transition-colors"
                 >
                   <RefreshCcw className="w-4 h-4" />
                   {t('scan.scanAnother') || 'Scan Another'}
@@ -417,17 +418,17 @@ const ScanPage = () => {
             <>
               {/* Event Selector for Staff */}
               {isStaffUser && staffEvents.length > 0 && (
-                <div className="bg-[#111111] border-b border-white/10 px-4 py-3">
+                <div className="bg-white dark:bg-[#111111] border-b border-black/10 dark:border-white/10 px-4 py-3">
                   <label className="block text-gray-500 text-xs mb-1.5">{t('scan.selectEvent') || 'Select Event'}</label>
                   <div className="relative">
                     <select
                       value={selectedEventId || ''}
                       onChange={(e) => setSelectedEventId(e.target.value ? Number(e.target.value) : null)}
-                      className="w-full pl-3 pr-10 py-2.5 bg-white/5 border border-white/10 rounded-lg text-white text-sm appearance-none focus:border-[#d3da0c] focus:outline-none"
+                      className="w-full pl-3 pr-10 py-2.5 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white text-sm appearance-none focus:border-[#d3da0c] focus:outline-none"
                     >
-                      <option value="" className="bg-[#111111]">{t('scan.allEvents') || 'All Events'}</option>
+                      <option value="" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('scan.allEvents') || 'All Events'}</option>
                       {staffEvents.map(event => (
-                        <option key={event.id} value={event.id} className="bg-[#111111]">
+                        <option key={event.id} value={event.id} className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">
                           {event.title}, {event.city || ''}
                         </option>
                       ))}
@@ -438,8 +439,8 @@ const ScanPage = () => {
               )}
 
               {/* Scanner Viewport — Single Centered Square Box */}
-              <div className="flex-1 flex flex-col items-center justify-center bg-black px-6 py-4">
-                <p className="text-white/80 text-sm font-medium mb-5 text-center">
+              <div className="flex-1 flex flex-col items-center justify-center bg-neutral-100 dark:bg-black px-6 py-4">
+                <p className="text-gray-700 dark:text-white/80 text-sm font-medium mb-5 text-center">
                   {t('scan.positionQR') === 'Position Q R'
                     ? 'Point camera at ticket QR code'
                     : t('scan.positionQR') || 'Point camera at ticket QR code'}
@@ -482,10 +483,10 @@ const ScanPage = () => {
               </div>
 
               {/* Bottom Controls */}
-              <div className="bg-[#020b00] border-t border-white/10 p-4 pb-safe">
+              <div className="bg-[#F4F6F0] dark:bg-[#060D06] border-t border-black/10 dark:border-white/10 p-4 pb-safe">
                 {cameraError && (
                   <div className="mb-3 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
-                    <p className="text-yellow-400 text-sm text-center">{cameraError}</p>
+                    <p className="text-yellow-700 dark:text-yellow-400 text-sm text-center">{cameraError}</p>
                   </div>
                 )}
 
@@ -493,7 +494,7 @@ const ScanPage = () => {
                   <button
                     onClick={toggleFlashlight}
                     className={`p-4 rounded-full transition-colors ${
-                      flashlightOn ? 'bg-[#d3da0c] text-black' : 'bg-white/10 text-white'
+                      flashlightOn ? 'bg-[#d3da0c] text-black' : 'bg-black/5 dark:bg-white/10 text-[#020b00] dark:text-white'
                     }`}
                   >
                     <Flashlight className="w-6 h-6" />
@@ -504,7 +505,7 @@ const ScanPage = () => {
                       stopScanner();
                       setShowManualEntry(true);
                     }}
-                    className="p-4 rounded-full bg-white/10 text-white"
+                    className="p-4 rounded-full bg-black/5 dark:bg-white/10 text-[#020b00] dark:text-white"
                   >
                     <Keyboard className="w-6 h-6" />
                   </button>
@@ -513,8 +514,8 @@ const ScanPage = () => {
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-4">
-              <Camera className="w-16 h-16 text-gray-600 mb-4" />
-              <p className="text-gray-400 text-center mb-4">
+              <Camera className="w-16 h-16 text-gray-400 dark:text-gray-600 mb-4" />
+              <p className="text-gray-600 dark:text-gray-400 text-center mb-4">
                 {cameraError || t('scan.cameraNotAvailable') || 'Camera not available'}
               </p>
               <button
@@ -528,7 +529,7 @@ const ScanPage = () => {
               </button>
               <button
                 onClick={() => setShowManualEntry(true)}
-                className="px-6 py-3 bg-white/10 text-white rounded-xl font-medium"
+                className="px-6 py-3 bg-black/5 dark:bg-white/10 text-[#020b00] dark:text-white rounded-xl font-medium"
               >
                 {t('scan.enterCodeManually') || 'Enter Code Manually'}
               </button>
@@ -546,7 +547,7 @@ const ScanPage = () => {
         >
           <form onSubmit={handleManualSubmit} className="flex-1 flex flex-col">
             <div className="flex-1 flex flex-col items-center justify-center">
-              <label className="text-white text-lg font-medium mb-4">
+              <label className="text-[#020b00] dark:text-white text-lg font-medium mb-4">
                 {t('scan.enterTicketCode') || 'Enter Ticket Code'}
               </label>
               <input
@@ -554,7 +555,7 @@ const ScanPage = () => {
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder={t('scan.codePlaceholder') || 'TKT-XXX-XXX-XXXXXXX-X'}
-                className="w-full max-w-xs px-4 py-4 bg-white/5 border border-white/10 rounded-xl text-white text-center text-xl tracking-wider focus:border-[#d3da0c] focus:outline-none font-mono"
+                className="w-full max-w-xs px-4 py-4 bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white text-center text-xl tracking-wider focus:border-[#d3da0c] focus:outline-none font-mono"
                 autoFocus
               />
             </div>
@@ -566,7 +567,7 @@ const ScanPage = () => {
                   setShowManualEntry(false);
                   startScanner();
                 }}
-                className="flex-1 py-4 bg-white/10 text-white rounded-xl font-medium"
+                className="flex-1 py-4 bg-black/5 dark:bg-white/10 text-[#020b00] dark:text-white rounded-xl font-medium"
               >
                 {t('scan.back') || 'Back'}
               </button>
@@ -585,7 +586,7 @@ const ScanPage = () => {
           </form>
         </motion.div>
       )}
-    </div>
+    </PageContainer>
   );
 };
 

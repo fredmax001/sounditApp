@@ -20,6 +20,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/store/authStore';
 import { API_BASE_URL } from '@/config/api';
 import { saveImageToDevice } from '@/lib/downloadImage';
@@ -45,6 +46,7 @@ interface GallerySummaryResponse {
 }
 
 export default function BusinessGallery() {
+  const { t } = useTranslation();
   const { session, businessProfile } = useAuthStore();
   const [loading, setLoading] = useState(true);
   const [generalGallery, setGeneralGallery] = useState<string[]>([]);
@@ -77,7 +79,7 @@ export default function BusinessGallery() {
       const res = await fetch(`${API_BASE_URL}/business/gallery/summary`, {
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
-      if (!res.ok) throw new Error('Failed to load gallery data');
+      if (!res.ok) throw new Error(t('business.gallery.loadError', 'Failed to load gallery data'));
       const data: GallerySummaryResponse = await res.json();
       setGeneralGallery(data.general_gallery || []);
       setGeneralAlbumUrl(data.general_photo_album_url || '');
@@ -92,11 +94,11 @@ export default function BusinessGallery() {
       }
     } catch (err) {
       console.error('Gallery summary fetch error:', err);
-      toast.error('Could not load gallery media');
+      toast.error(t('business.gallery.loadMediaError', 'Could not load gallery media'));
     } finally {
       setLoading(false);
     }
-  }, [session?.access_token, targetId]);
+  }, [session?.access_token, targetId, t]);
 
   useEffect(() => {
     fetchSummary();
@@ -124,8 +126,8 @@ export default function BusinessGallery() {
     : null;
 
   const currentTitle = targetId === 'general'
-    ? (businessProfile?.business_name || 'General Organizer & Brand Gallery')
-    : (currentEvent?.title || 'Event Gallery');
+    ? (businessProfile?.business_name || t('business.gallery.generalTitleFallback', 'General Organizer & Brand Gallery'))
+    : (currentEvent?.title || t('business.gallery.eventTitleFallback', 'Event Gallery'));
 
   // Save Cloud Photo Album URL
   const handleSaveAlbumUrl = async () => {
@@ -143,9 +145,9 @@ export default function BusinessGallery() {
           },
           body: JSON.stringify({ photo_album_url: cleanUrl || null }),
         });
-        if (!res.ok) throw new Error('Failed to save cloud album link');
+        if (!res.ok) throw new Error(t('business.gallery.saveCloudAlbumError', 'Failed to save cloud album link'));
         setGeneralAlbumUrl(cleanUrl);
-        toast.success('Cloud album link saved to general profile!');
+        toast.success(t('business.gallery.saveGeneralAlbumSuccess', 'Cloud album link saved to general profile!'));
       } else {
         const res = await fetch(`${API_BASE_URL}/business/gallery/events/${targetId}`, {
           method: 'PUT',
@@ -155,12 +157,12 @@ export default function BusinessGallery() {
           },
           body: JSON.stringify({ photo_album_url: cleanUrl || null }),
         });
-        if (!res.ok) throw new Error('Failed to save event cloud album link');
+        if (!res.ok) throw new Error(t('business.gallery.saveEventAlbumError', 'Failed to save event cloud album link'));
         setEvents(prev => prev.map(e => e.id === targetId ? { ...e, photo_album_url: cleanUrl } : e));
-        toast.success(`Cloud album link saved for "${currentEvent?.title}"!`);
+        toast.success(t('business.gallery.saveEventAlbumSuccess', 'Cloud album link saved for "{{title}}"!', { title: currentEvent?.title || '' }));
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save cloud album link');
+      toast.error(err instanceof Error ? err.message : t('business.gallery.saveCloudAlbumError', 'Failed to save cloud album link'));
     } finally {
       setIsSavingAlbum(false);
     }
@@ -169,7 +171,7 @@ export default function BusinessGallery() {
   // Upload a batch of files
   const uploadFiles = async (files: File[]) => {
     if (!session?.access_token) {
-      toast.error('Not authenticated');
+      toast.error(t('business.gallery.notAuthenticated', 'Not authenticated'));
       return;
     }
 
@@ -180,14 +182,14 @@ export default function BusinessGallery() {
         return false;
       }
       if (f.size > 20 * 1024 * 1024) {
-        toast.error(`${f.name} exceeds 20MB limit`);
+        toast.error(t('business.gallery.fileSizeLimitError', '{{name}} exceeds 20MB limit', { name: f.name }));
         return false;
       }
       return true;
     });
 
     if (validFiles.length === 0) {
-      toast.error('No valid image files found in selection');
+      toast.error(t('business.gallery.noValidImagesError', 'No valid image files found in selection'));
       return;
     }
 
@@ -210,7 +212,7 @@ export default function BusinessGallery() {
         });
 
         if (!res.ok) {
-          throw new Error(`Failed to upload ${file.name}`);
+          throw new Error(t('business.gallery.uploadFileError', 'Failed to upload {{name}}', { name: file.name }));
         }
         const data = await res.json();
         if (data.url) uploadedUrls.push(data.url);
@@ -227,7 +229,7 @@ export default function BusinessGallery() {
             },
             body: JSON.stringify({ gallery_images: newGallery }),
           });
-          if (!res.ok) throw new Error('Failed to update general gallery');
+          if (!res.ok) throw new Error(t('business.gallery.updateGeneralGalleryError', 'Failed to update general gallery'));
           setGeneralGallery(newGallery);
         } else {
           const currentEvt = events.find(e => e.id === targetId);
@@ -240,14 +242,18 @@ export default function BusinessGallery() {
             },
             body: JSON.stringify({ gallery_images: newGallery }),
           });
-          if (!res.ok) throw new Error('Failed to update event gallery');
+          if (!res.ok) throw new Error(t('business.gallery.updateEventGalleryError', 'Failed to update event gallery'));
           setEvents(prev => prev.map(e => e.id === targetId ? { ...e, gallery_images: newGallery } : e));
         }
 
-        toast.success(`Successfully uploaded ${uploadedUrls.length} photo${uploadedUrls.length > 1 ? 's' : ''}!`);
+        toast.success(
+          uploadedUrls.length === 1
+            ? t('business.gallery.uploadSuccessSingle', 'Successfully uploaded {{count}} photo!', { count: uploadedUrls.length })
+            : t('business.gallery.uploadSuccessPlural', 'Successfully uploaded {{count}} photos!', { count: uploadedUrls.length })
+        );
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Error uploading images');
+      toast.error(err instanceof Error ? err.message : t('business.gallery.uploadImagesError', 'Error uploading images'));
     } finally {
       setIsUploading(false);
       setUploadProgress(null);
@@ -271,7 +277,7 @@ export default function BusinessGallery() {
           },
           body: JSON.stringify({ gallery_images: updated }),
         });
-        if (!res.ok) throw new Error('Failed to delete photo');
+        if (!res.ok) throw new Error(t('business.gallery.deletePhotoError', 'Failed to delete photo'));
         setGeneralGallery(updated);
       } else {
         const res = await fetch(`${API_BASE_URL}/business/gallery/events/${targetId}`, {
@@ -282,27 +288,27 @@ export default function BusinessGallery() {
           },
           body: JSON.stringify({ gallery_images: updated }),
         });
-        if (!res.ok) throw new Error('Failed to delete photo');
+        if (!res.ok) throw new Error(t('business.gallery.deletePhotoError', 'Failed to delete photo'));
         setEvents(prev => prev.map(e => e.id === targetId ? { ...e, gallery_images: updated } : e));
       }
 
-      toast.success('Photo removed');
+      toast.success(t('business.gallery.photoRemoved', 'Photo removed'));
       if (previewIndex !== null && previewIndex >= updated.length) {
         setPreviewIndex(updated.length > 0 ? updated.length - 1 : null);
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to delete photo');
+      toast.error(err instanceof Error ? err.message : t('business.gallery.deletePhotoError', 'Failed to delete photo'));
     }
   };
 
   // Download all photos for current view
   const handleDownloadAll = async () => {
     if (currentPhotos.length === 0) return;
-    toast.info(`Preparing to save ${currentPhotos.length} photo(s)...`);
+    toast.info(t('business.gallery.preparingSave', 'Preparing to save {{count}} photo(s)...', { count: currentPhotos.length }));
     for (let i = 0; i < currentPhotos.length; i++) {
       await saveImageToDevice(currentPhotos[i], `${slugify(currentTitle)}-photo-${i + 1}.jpg`);
     }
-    toast.success('Photos saved to your device!');
+    toast.success(t('business.gallery.photosSavedSuccess', 'Photos saved to your device!'));
   };
 
   // Drag and Drop folder scanning helper
@@ -395,16 +401,16 @@ export default function BusinessGallery() {
         <div>
           <h1 className="text-2xl font-bold text-[#020b00] dark:text-white flex items-center gap-2.5">
             <Images className="w-6 h-6 text-[#d3da0c]" />
-            <span>Photo Gallery & Cloud Media</span>
+            <span>{t('business.gallery.title', 'Photo Gallery & Cloud Media')}</span>
           </h1>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Upload photos and connect cloud drives directly to your general organizer profile or specific events without editing past events.
+            {t('business.gallery.subtitle', 'Upload photos and connect cloud drives directly to your general organizer profile or specific events without editing past events.')}
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <span className="text-xs px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-gray-700 dark:text-gray-300 font-medium">
-            Total Media: <strong className="text-[#020b00] dark:text-[#d3da0c]">{totalAllPhotos}</strong> photos
+            {t('business.gallery.totalMediaLabel', 'Total Media:')} <strong className="text-[#020b00] dark:text-[#d3da0c]">{totalAllPhotos}</strong> {t('business.gallery.photosUnit', 'photos')}
           </span>
         </div>
       </div>
@@ -413,10 +419,12 @@ export default function BusinessGallery() {
       <div className="bg-white dark:bg-[#111111] rounded-2xl p-4 sm:p-5 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none space-y-3">
         <div className="flex items-center justify-between">
           <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-            Select Destination to Manage
+            {t('business.gallery.selectDestination', 'Select Destination to Manage')}
           </label>
           <span className="text-xs text-gray-400">
-            {targetId === 'general' ? 'Managing General Profile' : `Managing Event #${targetId}`}
+            {targetId === 'general'
+              ? t('business.gallery.managingGeneralProfile', 'Managing General Profile')
+              : t('business.gallery.managingEventNumber', 'Managing Event #{{id}}', { id: targetId })}
           </span>
         </div>
 
@@ -432,7 +440,7 @@ export default function BusinessGallery() {
             }`}
           >
             <Building2 className="w-3.5 h-3.5" />
-            <span>General Profile Gallery</span>
+            <span>{t('business.gallery.generalProfileGallery', 'General Profile Gallery')}</span>
             <span className="text-[0.625rem] opacity-80">({generalGallery.length})</span>
           </button>
 
@@ -466,17 +474,16 @@ export default function BusinessGallery() {
           <div className="flex items-center gap-2">
             <Cloud className="w-5 h-5 text-[#d3da0c]" />
             <h3 className="text-base font-bold text-[#020b00] dark:text-white">
-              Connect Google Cloud / Drive / External Album
+              {t('business.gallery.connectCloudTitle', 'Connect Google Cloud / Drive / External Album')}
             </h3>
           </div>
           <span className="text-[0.6875rem] font-medium text-gray-500 dark:text-gray-400">
-            For: <span className="text-[#020b00] dark:text-white font-semibold">{currentTitle}</span>
+            {t('business.gallery.forLabel', 'For:')} <span className="text-[#020b00] dark:text-white font-semibold">{currentTitle}</span>
           </span>
         </div>
 
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          Paste your Google Cloud Storage bucket URL, Google Drive shared folder link, Baidu Netdisk, iCloud, or Dropbox album.
-          Attendees can open this cloud album directly from your event and public profile to view and download full-resolution photos.
+          {t('business.gallery.connectCloudDesc', 'Paste your Google Cloud Storage bucket URL, Google Drive shared folder link, Baidu Netdisk, iCloud, or Dropbox album. Attendees can open this cloud album directly from your event and public profile to view and download full-resolution photos.')}
         </p>
 
         <div className="flex flex-col sm:flex-row gap-2 pt-1">
@@ -484,7 +491,7 @@ export default function BusinessGallery() {
             type="url"
             value={albumInput}
             onChange={(e) => setAlbumInput(e.target.value)}
-            placeholder="https://drive.google.com/drive/folders/... or https://storage.googleapis.com/..."
+            placeholder={t('business.gallery.cloudUrlPlaceholder', 'https://drive.google.com/drive/folders/... or https://storage.googleapis.com/...')}
             className="flex-1 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-[#020b00] dark:text-white text-sm focus:outline-none focus:border-[#d3da0c]"
           />
           <div className="flex items-center gap-2 shrink-0">
@@ -494,10 +501,10 @@ export default function BusinessGallery() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3.5 py-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-[#d3da0c] flex items-center gap-1.5 transition-colors"
-                title="Test opening link"
+                title={t('business.gallery.testOpeningLink', 'Test opening link')}
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span>Test Link</span>
+                <span>{t('business.gallery.testLink', 'Test Link')}</span>
               </a>
             )}
             <button
@@ -507,7 +514,7 @@ export default function BusinessGallery() {
               className="px-4 py-2.5 rounded-xl bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black text-xs font-bold shadow-xs active:scale-95 transition-transform disabled:opacity-50 flex items-center gap-1.5"
             >
               {isSavingAlbum ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-              <span>Save Link</span>
+              <span>{t('business.gallery.saveLink', 'Save Link')}</span>
             </button>
           </div>
         </div>
@@ -530,10 +537,10 @@ export default function BusinessGallery() {
           </div>
 
           <h3 className="text-base font-bold text-[#020b00] dark:text-white">
-            Drag & Drop Photos or Entire Folder Here
+            {t('business.gallery.dragDropTitle', 'Drag & Drop Photos or Entire Folder Here')}
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-5">
-            Drop multiple images or drop a photo folder from your computer. Supports JPG, PNG, WebP, GIF, and HEIC up to 20MB.
+            {t('business.gallery.dragDropDesc', 'Drop multiple images or drop a photo folder from your computer. Supports JPG, PNG, WebP, GIF, and HEIC up to 20MB.')}
           </p>
 
           {/* Hidden Inputs */}
@@ -569,7 +576,7 @@ export default function BusinessGallery() {
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black text-xs font-bold shadow-xs active:scale-95 transition-transform disabled:opacity-50"
             >
               <Upload className="w-4 h-4" />
-              <span>Choose Multiple Photos</span>
+              <span>{t('business.gallery.chooseMultiplePhotos', 'Choose Multiple Photos')}</span>
             </button>
 
             <button
@@ -579,15 +586,15 @@ export default function BusinessGallery() {
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-black/5 dark:bg-white/10 text-[#020b00] dark:text-white text-xs font-bold hover:bg-black/10 dark:hover:bg-white/15 active:scale-95 transition-all disabled:opacity-50"
             >
               <FolderUp className="w-4 h-4 text-[#d3da0c]" />
-              <span>Upload Folder</span>
+              <span>{t('business.gallery.uploadFolder', 'Upload Folder')}</span>
             </button>
           </div>
 
           {/* Real-time upload progress */}
           {uploadProgress && (
-            <div className="w-full mt-5 p-3 rounded-xl bg-[#d3da0c]/10 border border-[#d3da0c]/30 text-xs text-[#020b00] dark:text-white text-left">
+            <div className="w-full mt-5 p-3 rounded-xl bg-[#d3da0c]/10 border border-[#233818]/25 dark:border-[#D4E600]/30 text-xs text-[#020b00] dark:text-white text-left">
               <div className="flex items-center justify-between font-semibold mb-1">
-                <span>Uploading photo {uploadProgress.current} of {uploadProgress.total}...</span>
+                <span>{t('business.gallery.uploadingProgress', 'Uploading photo {{current}} of {{total}}...', { current: uploadProgress.current, total: uploadProgress.total })}</span>
                 <span>{Math.round((uploadProgress.current / uploadProgress.total) * 100)}%</span>
               </div>
               <div className="w-full h-1.5 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
@@ -605,9 +612,11 @@ export default function BusinessGallery() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-bold text-[#020b00] dark:text-white flex items-center gap-2">
-            <span>{currentTitle} Photos</span>
+            <span>{t('business.gallery.sectionPhotosHeading', '{{title}} Photos', { title: currentTitle })}</span>
             <span className="text-xs text-gray-500 dark:text-gray-400 font-normal">
-              ({currentPhotos.length} photo{currentPhotos.length !== 1 ? 's' : ''})
+              ({currentPhotos.length === 1
+                ? t('business.gallery.photoCountSingle', '{{count}} photo', { count: currentPhotos.length })
+                : t('business.gallery.photoCountPlural', '{{count}} photos', { count: currentPhotos.length })})
             </span>
           </h2>
         </div>
@@ -617,10 +626,10 @@ export default function BusinessGallery() {
             type="button"
             onClick={handleDownloadAll}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/10 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors"
-            title="Download all photos in current view"
+            title={t('business.gallery.downloadAllTooltip', 'Download all photos in current view')}
           >
             <Download className="w-3.5 h-3.5 text-[#d3da0c]" />
-            <span>Download All</span>
+            <span>{t('business.gallery.downloadAll', 'Download All')}</span>
           </button>
         )}
       </div>
@@ -635,7 +644,7 @@ export default function BusinessGallery() {
             >
               <img
                 src={url}
-                alt={`Photo ${idx + 1}`}
+                alt={t('business.gallery.photoAlt', 'Photo {{number}}', { number: idx + 1 })}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                 loading="lazy"
               />
@@ -646,7 +655,7 @@ export default function BusinessGallery() {
                   type="button"
                   onClick={() => setPreviewIndex(idx)}
                   className="w-8 h-8 rounded-lg bg-black/70 hover:bg-black/90 text-white flex items-center justify-center transition-colors shadow-sm"
-                  title="View full image"
+                  title={t('business.gallery.viewFullImage', 'View full image')}
                 >
                   <Eye className="w-4 h-4" />
                 </button>
@@ -654,12 +663,12 @@ export default function BusinessGallery() {
                 <button
                   type="button"
                   onClick={async () => {
-                    toast.info('Saving photo to device...');
+                    toast.info(t('business.gallery.savingPhotoToDevice', 'Saving photo to device...'));
                     const ok = await saveImageToDevice(url, `${slugify(currentTitle)}-photo-${idx + 1}.jpg`);
-                    if (ok) toast.success('Photo saved to device');
+                    if (ok) toast.success(t('business.gallery.photoSavedToDevice', 'Photo saved to device'));
                   }}
                   className="w-8 h-8 rounded-lg bg-black/70 hover:bg-black/90 text-white hover:text-[#d3da0c] flex items-center justify-center transition-colors shadow-sm"
-                  title="Save to device"
+                  title={t('business.gallery.saveToDevice', 'Save to device')}
                 >
                   <Download className="w-4 h-4" />
                 </button>
@@ -668,7 +677,7 @@ export default function BusinessGallery() {
                   type="button"
                   onClick={() => handleRemovePhoto(idx)}
                   className="w-8 h-8 rounded-lg bg-red-600/80 hover:bg-red-600 text-white flex items-center justify-center transition-colors shadow-sm"
-                  title="Delete photo"
+                  title={t('business.gallery.deletePhoto', 'Delete photo')}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -683,9 +692,9 @@ export default function BusinessGallery() {
       ) : (
         <div className="p-10 text-center rounded-2xl border border-dashed border-black/15 dark:border-white/10 bg-white dark:bg-[#111111]">
           <Images className="w-10 h-10 text-gray-400 mx-auto mb-2" />
-          <h4 className="text-sm font-bold text-[#020b00] dark:text-white">No photos uploaded for this section yet</h4>
+          <h4 className="text-sm font-bold text-[#020b00] dark:text-white">{t('business.gallery.emptyTitle', 'No photos uploaded for this section yet')}</h4>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-4">
-            Use the drag and drop area above or click "Choose Multiple Photos" / "Upload Folder" to populate this gallery.
+            {t('business.gallery.emptyDesc', 'Use the drag and drop area above or click "Choose Multiple Photos" / "Upload Folder" to populate this gallery.')}
           </p>
           <button
             type="button"
@@ -693,7 +702,7 @@ export default function BusinessGallery() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black text-xs font-bold shadow-xs active:scale-95 transition-transform"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Add Photos Now</span>
+            <span>{t('business.gallery.addPhotosNow', 'Add Photos Now')}</span>
           </button>
         </div>
       )}
@@ -716,7 +725,7 @@ export default function BusinessGallery() {
               <div className="min-w-0">
                 <p className="text-sm font-bold truncate text-white">{currentTitle}</p>
                 <p className="text-xs text-gray-400">
-                  Photo {previewIndex + 1} of {currentPhotos.length}
+                  {t('business.gallery.photoOfTotal', 'Photo {{current}} of {{total}}', { current: previewIndex + 1, total: currentPhotos.length })}
                 </p>
               </div>
 
@@ -724,21 +733,21 @@ export default function BusinessGallery() {
                 <button
                   type="button"
                   onClick={async () => {
-                    toast.info('Saving photo to device...');
+                    toast.info(t('business.gallery.savingPhotoToDevice', 'Saving photo to device...'));
                     const ok = await saveImageToDevice(url, `${slugify(currentTitle)}-photo-${previewIndex + 1}.jpg`);
-                    if (ok) toast.success('Photo saved to device');
+                    if (ok) toast.success(t('business.gallery.photoSavedToDevice', 'Photo saved to device'));
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#d3da0c] text-black text-xs font-bold shadow-xs hover:opacity-90 active:scale-95 transition-transform"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Save to Device</span>
+                  <span>{t('business.gallery.saveToDevice', 'Save to Device')}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleRemovePhoto(previewIndex)}
                   className="p-2 text-white/80 hover:text-red-400 bg-white/10 hover:bg-white/20 rounded-full transition-colors"
-                  title="Delete photo"
+                  title={t('business.gallery.deletePhoto', 'Delete photo')}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -770,7 +779,7 @@ export default function BusinessGallery() {
 
               <img
                 src={url}
-                alt="Preview"
+                alt={t('business.gallery.previewAlt', 'Preview')}
                 className="max-w-full max-h-[78dvh] rounded-2xl object-contain shadow-2xl"
               />
 
@@ -790,7 +799,7 @@ export default function BusinessGallery() {
               className="flex items-center justify-center text-xs text-gray-400 max-w-5xl w-full mx-auto pb-1"
               onClick={(e) => e.stopPropagation()}
             >
-              <span>Sound It Media Manager</span>
+              <span>{t('business.gallery.mediaManagerFooter', 'Sound It Media Manager')}</span>
             </div>
           </div>
         );

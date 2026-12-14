@@ -88,6 +88,22 @@
         </dict>
     </array>
 
+    <!-- Allowed External Social App URL Schemes -->
+    <key>LSApplicationQueriesSchemes</key>
+    <array>
+        <string>whatsapp</string>
+        <string>weixin</string>
+        <string>wechat</string>
+        <string>twitter</string>
+        <string>instagram</string>
+        <string>tiktok</string>
+        <string>snssdk1128</string>
+        <string>xhsdiscover</string>
+        <string>tg</string>
+        <string>sms</string>
+        <string>mailto</string>
+    </array>
+
     <!-- Associated Domains for Universal Links -->
     <key>com.apple.developer.associated-domains</key>
     <array>

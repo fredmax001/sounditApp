@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
-import { Loader2, Mail, Lock, Eye, EyeOff, KeyRound } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Loader2, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from 'sonner';
 import GoogleAuthButton from '@/components/GoogleAuthButton';
@@ -10,6 +10,7 @@ import { API_BASE_URL } from '@/config/api';
 const Login = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const { setSelectedCity, loginWithEmail } = useAuthStore();
 
   const [email, setEmail] = useState('');
@@ -50,37 +51,61 @@ const Login = () => {
     const roleType = profile.role_type || profile.role;
     const legacyRole = profile.role;
 
-    if (roleType === 'admin' ||
+    if (
+      roleType === 'admin' ||
       roleType === 'super_admin' ||
       legacyRole === 'admin' ||
       legacyRole === 'super_admin' ||
       profile.role === 'ADMIN' ||
-      profile.role === 'SUPER_ADMIN') {
+      profile.role === 'SUPER_ADMIN'
+    ) {
       return '/admin/dashboard';
     }
 
-    if (roleType === 'business' ||
+    if (
+      roleType === 'business' ||
       legacyRole === 'organizer' ||
       legacyRole === 'business' ||
       profile.role === 'BUSINESS' ||
-      profile.role === 'ORGANIZER') {
+      profile.role === 'ORGANIZER'
+    ) {
       return '/dashboard/business';
     }
 
-    if (roleType === 'artist' ||
+    if (
+      roleType === 'artist' ||
       legacyRole === 'dj' ||
       legacyRole === 'artist' ||
-      profile.role === 'ARTIST') {
+      profile.role === 'ARTIST'
+    ) {
       return '/dashboard/artist';
     }
 
-    if (roleType === 'vendor' ||
+    if (
+      roleType === 'vendor' ||
       legacyRole === 'vendor' ||
-      profile.role === 'VENDOR') {
+      profile.role === 'VENDOR'
+    ) {
       return '/dashboard/vendor';
     }
 
     return '/';
+  };
+
+  const finalizeLogin = (userProfile: Profile | null | undefined) => {
+    const storeProfile = useAuthStore.getState().profile;
+    const profileCity =
+      (storeProfile as { preferred_city?: string; city_id?: string } | null)?.preferred_city ||
+      (storeProfile as { preferred_city?: string; city_id?: string } | null)?.city_id ||
+      '';
+    if (profileCity) setSelectedCity(profileCity);
+    toast.success(t('auth.login.welcomeBack', 'Welcome back!'));
+    const returnTo = (location.state as { from?: string } | null)?.from;
+    if (returnTo && returnTo.startsWith('/') && !returnTo.startsWith('/admin')) {
+      navigate(returnTo, { replace: true });
+      return;
+    }
+    navigate(getRedirectPath(userProfile || null));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -104,6 +129,7 @@ const Login = () => {
       const timeoutId = setTimeout(() => controller.abort(), 15000);
       const res = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
         signal: controller.signal,
@@ -119,62 +145,21 @@ const Login = () => {
       if (!res.ok) throw new Error(data?.error?.message || data?.detail || t('auth.login.loginFailed'));
 
       const userProfile = await loginWithEmail(email.trim().toLowerCase(), password, data);
-      import('@/lib/analytics').then(({ Analytics }) => {
-        Analytics.trackEvent('login', 'engagement', { method: 'email' });
-      }).catch(() => {});
+      import('@/lib/analytics')
+        .then(({ Analytics }) => {
+          Analytics.trackEvent('login', 'engagement', { method: 'email' });
+        })
+        .catch(() => {});
       finalizeLogin(userProfile || useAuthStore.getState().profile);
     } catch (error) {
-      const errMsg = (error as Error)?.name === 'AbortError'
-        ? 'Connection timed out. Please check your network and try again.'
-        : (error as Error).message || t('auth.login.loginFailed');
+      const errMsg =
+        (error as Error)?.name === 'AbortError'
+          ? t('auth.login.connectionTimeout', 'Connection timed out. Please check your network and try again.')
+          : (error as Error).message || t('auth.login.loginFailed');
       toast.error(errMsg);
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const profileFromBackendUser = (data: any) => {
-    const backendUser = data.user;
-    localStorage.setItem('auth-token', data.access_token);
-
-    const backendRole = (backendUser.role || '').toLowerCase();
-    let role_type = 'user';
-    let role = 'user';
-    if (backendRole === 'business' || backendRole === 'organizer') { role_type = 'business'; role = 'organizer'; }
-    else if (backendRole === 'artist' || backendRole === 'dj') { role_type = 'artist'; role = 'dj'; }
-    else if (backendRole === 'super_admin') { role_type = 'super_admin'; role = 'admin'; }
-    else if (backendRole === 'admin') { role_type = 'admin'; role = 'admin'; }
-    else if (backendRole === 'vendor') { role_type = 'vendor'; role = 'vendor'; }
-
-    const userProfile = {
-      id: String(backendUser.id),
-      email: backendUser.email || '',
-      phone: backendUser.phone,
-      role: role,
-      role_type: role_type,
-      status: backendUser.status || 'active',
-      first_name: backendUser.first_name,
-      last_name: backendUser.last_name,
-      display_name: `${backendUser.first_name || ''} ${backendUser.last_name || ''}`.trim(),
-      avatar_url: backendUser.avatar_url,
-      is_verified: backendUser.is_verified,
-      staff_id: backendUser.staff_id ?? null,
-      staff_role: backendUser.staff_role ?? null,
-      staff_permissions: backendUser.staff_permissions ?? null,
-      business_name: backendUser.business_name ?? null,
-    };
-
-    const profileCity = backendUser.preferred_city || backendUser.city_id || '';
-    if (profileCity) setSelectedCity(profileCity);
-    return userProfile;
-  };
-
-  const finalizeLogin = (userProfile: any) => {
-    const storeProfile = useAuthStore.getState().profile;
-    const profileCity = (storeProfile as any)?.preferred_city || (storeProfile as any)?.city_id || '';
-    if (profileCity) setSelectedCity(profileCity);
-    toast.success(t('auth.login.welcomeBack'));
-    navigate(getRedirectPath(userProfile));
   };
 
   const handleVerify2fa = async () => {
@@ -183,8 +168,9 @@ const Login = () => {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/2fa/login`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ two_factor_token: twoFactor.token, code: otpCode })
+        body: JSON.stringify({ two_factor_token: twoFactor.token, code: otpCode }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error?.message || data?.detail || t('kit.security.wrongCode'));
@@ -197,11 +183,11 @@ const Login = () => {
     }
   };
 
-
   const handleGoogleSuccess = async (token: string) => {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/google/login`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token }),
       });
@@ -227,8 +213,13 @@ const Login = () => {
 
   const handleGoogleError = (error?: unknown) => {
     console.error('Google login failed:', error);
-    const errorMsg = error instanceof Error ? error.message : typeof error === 'string' ? error : (error as any)?.message || '';
-    if (errorMsg.toLowerCase().includes('cancel') || (error as any)?.code === 'USER_CANCELLED') {
+    const errorMsg =
+      error instanceof Error
+        ? error.message
+        : typeof error === 'string'
+        ? error
+        : (error as { message?: string })?.message || '';
+    if (errorMsg.toLowerCase().includes('cancel') || (error as { code?: string })?.code === 'USER_CANCELLED') {
       return;
     }
     if (errorMsg) {
@@ -238,155 +229,174 @@ const Login = () => {
     }
   };
 
+  if (twoFactor) {
+    return (
+      <div>
+        <div className="text-center mb-4">
+          <h1 className="text-[20px] font-bold dark:text-white tracking-tight">
+            {t('kit.security.loginTwoFactorTitle', 'Two-Factor Verification')}
+          </h1>
+          <p className="dark:text-[#9AA89A] text-[13px] mt-1">
+            {t('kit.security.loginTwoFactorDesc', 'Enter the 6-digit code from your authenticator or email')}
+          </p>
+        </div>
+
+        <div className="space-y-3">
+          <input
+            type="text"
+            inputMode="numeric"
+            autoFocus
+            value={otpCode}
+            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void handleVerify2fa();
+            }}
+            placeholder="••••••"
+            className="w-full h-[46px] px-4 rounded-[12px] border border-[#D4E600]/[0.14] dark:bg-[#142014] dark:text-white text-center text-[20px] tracking-[0.55em] placeholder-[#6B7280] focus:border-[#D4E600] focus:outline-none transition-colors"
+          />
+          <button
+            type="button"
+            onClick={handleVerify2fa}
+            disabled={isSubmitting || otpCode.length !== 6}
+            className="w-full h-[42px] rounded-full bg-[#D4E600] text-[#060D06] font-bold text-[14px] hover:brightness-95 active:scale-[0.985] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('kit.security.verify', 'Verify')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTwoFactor(null);
+              setOtpCode('');
+            }}
+            className="w-full py-1.5 text-[13px] dark:text-[#9AA89A] hover:text-white transition-colors"
+          >
+            {t('kit.common.back', 'Back')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       {/* Header */}
-      <div className="text-center mb-6">
-        <h1 className="text-xl font-semibold text-[#020b00] dark:text-white mb-1">{t('auth.login.title')}</h1>
-        <p className="text-gray-600 dark:text-gray-400 text-sm">{t('auth.login.subtitle')}</p>
+      <div className="text-center mb-4">
+        <h1 className="text-[20px] font-bold dark:text-white leading-tight tracking-tight">
+          {t('auth.login.title', 'Welcome Back')}
+        </h1>
+        <p className="dark:text-[#9AA89A] text-[13px] mt-1">
+          {t('auth.login.subtitle', 'Sign in to continue to Sound It')}
+        </p>
       </div>
 
-      {/* Two-factor verification step */}
-      {twoFactor ? (
+      {/* Login Form */}
+      <form onSubmit={handleSubmit} className="space-y-3">
+        {/* Email Address */}
         <div>
-          <div className="text-center mb-6">
-            <h1 className="text-xl font-semibold text-[#020b00] dark:text-white mb-1">{t('kit.security.loginTwoFactorTitle')}</h1>
-            <p className="text-gray-600 dark:text-gray-400 text-sm">{t('kit.security.loginTwoFactorDesc')}</p>
-          </div>
-          <div className="space-y-4">
+          <label className="block dark:text-[#D4DDD4] text-[12px] font-medium mb-1.5">
+            {t('auth.login.emailLabel', 'Email Address')}
+          </label>
+          <div className="relative">
+            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9AA89A]" />
             <input
               type="text"
-              inputMode="numeric"
-              autoFocus
-              value={otpCode}
-              onChange={e => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              onKeyDown={e => { if (e.key === 'Enter') handleVerify2fa(); }}
-              placeholder="••••••"
-              className="w-full px-4 py-4 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white text-center text-2xl tracking-[0.6em] placeholder-gray-400 dark:placeholder-gray-600 focus:border-[#020b00] dark:focus:border-[#d3da0c] focus:outline-none transition-colors"
-            />
-            <button
-              onClick={handleVerify2fa}
-              disabled={isSubmitting || otpCode.length !== 6}
-              className="w-full py-3 bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black font-semibold rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : t('kit.security.verify')}
-            </button>
-            <button
-              onClick={() => { setTwoFactor(null); setOtpCode(''); }}
-              className="w-full py-2 text-gray-600 dark:text-gray-400 text-sm hover:text-[#020b00] dark:hover:text-white transition-colors"
-            >
-              {t('kit.common.back')}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-      {/* Login Form */}
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Email Input */}
-        <div>
-          <label className="block text-[#020b00] dark:text-white text-sm font-medium mb-2">{t('auth.login.emailLabel')}</label>
-          <div className="relative">
-            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
-            <input
-              type="email"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={t('auth.login.emailPlaceholder')}
+              placeholder={t('auth.login.emailPlaceholder', 'your@email.com')}
               required
-              className="w-full pl-12 pr-4 py-3 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#020b00] dark:focus:border-[#d3da0c] focus:outline-none transition-colors"
+              className="w-full h-[42px] pl-10 pr-3.5 rounded-[12px] border border-[#D4E600]/[0.14] dark:bg-[#142014] dark:text-white text-[16px] placeholder-[#6B7280] focus:border-[#D4E600] focus:outline-none transition-colors"
             />
           </div>
         </div>
 
-        {/* Password Input */}
+        {/* Password */}
         <div>
-          <label className="block text-[#020b00] dark:text-white text-sm font-medium mb-2">{t('auth.login.passwordLabel')}</label>
+          <label className="block dark:text-[#D4DDD4] text-[12px] font-medium mb-1.5">
+            {t('auth.login.passwordLabel', 'Password')}
+          </label>
           <div className="relative">
-            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
+            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9AA89A]" />
             <input
               type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={t('auth.login.passwordPlaceholder')}
-              className="w-full pl-12 pr-12 py-3 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#020b00] dark:focus:border-[#d3da0c] focus:outline-none transition-colors"
+              placeholder={t('auth.login.passwordPlaceholder', '••••••••')}
+              className="w-full h-[42px] pl-10 pr-10 rounded-[12px] border border-[#D4E600]/[0.14] dark:bg-[#142014] dark:text-white text-[16px] placeholder-[#6B7280] focus:border-[#D4E600] focus:outline-none transition-colors"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-[#020b00] dark:hover:text-white"
+              aria-label={showPassword ? t('common.hidePassword', 'Hide password') : t('common.showPassword', 'Show password')}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9AA89A] hover:text-white transition-colors"
             >
-              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-          <div className="flex justify-end mt-1">
-            <Link to="/forgot-password" className="text-gray-700 dark:text-[#d3da0c] text-sm hover:underline font-medium">
-              {t('auth.login.forgotPasswordLink')}
+          <div className="flex justify-end mt-1.5">
+            <Link
+              to="/forgot-password"
+              className="text-[#D4E600] text-[12px] font-medium hover:underline"
+            >
+              {t('auth.login.forgotPasswordLink', 'Forgot password?')}
             </Link>
           </div>
         </div>
 
+        {/* Primary CTA */}
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full py-3 bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black font-semibold rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          className="w-full h-[42px] rounded-full bg-[#D4E600] text-[#060D06] font-bold text-[14px] hover:brightness-95 active:scale-[0.985] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="w-5 h-5 animate-spin" />
-              {t('auth.login.signingIn')}
+              <Loader2 className="w-4 h-4 animate-spin" />
+              {t('auth.login.signingIn', 'Signing in...')}
             </>
           ) : (
-            t('auth.login.signIn')
+            t('auth.login.signIn', 'Sign In')
           )}
         </button>
       </form>
 
-      </>
-      )}
-
-
-      {/* Divider */}
-      <div className="relative my-6">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-black/10 dark:border-white/10"></div>
-        </div>
-        <div className="relative flex justify-center text-sm">
-          <span className="px-2 bg-white dark:bg-[#111111] text-gray-600 dark:text-gray-400">{t('auth.login.orContinueWith')}</span>
-        </div>
+      {/* Hairline Divider */}
+      <div className="flex items-center gap-3 my-3.5">
+        <div className="flex-1 h-px bg-[#D4E600]/[0.14]" />
+        <span className="text-[12px] dark:text-[#9AA89A] whitespace-nowrap">
+          {t('auth.login.orContinueWith', 'Or continue with')}
+        </span>
+        <div className="flex-1 h-px bg-[#D4E600]/[0.14]" />
       </div>
 
-      {/* Google Login */}
-      <div className="flex justify-center">
-        <GoogleAuthButton
-          text="signin_with"
-          buttonLabel={t('auth.login.googleSignIn')}
-          onToken={handleGoogleSuccess}
-          onError={handleGoogleError}
-        />
-      </div>
+      {/* Dark Pill Google OAuth CTA */}
+      <GoogleAuthButton
+        text="signin_with"
+        buttonLabel={t('auth.login.googleSignIn', 'Continue with Google')}
+        onToken={handleGoogleSuccess}
+        onError={handleGoogleError}
+      />
 
       {/* Sign Up Link */}
-      <p className="text-center text-gray-600 dark:text-gray-400 text-sm mt-6">
-        {t('auth.login.noAccountText')}{' '}
-        <Link to="/register" className="text-[#020b00] dark:text-[#d3da0c] font-semibold hover:underline">
-          {t('auth.login.signUpLink')}
+      <p className="text-center dark:text-[#9AA89A] text-[12.5px] mt-3.5">
+        {t('auth.login.noAccountText', "Don't have an account?")}{' '}
+        <Link to="/register" className="text-[#D4E600] font-semibold hover:underline">
+          {t('auth.login.signUpLink', 'Sign up')}
         </Link>
       </p>
 
-      {/* Explore Platform as Guest */}
-      <div className="mt-4 pt-4 border-t border-black/10 dark:border-white/10 text-center">
-        <button
-          type="button"
-          onClick={() => {
-            localStorage.setItem('soundit_onboarding_completed', 'true');
-            navigate('/');
-          }}
-          className="w-full py-2.5 px-4 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-[#d3da0c] text-xs font-bold tracking-wide transition-colors cursor-pointer"
-        >
-          Continue as Guest &amp; Explore Platform
-        </button>
-      </div>
+      {/* Explore as Guest Pill */}
+      <button
+        type="button"
+        onClick={() => navigate('/')}
+        className="w-full h-[40px] mt-3 rounded-full border border-[#D4E600]/[0.14] dark:bg-[#142014]/60 text-[#D4E600] text-[13px] font-semibold hover:bg-white/[0.06] active:scale-[0.985] transition-all"
+      >
+        {t('auth.login.exploreAsGuest', 'Explore as Guest')}
+      </button>
     </div>
   );
 };

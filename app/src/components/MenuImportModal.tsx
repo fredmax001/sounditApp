@@ -145,7 +145,7 @@ export default function MenuImportModal({ isOpen, onClose, onConfirm, token }: M
                             <div className="grid grid-cols-1 gap-3">
                                 <button
                                     onClick={() => setMode('image')}
-                                    className="flex items-center gap-3 p-4 bg-white/5 border border-white/10 rounded-xl hover:border-[#d3da0c]/30 transition-colors text-left"
+                                    className="flex items-center gap-3 p-4 bg-white/5 border border-white/10 rounded-xl hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-colors text-left"
                                 >
                                     <div className="w-10 h-10 rounded-lg bg-[#d3da0c]/10 flex items-center justify-center">
                                         <Image className="w-5 h-5 text-[#d3da0c]" />
@@ -157,7 +157,7 @@ export default function MenuImportModal({ isOpen, onClose, onConfirm, token }: M
                                 </button>
                                 <button
                                     onClick={() => setMode('pdf')}
-                                    className="flex items-center gap-3 p-4 bg-white/5 border border-white/10 rounded-xl hover:border-[#d3da0c]/30 transition-colors text-left"
+                                    className="flex items-center gap-3 p-4 bg-white/5 border border-white/10 rounded-xl hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-colors text-left"
                                 >
                                     <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center">
                                         <FileUp className="w-5 h-5 text-purple-400" />
@@ -169,7 +169,7 @@ export default function MenuImportModal({ isOpen, onClose, onConfirm, token }: M
                                 </button>
                                 <button
                                     onClick={() => setMode('text')}
-                                    className="flex items-center gap-3 p-4 bg-white/5 border border-white/10 rounded-xl hover:border-[#d3da0c]/30 transition-colors text-left"
+                                    className="flex items-center gap-3 p-4 bg-white/5 border border-white/10 rounded-xl hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-colors text-left"
                                 >
                                     <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
                                         <FileText className="w-5 h-5 text-blue-400" />

@@ -32,6 +32,7 @@ import api.reels as reels
 import api.points as points
 import api.smart_notifications as smart_notifications
 import api.onboarding as onboarding
+import api.survey as survey
 from services.notification_worker import start_smart_notification_worker
 
 settings = get_settings()
@@ -175,6 +176,9 @@ app = FastAPI(
     title=settings.APP_NAME,
     description="Sound It - Music Events & Nightlife Platform API",
     version="1.0.0",
+    docs_url="/docs" if settings.DEBUG else None,
+    redoc_url="/redoc" if settings.DEBUG else None,
+    openapi_url="/openapi.json" if settings.DEBUG else None,
     lifespan=lifespan
 )
 
@@ -285,9 +289,11 @@ if settings.DEBUG:
     ALLOWED_ORIGINS.extend([
         "http://localhost:3000",
         "http://localhost:5173",
+        "http://localhost:5174",
         "http://127.0.0.1",
         "http://127.0.0.1:3000",
         "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
         "file://",
     ])
 
@@ -427,6 +433,7 @@ app.include_router(points.router, prefix="/api/v1")
 app.include_router(smart_notifications.router, prefix="/api/v1")
 app.include_router(onboarding.router, prefix="/api/v1")
 app.include_router(finance.router, prefix="/api/v1")
+app.include_router(survey.router, prefix="/api/v1")
 app.include_router(sitemap.router)
 
 
@@ -536,7 +543,7 @@ def download_android_apk():
 
 # Serve frontend for all non-API routes (SPA support)
 @app.get("/{path:path}")
-def serve_frontend(path: str):
+def serve_frontend(path: str, request: Request):
     # Skip API, static, assets, sitemap.xml, and robots.txt routes
     if (path.startswith("api/") or path.startswith("static/") or 
         path.startswith("assets/") or path in ("sitemap.xml", "robots.txt")):
@@ -562,7 +569,7 @@ def serve_frontend(path: str):
             try:
                 with open(index_path, "r", encoding="utf-8") as f:
                     index_content = f.read()
-                dynamic_html = get_dynamic_meta_html(path, index_content)
+                dynamic_html = get_dynamic_meta_html(path, index_content, query_params=dict(request.query_params))
                 return HTMLResponse(content=dynamic_html, status_code=200)
             except Exception:
                 return FileResponse(index_path)

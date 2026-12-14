@@ -1,32 +1,71 @@
 /**
- * Smart Notification Engine - Frontend Behaviour Tracker (Phase 1)
- * Seamlessly tracks user interactions to build dynamic interest profiles.
+ * Smart Notification Engine - Frontend Behaviour Tracker
+ * Logs weighted interactions to build 30-day rolling click affinity profiles.
  */
 import { API_BASE_URL } from '@/config/api';
 
 export interface ActivityPayload {
-  action_type: 'view' | 'like' | 'share' | 'follow' | 'unfollow' | 'watch' | 'save' | 'purchase' | 'attend';
-  entity_type: 'event' | 'artist' | 'dj' | 'venue' | 'reel' | 'community_post' | 'product';
+  action_type:
+    | 'view_event'
+    | 'save_event'
+    | 'ticket_click'
+    | 'view_artist'
+    | 'follow_artist'
+    | 'follow_venue'
+    | 'view_venue'
+    | 'notification_click'
+    | 'city_filter_change'
+    | 'view'
+    | 'like'
+    | 'share'
+    | 'follow'
+    | 'unfollow'
+    | 'watch'
+    | 'save'
+    | 'purchase'
+    | 'attend';
+  entity_type: 'event' | 'artist' | 'dj' | 'venue' | 'city' | 'reel' | 'community_post' | 'product';
   entity_id?: number | string;
   category?: string;
+  city?: string;
+  genres?: string[];
   metadata?: Record<string, any>;
 }
 
-// In-memory cache to debounce identical view events within a session (prevents spamming backend)
 const recentEvents = new Set<string>();
 
-export const trackActivity = async (payload: ActivityPayload): Promise<void> => {
-  const token = localStorage.getItem('auth-token') || localStorage.getItem('token');
-  if (!token) return; // Only track authenticated interactions for interest scoring
+function readToken(): string | null {
+  try {
+    const direct = localStorage.getItem('auth-token') || localStorage.getItem('token');
+    if (direct) return direct;
+    const rawStore = localStorage.getItem('auth-storage');
+    if (rawStore) {
+      const parsed = JSON.parse(rawStore);
+      return parsed?.state?.session?.access_token || null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
-  // Debounce key: action + entity_type + entity_id
-  const key = `${payload.action_type}:${payload.entity_type}:${payload.entity_id || ''}`;
-  if (payload.action_type === 'view' && recentEvents.has(key)) {
+export const trackActivity = async (payload: ActivityPayload): Promise<void> => {
+  const token = readToken();
+  if (!token) return;
+
+  const isPassiveView =
+    payload.action_type === 'view' ||
+    payload.action_type === 'view_event' ||
+    payload.action_type === 'view_artist' ||
+    payload.action_type === 'view_venue';
+
+  const key = `${payload.action_type}:${payload.entity_type}:${payload.entity_id || ''}:${payload.city || ''}`;
+  if (isPassiveView && recentEvents.has(key)) {
     return;
   }
-  if (payload.action_type === 'view') {
+  if (isPassiveView) {
     recentEvents.add(key);
-    setTimeout(() => recentEvents.delete(key), 60000); // 1-minute client debounce
+    setTimeout(() => recentEvents.delete(key), 60000);
   }
 
   try {
@@ -42,9 +81,10 @@ export const trackActivity = async (payload: ActivityPayload): Promise<void> => 
         entity_type: payload.entity_type,
         entity_id: isNaN(numId as any) ? null : numId,
         category: payload.category,
+        city: payload.city,
+        genres: payload.genres,
         metadata: payload.metadata,
       }),
-      // Use keepalive so requests complete even during page transitions
       keepalive: true,
     });
   } catch {

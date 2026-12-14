@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   ArrowRight,
@@ -48,10 +49,26 @@ interface OnboardingProps {
 }
 
 export const Onboarding = ({ onComplete }: OnboardingProps) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const mode = searchParams.get('mode') === 'setup' ? 'setup' : 'carousel';
   const stepParam = parseInt(searchParams.get('step') || '0', 10);
+
+  const interestOptions = [
+    { id: 'afrobeats', label: t('onboarding.interests.afrobeats', 'Afrobeats') },
+    { id: 'hip_hop', label: t('onboarding.interests.hipHop', 'Hip-Hop') },
+    { id: 'amapiano', label: t('onboarding.interests.amapiano', 'Amapiano') },
+    { id: 'rnb', label: t('onboarding.interests.rnb', 'R&B & Soul') },
+    { id: 'djs', label: t('onboarding.interests.djs', 'DJs & Sets') },
+    { id: 'live_music', label: t('onboarding.interests.liveMusic', 'Live Music') },
+    { id: 'nightlife', label: t('onboarding.interests.nightlife', 'Nightlife & Clubs') },
+    { id: 'festivals', label: t('onboarding.interests.festivals', 'Festivals') },
+    { id: 'restaurants', label: t('onboarding.interests.restaurants', 'Food & Restaurants') },
+    { id: 'venues', label: t('onboarding.interests.venues', 'Lounges & Venues') },
+    { id: 'artists', label: t('onboarding.interests.artists', 'Artists & Performers') },
+    { id: 'culture', label: t('onboarding.interests.culture', 'Culture & Community') },
+  ];
 
   const { profile, isAuthenticated } = useAuthStore();
   const { data: obData, fetchState, saveProgress, completeOnboarding, startTour, isSaving } = useOnboardingStore();
@@ -68,7 +85,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
 
   const [currentStep, setCurrentStep] = useState(initialStep);
   const [direction, setDirection] = useState(1);
-  const [selectedRole, setSelectedRole] = useState<'user' | 'business' | 'vendor' | 'artist' | null>(null);
+  const [selectedRole, setSelectedRole] = useState<'user' | 'business' | 'artist' | null>(null);
 
   // Setup Wizard State (auto-saved & resumable)
   const [selectedCity, setSelectedCity] = useState<string>(
@@ -114,7 +131,6 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
     const role = String(profile?.role_type || profile?.role || 'user').toLowerCase();
     if (role === 'business' || role === 'organizer') return '/dashboard/business';
     if (role === 'artist' || role === 'dj') return '/dashboard/artist';
-    if (role === 'vendor') return '/dashboard/vendor';
     return '/';
   };
 
@@ -156,7 +172,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
     setCurrentStep(index);
   };
 
-  const handleSelectRoleAndProceed = (role: 'user' | 'business' | 'vendor' | 'artist') => {
+  const handleSelectRoleAndProceed = (role: 'user' | 'business' | 'artist') => {
     setSelectedRole(role);
     handleFinishCarousel(`/register?role=${role}`);
   };
@@ -175,7 +191,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
 
     if (currentStep === 0) {
       if (!selectedCity.trim()) {
-        setValidationError('Please select your primary city to tailor nearby events.');
+        setValidationError(t('onboarding.wizard.selectCityError', 'Please select your primary city to tailor nearby events.'));
         return;
       }
       await saveProgress({ preferred_city: selectedCity.trim(), current_step: 1 });
@@ -186,7 +202,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
 
     if (currentStep === 1) {
       if (selectedInterests.length === 0) {
-        setValidationError('Pick at least one interest so we can personalize your discovery feed.');
+        setValidationError(t('onboarding.wizard.selectInterestError', 'Pick at least one interest so we can personalize your discovery feed.'));
         return;
       }
       await saveProgress({ selected_interests: selectedInterests, current_step: 2 });
@@ -201,7 +217,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
       preferred_city: selectedCity.trim() || undefined,
       skipped: false,
     });
-    toast.success('Welcome to Sound It! Your experience is personalized.');
+    toast.success(t('onboarding.wizard.completedToast', 'Welcome to Sound It! Your experience is personalized.'));
     const target = getRoleHomePath();
     navigate(target, { replace: true });
     // Offer contextual interactive coach marks tour on real screens
@@ -232,7 +248,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
   // Permission Priming (never re-prompts after decline)
   const requestPrimedPermission = async (perm: 'notifications' | 'location' | 'camera' | 'photos') => {
     if (obData.permissions_prompted[perm] === 'denied') {
-      toast.info('You previously declined this permission. You can enable it anytime in your device Settings.');
+      toast.info(t('onboarding.perms.previouslyDeclined', 'You previously declined this permission. You can enable it anytime in your device Settings.'));
       return;
     }
     setPermBusy(perm);
@@ -268,9 +284,9 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
 
       await saveProgress({ permissions_prompted: { [perm]: result } });
       if (result === 'granted') {
-        toast.success(`${perm.charAt(0).toUpperCase() + perm.slice(1)} access enabled`);
+        toast.success(t('onboarding.perms.enabledToast', '{{perm}} access enabled', { perm: perm.charAt(0).toUpperCase() + perm.slice(1) }));
       } else {
-        toast.info('No problem — you can change permissions anytime in device Settings.');
+        toast.info(t('onboarding.perms.declinedToast', 'No problem — you can change permissions anytime in device Settings.'));
       }
     } finally {
       setPermBusy(null);
@@ -335,33 +351,33 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
     }[] = [
       {
         id: 'notifications',
-        title: 'Notifications',
-        reason: 'Instant alerts for ticket approvals, event invitations, messages, and artist drops.',
+        title: t('onboarding.perms.notificationsTitle', 'Notifications'),
+        reason: t('onboarding.perms.notificationsReason', 'Instant alerts for ticket approvals, event invitations, messages, and artist drops.'),
         icon: Bell,
       },
       {
         id: 'location',
-        title: 'Location',
-        reason: 'Discover nearby nightlife, live events, clubs, and African & international restaurants.',
+        title: t('onboarding.perms.locationTitle', 'Location'),
+        reason: t('onboarding.perms.locationReason', 'Discover nearby nightlife, live events, clubs, and African & international restaurants.'),
         icon: MapPin,
       },
       {
         id: 'camera',
-        title: 'Camera',
-        reason: 'Capture live event moments, reels, and scan QR tickets effortlessly.',
+        title: t('onboarding.perms.cameraTitle', 'Camera'),
+        reason: t('onboarding.perms.cameraReason', 'Capture live event moments, reels, and scan QR tickets effortlessly.'),
         icon: Camera,
       },
       {
         id: 'photos',
-        title: 'Photos & Media',
-        reason: 'Upload flyers, profile photos, recaps, and portfolio highlights.',
+        title: t('onboarding.perms.photosTitle', 'Photos & Media'),
+        reason: t('onboarding.perms.photosReason', 'Upload flyers, profile photos, recaps, and portfolio highlights.'),
         icon: ImageIcon,
       },
     ];
 
     return (
       <div
-        className="fixed inset-0 z-[80] flex flex-col justify-between bg-[#020b00] text-white overflow-y-auto font-['Inter',sans-serif]"
+        className="fixed inset-0 z-[80] flex flex-col justify-between bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white overflow-y-auto font-['Inter',sans-serif]"
         style={{
           paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
           paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
@@ -371,26 +387,31 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
         <header className="px-5 pt-2 pb-3 space-y-3 shrink-0 max-w-md w-full mx-auto">
           <div className="flex items-center justify-between">
             <img
+              src="/brand-logo-light.png"
+              alt="Sound It"
+              className="h-5 w-auto object-contain dark:hidden"
+            />
+            <img
               src="/intro_sound.png"
               alt="Sound It"
-              className="h-5 w-auto object-contain drop-shadow-[0_0_12px_rgba(211,218,12,0.5)]"
+              className="h-5 w-auto object-contain hidden dark:block drop-shadow-[0_0_12px_rgba(211,218,12,0.5)]"
             />
             <button
               type="button"
               onClick={handleSkipWizard}
               disabled={isSaving}
-              className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white/80"
+              className="px-3.5 py-1.5 rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 text-xs font-semibold text-gray-700 dark:text-white/80"
             >
-              Skip for now
+              {t('onboarding.wizard.skipForNow', 'Skip for now')}
             </button>
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[0.6875rem] font-bold text-neutral-400">
-              <span>Step {currentStep + 1} of {maxWizardStep + 1}</span>
-              <span className="text-[#d3da0c]">{progressPercent}%</span>
+            <div className="flex items-center justify-between text-[0.6875rem] font-bold text-gray-500 dark:text-neutral-400">
+              <span>{t('onboarding.wizard.stepOf', 'Step {{current}} of {{total}}', { current: currentStep + 1, total: maxWizardStep + 1 })}</span>
+              <span className="text-[#233818] dark:text-[#d3da0c]">{progressPercent}%</span>
             </div>
-            <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+            <div className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
               <div
                 className="h-full rounded-full bg-[#d3da0c] transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
@@ -413,12 +434,12 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                 className="space-y-5"
               >
                 <div className="space-y-1.5">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#d3da0c]/40 bg-[#d3da0c]/10 text-[#d3da0c] text-[0.6875rem] font-bold uppercase tracking-wider">
-                    <MapPin className="w-3.5 h-3.5" /> Your City
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#233818]/35 dark:border-[#d3da0c]/40 bg-[#d3da0c]/20 dark:bg-[#d3da0c]/10 text-[#233818] dark:text-[#d3da0c] text-[0.6875rem] font-bold uppercase tracking-wider">
+                    <MapPin className="w-3.5 h-3.5" /> {t('onboarding.wizard.yourCityBadge', 'Your City')}
                   </span>
-                  <h1 className="text-2xl font-extrabold tracking-tight">Where are you exploring?</h1>
-                  <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                    Choose your main city so we surface local events, DJs, venues, and food spots first.
+                  <h1 className="text-2xl font-extrabold tracking-tight">{t('onboarding.wizard.cityTitle', 'Where are you exploring?')}</h1>
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-neutral-300 leading-relaxed">
+                    {t('onboarding.wizard.citySubtitle', 'Choose your main city so we surface local events, DJs, venues, and food spots first.')}
                   </p>
                 </div>
 
@@ -436,7 +457,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                         className={`p-3.5 rounded-2xl border text-left transition-all flex items-center justify-between ${
                           active
                             ? 'bg-[#d3da0c] text-black border-[#d3da0c] font-extrabold shadow-md shadow-[#d3da0c]/25'
-                            : 'bg-[#081304] text-white border-white/10 hover:border-[#d3da0c]/40 font-semibold'
+                            : 'bg-neutral-50 dark:bg-[#081304] text-[#020b00] dark:text-white border-black/10 dark:border-white/10 hover:border-[#233818]/40 dark:hover:border-[#d3da0c]/40 font-semibold'
                         }`}
                       >
                         <span className="text-sm truncate">{city.name}</span>
@@ -459,17 +480,17 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                 className="space-y-5"
               >
                 <div className="space-y-1.5">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#d3da0c]/40 bg-[#d3da0c]/10 text-[#d3da0c] text-[0.6875rem] font-bold uppercase tracking-wider">
-                    <Disc3 className="w-3.5 h-3.5" /> Personalize Feed
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#233818]/35 dark:border-[#d3da0c]/40 bg-[#d3da0c]/20 dark:bg-[#d3da0c]/10 text-[#233818] dark:text-[#d3da0c] text-[0.6875rem] font-bold uppercase tracking-wider">
+                    <Disc3 className="w-3.5 h-3.5" /> {t('onboarding.wizard.personalizeBadge', 'Personalize Feed')}
                   </span>
-                  <h1 className="text-2xl font-extrabold tracking-tight">What vibes do you love?</h1>
-                  <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                    Pick your favorite genres and categories to power personalized recommendations.
+                  <h1 className="text-2xl font-extrabold tracking-tight">{t('onboarding.wizard.vibesTitle', 'What vibes do you love?')}</h1>
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-neutral-300 leading-relaxed">
+                    {t('onboarding.wizard.vibesSubtitle', 'Pick your favorite genres and categories to power personalized recommendations.')}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap gap-2.5">
-                  {INTEREST_OPTIONS.map((item) => {
+                  {interestOptions.map((item) => {
                     const active = selectedInterests.includes(item.id);
                     return (
                       <button
@@ -479,7 +500,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                         className={`px-[1.1em] py-[0.65em] rounded-full text-xs sm:text-sm font-bold border transition-all flex items-center gap-1.5 ${
                           active
                             ? 'bg-[#d3da0c] text-black border-[#d3da0c] shadow-sm shadow-[#d3da0c]/30'
-                            : 'bg-[#081304] text-neutral-200 border-white/15 hover:border-[#d3da0c]/50'
+                            : 'bg-neutral-50 dark:bg-[#081304] text-gray-800 dark:text-neutral-200 border-black/15 dark:border-white/15 hover:border-[#233818]/50 dark:hover:border-[#d3da0c]/50'
                         }`}
                       >
                         {active && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
@@ -502,12 +523,12 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                 className="space-y-4"
               >
                 <div className="space-y-1.5">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#d3da0c]/40 bg-[#d3da0c]/10 text-[#d3da0c] text-[0.6875rem] font-bold uppercase tracking-wider">
-                    <ShieldCheck className="w-3.5 h-3.5" /> App Permissions
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#233818]/35 dark:border-[#d3da0c]/40 bg-[#d3da0c]/20 dark:bg-[#d3da0c]/10 text-[#233818] dark:text-[#d3da0c] text-[0.6875rem] font-bold uppercase tracking-wider">
+                    <ShieldCheck className="w-3.5 h-3.5" /> {t('onboarding.wizard.permissionsBadge', 'App Permissions')}
                   </span>
-                  <h1 className="text-2xl font-extrabold tracking-tight">Get the full experience</h1>
-                  <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                    Choose which optional permissions to enable now. We never ask again if you decline.
+                  <h1 className="text-2xl font-extrabold tracking-tight">{t('onboarding.wizard.permsTitle', 'Get the full experience')}</h1>
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-neutral-300 leading-relaxed">
+                    {t('onboarding.wizard.permsSubtitle', 'Choose which optional permissions to enable now. We never ask again if you decline.')}
                   </p>
                 </div>
 
@@ -520,14 +541,14 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                     return (
                       <div
                         key={p.id}
-                        className="p-3.5 rounded-2xl bg-[#081304] border border-white/10 flex items-center gap-3"
+                        className="p-3.5 rounded-2xl bg-neutral-50 dark:bg-[#081304] border border-black/10 dark:border-white/10 flex items-center gap-3"
                       >
-                        <div className="w-10 h-10 rounded-xl bg-[#d3da0c]/15 border border-[#d3da0c]/30 flex items-center justify-center shrink-0">
-                          <Icon className="w-5 h-5 text-[#d3da0c]" />
+                        <div className="w-10 h-10 rounded-xl bg-[#d3da0c]/20 dark:bg-[#d3da0c]/15 border border-[#233818]/30 dark:border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center shrink-0">
+                          <Icon className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold text-white">{p.title}</p>
-                          <p className="text-[0.6875rem] text-neutral-400 leading-snug mt-0.5">{p.reason}</p>
+                          <p className="text-sm font-bold text-[#020b00] dark:text-white">{p.title}</p>
+                          <p className="text-[0.6875rem] text-gray-600 dark:text-neutral-400 leading-snug mt-0.5">{p.reason}</p>
                         </div>
                         <button
                           type="button"
@@ -535,20 +556,20 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                           onClick={() => requestPrimedPermission(p.id)}
                           className={`px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition-all ${
                             granted
-                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                              ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
                               : declined
-                              ? 'bg-white/5 text-neutral-500 border border-white/10'
+                              ? 'bg-black/5 dark:bg-white/5 text-gray-500 dark:text-neutral-500 border border-black/10 dark:border-white/10'
                               : 'bg-[#d3da0c] text-black hover:brightness-105'
                           }`}
                         >
                           {permBusy === p.id ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           ) : granted ? (
-                            'Enabled'
+                            t('onboarding.perms.enabled', 'Enabled')
                           ) : declined ? (
-                            'Declined'
+                            t('onboarding.perms.declined', 'Declined')
                           ) : (
-                            'Allow'
+                            t('onboarding.perms.allow', 'Allow')
                           )}
                         </button>
                       </div>
@@ -560,7 +581,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
           </AnimatePresence>
 
           {validationError && (
-            <p className="mt-4 text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/25 rounded-xl px-3.5 py-2.5">
+            <p className="mt-4 text-xs font-semibold text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/25 rounded-xl px-3.5 py-2.5">
               {validationError}
             </p>
           )}
@@ -574,10 +595,10 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                 type="button"
                 onClick={handleWizardBack}
                 disabled={isSaving}
-                className="h-[3.25rem] px-5 rounded-full bg-white/10 text-white font-bold text-sm flex items-center justify-center gap-1.5 shrink-0"
+                className="h-[3.25rem] px-5 rounded-full bg-black/5 dark:bg-white/10 text-[#020b00] dark:text-white font-bold text-sm flex items-center justify-center gap-1.5 shrink-0"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Back
+                {t('common.back', 'Back')}
               </button>
             )}
             <button
@@ -590,7 +611,11 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
                 <>
-                  <span>{currentStep === maxWizardStep ? 'Start Exploring' : 'Continue'}</span>
+                  <span>
+                    {currentStep === maxWizardStep
+                      ? t('onboarding.wizard.startExploring', 'Start Exploring')
+                      : t('common.continue', 'Continue')}
+                  </span>
                   <ArrowRight className="w-4 h-4 stroke-[2.5]" />
                 </>
               )}
@@ -650,26 +675,25 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
     const nativeFeatures = [
       {
         icon: Compass,
-        title: 'Tailored Discovery',
-        desc: 'Events, clubs, DJs, and restaurants personalized to your city and music taste.',
+        title: t('onboarding.features.discoveryTitle', 'Tailored Discovery'),
+        desc: t('onboarding.features.discoveryDesc', 'Events, clubs, DJs, and restaurants personalized to your city and music taste.'),
       },
       {
         icon: Bell,
-        title: 'Smart Real-Time Alerts',
-        desc: 'Instant updates on ticket approvals, artist bookings, messages, and event drops.',
+        title: t('onboarding.features.alertsTitle', 'Smart Real-Time Alerts'),
+        desc: t('onboarding.features.alertsDesc', 'Instant updates on ticket approvals, artist bookings, messages, and event drops.'),
       },
       {
         icon: Music2,
-        title: 'Live Recaps & Direct Bookings',
-        desc: 'Relive the night through reels, book top DJs, or grow your own event brand.',
+        title: t('onboarding.features.recapsTitle', 'Live Recaps & Direct Bookings'),
+        desc: t('onboarding.features.recapsDesc', 'Relive the night through reels, book top DJs, or grow your own event brand.'),
       },
     ];
 
     const nativeRoles = [
-      { id: 'user' as const, title: 'User', desc: 'Discover events and buy tickets', icon: User, accent: 'border-[#d3da0c]/50 text-[#d3da0c] bg-[#d3da0c]/10' },
-      { id: 'business' as const, title: 'Business', desc: 'Bar, Club, or Event Organizer', icon: Store, accent: 'border-rose-500/40 text-rose-400 bg-rose-500/10' },
-      { id: 'vendor' as const, title: 'Vendor', desc: 'Food, drink & service providers', icon: Bell, accent: 'border-cyan-500/40 text-cyan-400 bg-cyan-500/10' },
-      { id: 'artist' as const, title: 'Artist / DJ', desc: 'Performers & creators', icon: Music2, accent: 'border-purple-500/40 text-purple-400 bg-purple-500/10' },
+      { id: 'user' as const, title: t('onboarding.roles.userTitle', 'User'), desc: t('onboarding.roles.userDesc', 'Discover events and buy tickets'), icon: User, accent: 'border-[#d3da0c]/50 text-[#d3da0c] bg-[#d3da0c]/10' },
+      { id: 'business' as const, title: t('onboarding.roles.businessTitle', 'Business'), desc: t('onboarding.roles.businessDesc', 'Bar, Club, or Event Organizer'), icon: Store, accent: 'border-rose-500/40 text-rose-400 bg-rose-500/10' },
+      { id: 'artist' as const, title: t('onboarding.roles.artistTitle', 'Artist / DJ'), desc: t('onboarding.roles.artistDesc', 'Performers & creators'), icon: Music2, accent: 'border-purple-500/40 text-purple-400 bg-purple-500/10' },
     ];
 
     return (
@@ -697,7 +721,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
             onClick={() => handleFinishCarousel('/')}
             className="px-4 py-1.5 rounded-full bg-black/45 hover:bg-black/65 active:scale-95 border border-white/20 backdrop-blur-md text-xs font-semibold text-white/95 transition-all shadow-lg cursor-pointer"
           >
-            Skip
+            {t('onboarding.skip', 'Skip')}
           </button>
         </header>
 
@@ -745,13 +769,13 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                 >
                   <div className="text-center px-1">
                     <h1 className="font-['Inter',sans-serif] text-[1.75rem] sm:text-[2rem] font-black leading-[1.12] tracking-tight text-white uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
-                      DISCOVER. <span className="text-[#d3da0c]">CONNECT.</span>
+                      {t('onboarding.slide1.titlePart1', 'DISCOVER.')}{' '}
+                      <span className="text-[#d3da0c]">{t('onboarding.slide1.titleHighlight', 'CONNECT.')}</span>
                       <br />
-                      EXPERIENCE.
+                      {t('onboarding.slide1.titlePart2', 'EXPERIENCE.')}
                     </h1>
                     <p className="mt-3 text-[0.8125rem] sm:text-sm font-normal text-neutral-200 leading-relaxed max-w-[20.5rem] mx-auto">
-                      Explore events, discover DJs and artists, connect with entertainment businesses
-                      and find exciting experiences around you.
+                      {t('onboarding.slide1.desc', 'Explore events, discover DJs and artists, connect with entertainment businesses and find exciting experiences around you.')}
                     </p>
                   </div>
 
@@ -762,7 +786,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                       onClick={handleNext}
                       className="w-full h-[3.375rem] rounded-full bg-[#d3da0c] text-black font-extrabold text-base hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-[0_8px_28px_rgba(211,218,12,0.38)] cursor-pointer"
                     >
-                      <span>Next</span>
+                      <span>{t('onboarding.next', 'Next')}</span>
                       <ArrowRight className="w-4 h-4 stroke-[2.5]" />
                     </button>
                   </div>
@@ -811,13 +835,12 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                 >
                   <div className="text-center px-1">
                     <h1 className="font-['Inter',sans-serif] text-[1.75rem] sm:text-[2rem] font-black leading-[1.12] tracking-tight text-white uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
-                      YOUR EXPERIENCE
+                      {t('onboarding.slide2.titlePart1', 'YOUR EXPERIENCE')}
                       <br />
-                      <span className="text-[#d3da0c]">STARTS HERE.</span>
+                      <span className="text-[#d3da0c]">{t('onboarding.slide2.titleHighlight', 'STARTS HERE.')}</span>
                     </h1>
                     <p className="mt-3 text-[0.8125rem] sm:text-sm font-normal text-neutral-200 leading-relaxed max-w-[20.5rem] mx-auto">
-                      Discover African events in China, connect with the community, enjoy unforgettable
-                      experiences and become part of the Sound It movement.
+                      {t('onboarding.slide2.desc', 'Discover African events in China, connect with the community, enjoy unforgettable experiences and become part of the Sound It movement.')}
                     </p>
                   </div>
 
@@ -827,7 +850,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                       <button
                         type="button"
                         onClick={handlePrev}
-                        aria-label="Previous slide"
+                        aria-label={t('onboarding.prevSlideAria', 'Previous slide')}
                         className="w-[3.375rem] h-[3.375rem] rounded-full bg-[#141a12]/90 border border-white/15 backdrop-blur-md text-white flex items-center justify-center shrink-0 active:scale-95 transition-transform cursor-pointer"
                       >
                         <ArrowLeft className="w-5 h-5" />
@@ -837,7 +860,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                         onClick={handleNext}
                         className="flex-1 h-[3.375rem] rounded-full bg-[#d3da0c] text-black font-extrabold text-base hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-[0_8px_28px_rgba(211,218,12,0.38)] cursor-pointer"
                       >
-                        <span>Next</span>
+                        <span>{t('onboarding.next', 'Next')}</span>
                         <ArrowRight className="w-4 h-4 stroke-[2.5]" />
                       </button>
                     </div>
@@ -897,10 +920,10 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                   <div className="text-center">
                     <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0a1207]/90 border border-[#d3da0c]/45 text-[#d3da0c] text-[0.6875rem] font-extrabold tracking-wider uppercase mx-auto mb-2.5 backdrop-blur-md">
                       <Disc3 className="w-3.5 h-3.5" />
-                      <span>BUILT FOR THE CULTURE</span>
+                      <span>{t('onboarding.slide3.badge', 'BUILT FOR THE CULTURE')}</span>
                     </div>
                     <h1 className="font-['Inter',sans-serif] text-[1.625rem] sm:text-[1.875rem] font-black leading-tight tracking-tight text-white uppercase">
-                      NEVER MISS A <span className="text-[#d3da0c]">BEAT.</span>
+                      {t('onboarding.slide3.titlePart1', 'NEVER MISS A')} <span className="text-[#d3da0c]">{t('onboarding.slide3.titleHighlight', 'BEAT.')}</span>
                     </h1>
                   </div>
 
@@ -930,7 +953,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                       <button
                         type="button"
                         onClick={handlePrev}
-                        aria-label="Previous slide"
+                        aria-label={t('onboarding.prevSlideAria', 'Previous slide')}
                         className="w-[3.375rem] h-[3.375rem] rounded-full bg-[#141a12]/90 border border-white/15 backdrop-blur-md text-white flex items-center justify-center shrink-0 active:scale-95 transition-transform cursor-pointer"
                       >
                         <ArrowLeft className="w-5 h-5" />
@@ -940,7 +963,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                         onClick={handleNext}
                         className="flex-1 h-[3.375rem] rounded-full bg-[#d3da0c] text-black font-extrabold text-base hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-[0_8px_28px_rgba(211,218,12,0.38)] cursor-pointer"
                       >
-                        <span>Next</span>
+                        <span>{t('onboarding.next', 'Next')}</span>
                         <ArrowRight className="w-4 h-4 stroke-[2.5]" />
                       </button>
                     </div>
@@ -983,13 +1006,13 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                   <div className="text-center">
                     <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0a1207]/90 border border-[#d3da0c]/45 text-[#d3da0c] text-[0.6875rem] font-extrabold tracking-wider uppercase mx-auto mb-2">
                       <User className="w-3.5 h-3.5" />
-                      <span>CHOOSE YOUR ROLE</span>
+                      <span>{t('onboarding.slide4.badge', 'CHOOSE YOUR ROLE')}</span>
                     </div>
                     <h1 className="font-['Inter',sans-serif] text-[1.5rem] sm:text-[1.75rem] font-black leading-tight tracking-tight text-white uppercase">
-                      JOIN THE SOUND IT <span className="text-[#d3da0c]">COMMUNITY</span>
+                      {t('onboarding.slide4.titlePart1', 'JOIN THE SOUND IT')} <span className="text-[#d3da0c]">{t('onboarding.slide4.titleHighlight', 'COMMUNITY')}</span>
                     </h1>
                     <p className="mt-1 text-xs text-neutral-300 leading-relaxed max-w-[20rem] mx-auto">
-                      Whatever your role in the entertainment space, Sound It has a place for you.
+                      {t('onboarding.slide4.desc', 'Whatever your role in the entertainment space, Sound It has a place for you.')}
                     </p>
                   </div>
 
@@ -1028,7 +1051,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                       <button
                         type="button"
                         onClick={handlePrev}
-                        aria-label="Previous slide"
+                        aria-label={t('onboarding.prevSlideAria', 'Previous slide')}
                         className="w-[3.375rem] h-[3.375rem] rounded-full bg-[#141a12]/90 border border-white/15 backdrop-blur-md text-white flex items-center justify-center shrink-0 active:scale-95 transition-transform cursor-pointer"
                       >
                         <ArrowLeft className="w-5 h-5" />
@@ -1038,7 +1061,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                         onClick={handleNext}
                         className="flex-1 h-[3.375rem] rounded-full bg-[#d3da0c] text-black font-extrabold text-base hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-[0_8px_28px_rgba(211,218,12,0.38)] cursor-pointer"
                       >
-                        <span>Get Started</span>
+                        <span>{t('onboarding.getStarted', 'Get Started')}</span>
                         <ArrowRight className="w-4 h-4 stroke-[2.5]" />
                       </button>
                     </div>
@@ -1049,7 +1072,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                         onClick={() => handleFinishCarousel('/')}
                         className="text-neutral-300 hover:text-[#d3da0c] font-semibold transition-colors cursor-pointer"
                       >
-                        Explore Platform First
+                        {t('onboarding.exploreFirst', 'Explore Platform First')}
                       </button>
                       <span className="text-neutral-600">•</span>
                       <button
@@ -1057,7 +1080,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                         onClick={() => handleFinishCarousel('/login')}
                         className="text-[#d3da0c] font-bold hover:underline transition-colors cursor-pointer"
                       >
-                        Sign In
+                        {t('onboarding.signIn', 'Sign In')}
                       </button>
                     </div>
                   </div>
@@ -1099,7 +1122,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
             onClick={() => handleFinishCarousel('/')}
             className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 border border-white/10 backdrop-blur-md text-xs font-semibold text-white/80 hover:text-white transition-all shadow-md cursor-pointer"
           >
-            <span>Skip</span>
+            <span>{t('onboarding.skip', 'Skip')}</span>
           </button>
         </div>
       </header>
@@ -1142,13 +1165,13 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
 
               <div className="flex-1 flex flex-col justify-center text-center px-2 py-3">
                 <h1 className="font-['Inter',sans-serif] text-2xl sm:text-[1.75rem] font-extrabold leading-tight tracking-tight text-white uppercase">
-                  DISCOVER. <span className="text-[#d3da0c]">CONNECT.</span>
+                  {t('onboarding.slide1.titlePart1', 'DISCOVER.')}{' '}
+                  <span className="text-[#d3da0c]">{t('onboarding.slide1.titleHighlight', 'CONNECT.')}</span>
                   <br />
-                  EXPERIENCE.
+                  {t('onboarding.slide1.titlePart2', 'EXPERIENCE.')}
                 </h1>
                 <p className="mt-2.5 text-xs sm:text-sm font-light text-neutral-300 leading-relaxed max-w-[20rem] mx-auto">
-                  Explore events, discover DJs and artists, connect with entertainment businesses
-                  and find exciting experiences around you.
+                  {t('onboarding.slide1.desc', 'Explore events, discover DJs and artists, connect with entertainment businesses and find exciting experiences around you.')}
                 </p>
               </div>
 
@@ -1159,7 +1182,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                   onClick={handleNext}
                   className="w-full h-[3.25rem] rounded-full bg-[#d3da0c] text-black font-extrabold text-base hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-[0_6px_24px_rgba(211,218,12,0.3)] cursor-pointer"
                 >
-                  <span>Next</span>
+                  <span>{t('onboarding.next', 'Next')}</span>
                   <ArrowRight className="w-4 h-4 stroke-[2.5]" />
                 </button>
               </div>
@@ -1201,13 +1224,12 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
 
               <div className="flex-1 flex flex-col justify-center text-center px-2 py-3">
                 <h1 className="font-['Inter',sans-serif] text-2xl sm:text-[1.75rem] font-extrabold leading-tight tracking-tight text-white uppercase">
-                  YOUR EXPERIENCE
+                  {t('onboarding.slide2.titlePart1', 'YOUR EXPERIENCE')}
                   <br />
-                  <span className="text-[#d3da0c]">STARTS HERE.</span>
+                  <span className="text-[#d3da0c]">{t('onboarding.slide2.titleHighlight', 'STARTS HERE.')}</span>
                 </h1>
                 <p className="mt-2.5 text-xs sm:text-sm font-light text-neutral-300 leading-relaxed max-w-[20rem] mx-auto">
-                  Discover African events in China, connect with the community, enjoy unforgettable
-                  experiences and become part of the Sound It movement.
+                  {t('onboarding.slide2.desc', 'Discover African events in China, connect with the community, enjoy unforgettable experiences and become part of the Sound It movement.')}
                 </p>
               </div>
 
@@ -1218,7 +1240,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                     type="button"
                     onClick={handlePrev}
                     className="h-[3.25rem] px-5 rounded-full bg-white/10 text-white font-bold text-sm flex items-center justify-center"
-                    aria-label="Previous slide"
+                    aria-label={t('onboarding.prevSlideAria', 'Previous slide')}
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
@@ -1227,7 +1249,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                     onClick={handleNext}
                     className="flex-1 h-[3.25rem] rounded-full bg-[#d3da0c] text-black font-extrabold text-base hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-[0_6px_24px_rgba(211,218,12,0.3)] cursor-pointer"
                   >
-                    <span>Next</span>
+                    <span>{t('onboarding.next', 'Next')}</span>
                     <ArrowRight className="w-4 h-4 stroke-[2.5]" />
                   </button>
                 </div>
@@ -1250,28 +1272,28 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                 <div className="text-center mb-2">
                   <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full border border-[#d3da0c] text-[#d3da0c] text-[0.6875rem] font-bold tracking-wider uppercase mx-auto mb-3">
                     <Disc3 className="w-3.5 h-3.5" />
-                    <span>BUILT FOR THE CULTURE</span>
+                    <span>{t('onboarding.slide3.badge', 'BUILT FOR THE CULTURE')}</span>
                   </div>
                   <h1 className="font-['Inter',sans-serif] text-2xl sm:text-[1.75rem] font-extrabold leading-tight tracking-tight text-white uppercase">
-                    NEVER MISS A <span className="text-[#d3da0c]">BEAT.</span>
+                    {t('onboarding.slide3.titlePart1', 'NEVER MISS A')} <span className="text-[#d3da0c]">{t('onboarding.slide3.titleHighlight', 'BEAT.')}</span>
                   </h1>
                 </div>
 
                 {[
                   {
                     icon: Compass,
-                    title: 'Tailored Discovery',
-                    desc: 'Events, clubs, DJs, and restaurants personalized to your city and music taste.',
+                    title: t('onboarding.features.discoveryTitle', 'Tailored Discovery'),
+                    desc: t('onboarding.features.discoveryDesc', 'Events, clubs, DJs, and restaurants personalized to your city and music taste.'),
                   },
                   {
                     icon: Bell,
-                    title: 'Smart Real-Time Alerts',
-                    desc: 'Instant updates on ticket approvals, artist bookings, messages, and event drops.',
+                    title: t('onboarding.features.alertsTitle', 'Smart Real-Time Alerts'),
+                    desc: t('onboarding.features.alertsDesc', 'Instant updates on ticket approvals, artist bookings, messages, and event drops.'),
                   },
                   {
                     icon: Music2,
-                    title: 'Live Recaps & Direct Bookings',
-                    desc: 'Relive the night through reels, book top DJs, or grow your own event brand.',
+                    title: t('onboarding.features.recapsTitle', 'Live Recaps & Direct Bookings'),
+                    desc: t('onboarding.features.recapsDesc', 'Relive the night through reels, book top DJs, or grow your own event brand.'),
                   },
                 ].map((feature) => {
                   const Icon = feature.icon;
@@ -1299,7 +1321,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                     type="button"
                     onClick={handlePrev}
                     className="h-[3.25rem] px-5 rounded-full bg-white/10 text-white font-bold text-sm flex items-center justify-center"
-                    aria-label="Previous slide"
+                    aria-label={t('onboarding.prevSlideAria', 'Previous slide')}
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
@@ -1308,7 +1330,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                     onClick={handleNext}
                     className="flex-1 h-[3.25rem] rounded-full bg-[#d3da0c] text-black font-extrabold text-base hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-[0_6px_24px_rgba(211,218,12,0.3)] cursor-pointer"
                   >
-                    <span>Next</span>
+                    <span>{t('onboarding.next', 'Next')}</span>
                     <ArrowRight className="w-4 h-4 stroke-[2.5]" />
                   </button>
                 </div>
@@ -1330,24 +1352,23 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
               <div className="text-center pt-1">
                 <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full border border-[#d3da0c] text-[#d3da0c] text-[0.6875rem] font-bold tracking-wider uppercase mx-auto mb-2.5">
                   <User className="w-3.5 h-3.5" />
-                  <span>CHOOSE YOUR ROLE</span>
+                  <span>{t('onboarding.slide4.badge', 'CHOOSE YOUR ROLE')}</span>
                 </div>
                 <h1 className="font-['Inter',sans-serif] text-2xl sm:text-[1.625rem] font-extrabold leading-tight tracking-tight text-white uppercase">
-                  JOIN THE SOUND IT
+                  {t('onboarding.slide4.titlePart1', 'JOIN THE SOUND IT')}
                   <br />
-                  <span className="text-[#d3da0c]">COMMUNITY</span>
+                  <span className="text-[#d3da0c]">{t('onboarding.slide4.titleHighlight', 'COMMUNITY')}</span>
                 </h1>
                 <p className="mt-1.5 text-xs font-light text-neutral-300 leading-relaxed max-w-[20rem] mx-auto">
-                  Whatever your role in the entertainment space, Sound It has a place for you.
+                  {t('onboarding.slide4.desc', 'Whatever your role in the entertainment space, Sound It has a place for you.')}
                 </p>
               </div>
 
               <div className="space-y-2.5 my-auto py-2">
                 {[
-                  { id: 'user' as const, title: 'User', desc: 'Discover events and buy tickets', icon: User, accent: 'border-[#d3da0c] text-[#d3da0c] bg-transparent' },
-                  { id: 'business' as const, title: 'Business', desc: 'Bar, Club, or Event Organizer', icon: Store, accent: 'border-rose-500/40 text-rose-400 bg-rose-500/10' },
-                  { id: 'vendor' as const, title: 'Vendor', desc: 'Food, drink & service providers', icon: Bell, accent: 'border-cyan-500/40 text-cyan-400 bg-cyan-500/10' },
-                  { id: 'artist' as const, title: 'Artist / DJ', desc: 'Performers & creators', icon: Music2, accent: 'border-purple-500/40 text-purple-400 bg-purple-500/10' },
+                  { id: 'user' as const, title: t('onboarding.roles.userTitle', 'User'), desc: t('onboarding.roles.userDesc', 'Discover events and buy tickets'), icon: User, accent: 'border-[#d3da0c] text-[#d3da0c] bg-transparent' },
+                  { id: 'business' as const, title: t('onboarding.roles.businessTitle', 'Business'), desc: t('onboarding.roles.businessDesc', 'Bar, Club, or Event Organizer'), icon: Store, accent: 'border-rose-500/40 text-rose-400 bg-rose-500/10' },
+                  { id: 'artist' as const, title: t('onboarding.roles.artistTitle', 'Artist / DJ'), desc: t('onboarding.roles.artistDesc', 'Performers & creators'), icon: Music2, accent: 'border-purple-500/40 text-purple-400 bg-purple-500/10' },
                 ].map((r) => {
                   const Icon = r.icon;
                   return (
@@ -1387,7 +1408,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                   onClick={handleNext}
                   className="w-full h-[3.25rem] rounded-full bg-[#d3da0c] text-black font-extrabold text-base hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-[0_6px_24px_rgba(211,218,12,0.3)] cursor-pointer"
                 >
-                  <span>Get Started</span>
+                  <span>{t('onboarding.getStarted', 'Get Started')}</span>
                   <ArrowRight className="w-4 h-4 stroke-[2.5]" />
                 </button>
 
@@ -1397,7 +1418,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                     onClick={() => handleFinishCarousel('/')}
                     className="text-neutral-300 hover:text-[#d3da0c] font-semibold transition-colors cursor-pointer"
                   >
-                    Explore Platform First
+                    {t('onboarding.exploreFirst', 'Explore Platform First')}
                   </button>
                   <span className="text-neutral-600">•</span>
                   <button
@@ -1405,7 +1426,7 @@ export const Onboarding = ({ onComplete }: OnboardingProps) => {
                     onClick={() => handleFinishCarousel('/login')}
                     className="text-[#d3da0c] font-bold hover:underline transition-colors cursor-pointer"
                   >
-                    Sign In
+                    {t('onboarding.signIn', 'Sign In')}
                   </button>
                 </div>
               </div>

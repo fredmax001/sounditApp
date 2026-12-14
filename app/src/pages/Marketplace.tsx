@@ -210,7 +210,7 @@ export default function Marketplace() {
                                     <Link
                                         key={vendor.id}
                                         to={`/vendor-store/${vendor.id}`}
-                                        className="bg-white/5 border border-white/10 rounded-xl p-4 hover:border-[#d3da0c]/30 transition-colors"
+                                        className="bg-white/5 border border-white/10 rounded-xl p-4 hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-colors"
                                     >
                                         <div className="flex items-center gap-3 mb-3">
                                             <div className="w-14 h-14 rounded-xl bg-gray-800 overflow-hidden flex-shrink-0">

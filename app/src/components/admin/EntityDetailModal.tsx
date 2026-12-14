@@ -67,11 +67,11 @@ export default function EntityDetailModal({
         const json = await res.json();
         setData(json);
       } else {
-        toast.error('Failed to load profile details');
+        toast.error(t('admin.entityDetailModal.failedToLoadDetails', 'Failed to load profile details'));
       }
     } catch (err) {
       console.error(err);
-      toast.error('Failed to connect to server');
+      toast.error(t('admin.entityDetailModal.failedToConnect', 'Failed to connect to server'));
     } finally {
       setLoading(false);
     }
@@ -85,11 +85,11 @@ export default function EntityDetailModal({
     }
   }, [isOpen, activeEntityId, loadEntity]);
 
-  const copyToClipboard = (text: string, field: string) => {
+  const copyToClipboard = (text: string, field: string, label?: string) => {
     if (!text) return;
     navigator.clipboard.writeText(text);
     setCopiedField(field);
-    toast.success(`Copied ${field} to clipboard`);
+    toast.success(t('admin.entityDetailModal.copiedToClipboard', 'Copied {{field}} to clipboard', { field: label || field }));
     setTimeout(() => setCopiedField(null), 2000);
   };
 
@@ -107,14 +107,16 @@ export default function EntityDetailModal({
         body: JSON.stringify({ verified: !isCurrentlyVerified })
       });
       if (res.ok) {
-        toast.success(!isCurrentlyVerified ? 'Verification granted' : 'Verification removed');
+        toast.success(!isCurrentlyVerified
+          ? t('admin.entityDetailModal.verificationGranted', 'Verification granted')
+          : t('admin.entityDetailModal.verificationRemoved', 'Verification removed'));
         await loadEntity();
         triggerUpdate?.();
       } else {
-        toast.error('Failed to update verification');
+        toast.error(t('admin.entityDetailModal.failedToUpdateVerification', 'Failed to update verification'));
       }
     } catch {
-      toast.error('Action failed');
+      toast.error(t('admin.entityDetailModal.actionFailed', 'Action failed'));
     } finally {
       setActionLoading(null);
     }
@@ -133,14 +135,18 @@ export default function EntityDetailModal({
         headers: authHeaders()
       });
       if (res.ok) {
-        toast.success(isSuspended ? 'Account activated' : 'Account suspended');
+        toast.success(isSuspended
+          ? t('admin.entityDetailModal.accountActivated', 'Account activated')
+          : t('admin.entityDetailModal.accountSuspended', 'Account suspended'));
         await loadEntity();
         triggerUpdate?.();
       } else {
-        toast.error(`Failed to ${action} account`);
+        toast.error(isSuspended
+          ? t('admin.entityDetailModal.failedToActivateAccount', 'Failed to activate account')
+          : t('admin.entityDetailModal.failedToSuspendAccount', 'Failed to suspend account'));
       }
     } catch {
-      toast.error('Action failed');
+      toast.error(t('admin.entityDetailModal.actionFailed', 'Action failed'));
     } finally {
       setActionLoading(null);
     }
@@ -158,14 +164,16 @@ export default function EntityDetailModal({
         headers: authHeaders()
       });
       if (res.ok) {
-        toast.success(approve ? 'Vendor approved' : 'Vendor unapproved');
+        toast.success(approve
+          ? t('admin.entityDetailModal.vendorApproved', 'Vendor approved')
+          : t('admin.entityDetailModal.vendorUnapproved', 'Vendor unapproved'));
         await loadEntity();
         triggerUpdate?.();
       } else {
-        toast.error('Failed to update approval');
+        toast.error(t('admin.entityDetailModal.failedToUpdateApproval', 'Failed to update approval'));
       }
     } catch {
-      toast.error('Action failed');
+      toast.error(t('admin.entityDetailModal.actionFailed', 'Action failed'));
     } finally {
       setActionLoading(null);
     }
@@ -186,14 +194,14 @@ export default function EntityDetailModal({
         headers: authHeaders()
       });
       if (res.ok) {
-        toast.success('Featured status updated');
+        toast.success(t('admin.entityDetailModal.featuredStatusUpdated', 'Featured status updated'));
         await loadEntity();
         triggerUpdate?.();
       } else {
-        toast.error('Failed to update featured status');
+        toast.error(t('admin.entityDetailModal.failedToUpdateFeaturedStatus', 'Failed to update featured status'));
       }
     } catch {
-      toast.error('Action failed');
+      toast.error(t('admin.entityDetailModal.actionFailed', 'Action failed'));
     } finally {
       setActionLoading(null);
     }
@@ -209,22 +217,37 @@ export default function EntityDetailModal({
   if (data) {
     if (activeType === 'user') {
       entityTitle = `${data.first_name || ''} ${data.last_name || ''}`.trim() || data.email;
-      entitySubtitle = data.role ? `${data.role.toUpperCase()} Account` : 'User';
+      entitySubtitle = data.role
+        ? t('admin.entityDetailModal.roleAccount', '{{role}} Account', { role: data.role.toUpperCase() })
+        : t('admin.entityDetailModal.userFallback', 'User');
       avatarImg = data.avatar_url;
     } else if (activeType === 'artist') {
-      entityTitle = data.stage_name || data.user_name || 'Artist';
-      entitySubtitle = data.genre ? `DJ / Producer • ${data.genre}` : 'DJ / Music Artist';
+      entityTitle = data.stage_name || data.user_name || t('admin.entityDetailModal.artistFallback', 'Artist');
+      entitySubtitle = data.genre
+        ? t('admin.entityDetailModal.djProducerGenre', 'DJ / Producer • {{genre}}', { genre: data.genre })
+        : t('admin.entityDetailModal.djMusicArtist', 'DJ / Music Artist');
       avatarImg = data.avatar_url;
     } else if (activeType === 'vendor') {
-      entityTitle = data.business_name || 'Vendor Store';
-      entitySubtitle = data.category ? `Vendor • ${data.category}` : 'Vendor Partner';
+      entityTitle = data.business_name || t('admin.entityDetailModal.vendorStoreFallback', 'Vendor Store');
+      entitySubtitle = data.category
+        ? t('admin.entityDetailModal.vendorCategory', 'Vendor • {{category}}', { category: data.category })
+        : t('admin.entityDetailModal.vendorPartner', 'Vendor Partner');
       avatarImg = data.logo_url;
     } else if (activeType === 'business') {
-      entityTitle = data.business_name || data.organization_name || 'Business';
-      entitySubtitle = 'Event Organizer / Business';
+      entityTitle = data.business_name || data.organization_name || t('admin.entityDetailModal.businessFallback', 'Business');
+      entitySubtitle = t('admin.entityDetailModal.eventOrganizerBusiness', 'Event Organizer / Business');
       avatarImg = data.logo_url;
     }
   }
+
+  const activeTypeLabel =
+    activeType === 'user'
+      ? t('admin.entityDetailModal.typeUser', 'User')
+      : activeType === 'artist'
+      ? t('admin.entityDetailModal.typeArtist', 'Artist')
+      : activeType === 'vendor'
+      ? t('admin.entityDetailModal.typeVendor', 'Vendor')
+      : t('admin.entityDetailModal.typeBusiness', 'Business');
 
   const isSuspended = data?.status === 'suspended' || data?.status === 'inactive';
   const isVerified = Boolean(data?.is_verified || data?.verification_badge);
@@ -249,17 +272,17 @@ export default function EntityDetailModal({
               {drillTarget && (
                 <button
                   onClick={() => setDrillTarget(null)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/10 text-xs text-gray-300 hover:text-white transition-colors shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/10 text-xs text-gray-700 dark:text-gray-300 hover:text-[#020b00] dark:hover:text-white transition-colors shrink-0"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>Back</span>
+                  <span>{t('admin.entityDetailModal.back', 'Back')}</span>
                 </button>
               )}
               <span className="px-2.5 py-1 rounded-full text-xs uppercase tracking-wider bg-[#d3da0c]/20 text-yellow-800 dark:text-[#d3da0c] shrink-0">
-                {activeType} details
+                {t('admin.entityDetailModal.entityDetailsBadge', '{{type}} details', { type: activeTypeLabel })}
               </span>
               <span className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                ID #{activeEntityId}
+                {t('admin.entityDetailModal.idNumber', 'ID #{{id}}', { id: activeEntityId })}
               </span>
             </div>
             <button
@@ -273,12 +296,12 @@ export default function EntityDetailModal({
           {loading ? (
             <div className="flex flex-col items-center justify-center py-24 gap-3">
               <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
-              <p className="text-sm text-gray-500">Loading complete entity card...</p>
+              <p className="text-sm text-gray-500">{t('admin.entityDetailModal.loadingEntityCard', 'Loading complete entity card...')}</p>
             </div>
           ) : !data ? (
             <div className="py-20 text-center px-4">
               <AlertCircle className="w-10 h-10 text-red-500 mx-auto mb-3" />
-              <p className="text-base font-semibold text-[#020b00] dark:text-white">Profile details not found</p>
+              <p className="text-base font-semibold text-[#020b00] dark:text-white">{t('admin.entityDetailModal.profileNotFound', 'Profile details not found')}</p>
             </div>
           ) : (
             <div className="p-4 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5 sm:space-y-6 overflow-y-auto flex-1">
@@ -304,7 +327,7 @@ export default function EntityDetailModal({
                         {entityTitle}
                       </h2>
                       {isVerified && (
-                        <span className="p-0.5 rounded-full bg-[#d3da0c] text-black" title="Verified Account">
+                        <span className="p-0.5 rounded-full bg-[#d3da0c] text-black" title={t('admin.entityDetailModal.verifiedAccountTitle', 'Verified Account')}>
                           <Check className="w-3.5 h-3.5 stroke-[3]" />
                         </span>
                       )}
@@ -318,7 +341,7 @@ export default function EntityDetailModal({
                           ? 'bg-red-500/15 text-red-600 dark:text-red-400'
                           : 'bg-green-500/15 text-green-600 dark:text-green-400'
                       }`}>
-                        {isSuspended ? 'Suspended' : 'Active'}
+                        {isSuspended ? t('admin.entityDetailModal.statusSuspended', 'Suspended') : t('admin.entityDetailModal.statusActive', 'Active')}
                       </span>
                       {data.is_approved !== undefined && (
                         <span className={`px-2 py-0.5 rounded-md text-[0.6875rem] font-bold uppercase tracking-wider ${
@@ -326,21 +349,21 @@ export default function EntityDetailModal({
                             ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400'
                             : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
                         }`}>
-                          {data.is_approved ? 'Approved' : 'Pending Approval'}
+                          {data.is_approved ? t('admin.entityDetailModal.statusApproved', 'Approved') : t('admin.entityDetailModal.statusPendingApproval', 'Pending Approval')}
                         </span>
                       )}
                       {data.is_featured && (
                         <span className="px-2 py-0.5 rounded-md text-[0.6875rem] font-bold uppercase tracking-wider bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center gap-1">
-                          Featured
+                          {t('admin.entityDetailModal.statusFeatured', 'Featured')}
                         </span>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/8 dark:border-white/10 text-gray-400 text-xs flex-shrink-0">
-                  <Eye className="w-3.5 h-3.5 text-[#d3da0c]" />
-                  <span>Admin Preview</span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/8 dark:border-white/10 text-gray-600 dark:text-gray-400 text-xs flex-shrink-0">
+                  <Eye className="w-3.5 h-3.5 text-[#233818] dark:text-[#d3da0c]" />
+                  <span>{t('admin.entityDetailModal.adminPreview', 'Admin Preview')}</span>
                 </span>
               </div>
 
@@ -350,7 +373,7 @@ export default function EntityDetailModal({
                   <>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <DollarSign className="w-3.5 h-3.5 text-[#d3da0c]" /> Total Spend
+                        <DollarSign className="w-3.5 h-3.5 text-[#d3da0c]" /> {t('admin.entityDetailModal.metricTotalSpend', 'Total Spend')}
                       </p>
                       <p className="text-lg font-bold text-[#020b00] dark:text-white mt-1">
                         ¥{(data.stats?.total_spent || 0).toLocaleString()}
@@ -358,7 +381,7 @@ export default function EntityDetailModal({
                     </div>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <Ticket className="w-3.5 h-3.5 text-blue-400" /> Tickets Bought
+                        <Ticket className="w-3.5 h-3.5 text-blue-400" /> {t('admin.entityDetailModal.metricTicketsBought', 'Tickets Bought')}
                       </p>
                       <p className="text-lg font-bold text-[#020b00] dark:text-white mt-1">
                         {data.stats?.tickets_count || 0}
@@ -366,7 +389,7 @@ export default function EntityDetailModal({
                     </div>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-purple-400" /> Bookings
+                        <Calendar className="w-3.5 h-3.5 text-purple-400" /> {t('admin.entityDetailModal.metricBookings', 'Bookings')}
                       </p>
                       <p className="text-lg font-bold text-[#020b00] dark:text-white mt-1">
                         {data.stats?.bookings_count || 0}
@@ -374,7 +397,7 @@ export default function EntityDetailModal({
                     </div>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <Heart className="w-3.5 h-3.5 text-pink-400" /> Following
+                        <Heart className="w-3.5 h-3.5 text-pink-400" /> {t('admin.entityDetailModal.metricFollowing', 'Following')}
                       </p>
                       <p className="text-lg font-bold text-[#020b00] dark:text-white mt-1">
                         {data.stats?.following_count || 0}
@@ -387,7 +410,7 @@ export default function EntityDetailModal({
                   <>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <Heart className="w-3.5 h-3.5 text-pink-400" /> Followers
+                        <Heart className="w-3.5 h-3.5 text-pink-400" /> {t('admin.entityDetailModal.metricFollowers', 'Followers')}
                       </p>
                       <p className="text-lg font-bold text-[#020b00] dark:text-white mt-1">
                         {data.followers_count || 0}
@@ -395,7 +418,7 @@ export default function EntityDetailModal({
                     </div>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-purple-400" /> Events
+                        <Calendar className="w-3.5 h-3.5 text-purple-400" /> {t('admin.entityDetailModal.metricEvents', 'Events')}
                       </p>
                       <p className="text-lg font-bold text-[#020b00] dark:text-white mt-1">
                         {data.events_count || 0}
@@ -403,18 +426,18 @@ export default function EntityDetailModal({
                     </div>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <Music className="w-3.5 h-3.5 text-[#d3da0c]" /> Genre
+                        <Music className="w-3.5 h-3.5 text-[#d3da0c]" /> {t('admin.entityDetailModal.metricGenre', 'Genre')}
                       </p>
                       <p className="text-sm font-bold text-[#020b00] dark:text-white mt-1 truncate">
-                        {data.genre || 'Open Format'}
+                        {data.genre || t('admin.entityDetailModal.openFormatFallback', 'Open Format')}
                       </p>
                     </div>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-blue-400" /> Base City
+                        <MapPin className="w-3.5 h-3.5 text-blue-400" /> {t('admin.entityDetailModal.metricBaseCity', 'Base City')}
                       </p>
                       <p className="text-sm font-bold text-[#020b00] dark:text-white mt-1 capitalize truncate">
-                        {data.city || 'China'}
+                        {data.city || t('admin.entityDetailModal.chinaFallback', 'China')}
                       </p>
                     </div>
                   </>
@@ -424,7 +447,7 @@ export default function EntityDetailModal({
                   <>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <DollarSign className="w-3.5 h-3.5 text-[#d3da0c]" /> Total Sales
+                        <DollarSign className="w-3.5 h-3.5 text-[#d3da0c]" /> {t('admin.entityDetailModal.metricTotalSales', 'Total Sales')}
                       </p>
                       <p className="text-lg font-bold text-[#020b00] dark:text-white mt-1">
                         ¥{(data.total_sales || 0).toLocaleString()}
@@ -432,7 +455,7 @@ export default function EntityDetailModal({
                     </div>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <Package className="w-3.5 h-3.5 text-blue-400" /> Products
+                        <Package className="w-3.5 h-3.5 text-blue-400" /> {t('admin.entityDetailModal.metricProducts', 'Products')}
                       </p>
                       <p className="text-lg font-bold text-[#020b00] dark:text-white mt-1">
                         {data.products_count || 0}
@@ -440,15 +463,15 @@ export default function EntityDetailModal({
                     </div>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <Store className="w-3.5 h-3.5 text-orange-400" /> Category
+                        <Store className="w-3.5 h-3.5 text-orange-400" /> {t('admin.entityDetailModal.metricCategory', 'Category')}
                       </p>
                       <p className="text-sm font-bold text-[#020b00] dark:text-white mt-1 capitalize truncate">
-                        {data.category || data.vendor_type || 'Merchandise'}
+                        {data.category || data.vendor_type || t('admin.entityDetailModal.merchandiseFallback', 'Merchandise')}
                       </p>
                     </div>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <Award className="w-3.5 h-3.5 text-yellow-400" /> Rating
+                        <Award className="w-3.5 h-3.5 text-yellow-400" /> {t('admin.entityDetailModal.metricRating', 'Rating')}
                       </p>
                       <p className="text-lg text-[#020b00] dark:text-white mt-1 flex items-center gap-1.5">
                         <span>{data.rating || '5.0'}</span>
@@ -462,7 +485,7 @@ export default function EntityDetailModal({
                   <>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <DollarSign className="w-3.5 h-3.5 text-[#d3da0c]" /> Total Revenue
+                        <DollarSign className="w-3.5 h-3.5 text-[#d3da0c]" /> {t('admin.entityDetailModal.metricTotalRevenue', 'Total Revenue')}
                       </p>
                       <p className="text-lg font-bold text-[#020b00] dark:text-white mt-1">
                         ¥{(data.total_revenue || 0).toLocaleString()}
@@ -470,7 +493,7 @@ export default function EntityDetailModal({
                     </div>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-blue-400" /> Events Hosted
+                        <Calendar className="w-3.5 h-3.5 text-blue-400" /> {t('admin.entityDetailModal.metricEventsHosted', 'Events Hosted')}
                       </p>
                       <p className="text-lg font-bold text-[#020b00] dark:text-white mt-1">
                         {data.events_count || 0}
@@ -478,18 +501,18 @@ export default function EntityDetailModal({
                     </div>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-purple-400" /> City
+                        <MapPin className="w-3.5 h-3.5 text-purple-400" /> {t('admin.entityDetailModal.metricCity', 'City')}
                       </p>
                       <p className="text-sm font-bold text-[#020b00] dark:text-white mt-1 capitalize truncate">
-                        {data.city || 'China'}
+                        {data.city || t('admin.entityDetailModal.chinaFallback', 'China')}
                       </p>
                     </div>
                     <div className="bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-3.5">
                       <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                        <Shield className="w-3.5 h-3.5 text-green-400" /> Verification
+                        <Shield className="w-3.5 h-3.5 text-green-400" /> {t('admin.entityDetailModal.metricVerification', 'Verification')}
                       </p>
                       <p className="text-sm font-bold text-[#020b00] dark:text-white mt-1">
-                        {isVerified ? 'Verified' : 'Standard'}
+                        {isVerified ? t('admin.entityDetailModal.verifiedLabel', 'Verified') : t('admin.entityDetailModal.standardLabel', 'Standard')}
                       </p>
                     </div>
                   </>
@@ -499,7 +522,7 @@ export default function EntityDetailModal({
               {/* Identity & Contact Details */}
               <div className="space-y-3 p-5 rounded-2xl bg-neutral-50/60 dark:bg-white/5 border border-black/5 dark:border-white/5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
-                  Identity & Contact Information
+                  {t('admin.entityDetailModal.identityContactHeading', 'Identity & Contact Information')}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   {data.email && (
@@ -509,7 +532,7 @@ export default function EntityDetailModal({
                         <span className="text-[#020b00] dark:text-white truncate">{data.email}</span>
                       </div>
                       <button
-                        onClick={() => copyToClipboard(data.email, 'email')}
+                        onClick={() => copyToClipboard(data.email, 'email', t('admin.entityDetailModal.emailField', 'email'))}
                         className="p-1 hover:text-[#d3da0c] text-gray-400 transition-colors ml-2"
                       >
                         {copiedField === 'email' ? <CheckCheck className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -524,7 +547,7 @@ export default function EntityDetailModal({
                         <span className="text-[#020b00] dark:text-white truncate">{data.phone}</span>
                       </div>
                       <button
-                        onClick={() => copyToClipboard(data.phone, 'phone')}
+                        onClick={() => copyToClipboard(data.phone, 'phone', t('admin.entityDetailModal.phoneField', 'phone'))}
                         className="p-1 hover:text-[#d3da0c] text-gray-400 transition-colors ml-2"
                       >
                         {copiedField === 'phone' ? <CheckCheck className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -535,7 +558,7 @@ export default function EntityDetailModal({
                   {(data.city || data.preferred_city) && (
                     <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#161616] border border-black/5 dark:border-white/5">
                       <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                      <span className="text-gray-500 text-xs">City:</span>
+                      <span className="text-gray-500 text-xs">{t('admin.entityDetailModal.cityPrefix', 'City:')}</span>
                       <span className="text-[#020b00] dark:text-white font-medium capitalize">
                         {data.city || data.preferred_city}
                       </span>
@@ -545,7 +568,7 @@ export default function EntityDetailModal({
                   {data.created_at && (
                     <div className="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-[#161616] border border-black/5 dark:border-white/5">
                       <Calendar className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                      <span className="text-gray-500 text-xs">Registered:</span>
+                      <span className="text-gray-500 text-xs">{t('admin.entityDetailModal.registeredPrefix', 'Registered:')}</span>
                       <span className="text-[#020b00] dark:text-white font-medium">
                         {new Date(data.created_at).toLocaleDateString()}
                       </span>
@@ -555,7 +578,7 @@ export default function EntityDetailModal({
 
                 {(data.bio || data.description) && (
                   <div className="pt-2">
-                    <p className="text-xs text-gray-500 mb-1">Bio / Description:</p>
+                    <p className="text-xs text-gray-500 mb-1">{t('admin.entityDetailModal.bioDescriptionLabel', 'Bio / Description:')}</p>
                     <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed bg-white dark:bg-[#161616] p-3 rounded-xl border border-black/5 dark:border-white/5">
                       {data.bio || data.description}
                     </p>
@@ -567,7 +590,7 @@ export default function EntityDetailModal({
               {activeType === 'user' && (data.artist_profile || data.business_profile || data.organizer_profile || data.vendor_profile) && (
                 <div className="space-y-3">
                   <h3 className="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                    Linked Creator & Business Spaces
+                    {t('admin.entityDetailModal.linkedSpacesHeading', 'Linked Creator & Business Spaces')}
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {data.artist_profile && (
@@ -580,13 +603,15 @@ export default function EntityDetailModal({
                             <p className="text-sm text-[#020b00] dark:text-white truncate">
                               {data.artist_profile.stage_name}
                             </p>
-                            <p className="text-xs text-gray-500">Artist • {data.artist_profile.genre || 'Music'}</p>
+                            <p className="text-xs text-gray-500">
+                              {t('admin.entityDetailModal.artistGenreLine', 'Artist • {{genre}}', { genre: data.artist_profile.genre || t('admin.entityDetailModal.musicFallback', 'Music') })}
+                            </p>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => setDrillTarget({ type: 'artist', id: data.artist_profile.id })}
-                          title="Inspect Artist inside Admin"
+                          title={t('admin.entityDetailModal.inspectArtistTitle', 'Inspect Artist inside Admin')}
                           className="p-2 rounded-lg bg-black/5 dark:bg-white/10 hover:text-[#d3da0c] transition-colors shrink-0"
                         >
                           <Eye className="w-4 h-4" />
@@ -602,15 +627,15 @@ export default function EntityDetailModal({
                           </div>
                           <div className="min-w-0">
                             <p className="text-sm text-[#020b00] dark:text-white truncate">
-                              {data.business_profile?.business_name || data.organizer_profile?.organization_name || data.business_profile?.organization_name || 'Business'}
+                              {data.business_profile?.business_name || data.organizer_profile?.organization_name || data.business_profile?.organization_name || t('admin.entityDetailModal.businessFallback', 'Business')}
                             </p>
-                            <p className="text-xs text-gray-500">Business / Organizer</p>
+                            <p className="text-xs text-gray-500">{t('admin.entityDetailModal.businessOrganizerSub', 'Business / Organizer')}</p>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => setDrillTarget({ type: 'business', id: data.organizer_profile?.id || data.business_profile?.id })}
-                          title="Inspect Business inside Admin"
+                          title={t('admin.entityDetailModal.inspectBusinessTitle', 'Inspect Business inside Admin')}
                           className="p-2 rounded-lg bg-black/5 dark:bg-white/10 hover:text-blue-400 transition-colors shrink-0"
                         >
                           <Eye className="w-4 h-4" />
@@ -628,13 +653,15 @@ export default function EntityDetailModal({
                             <p className="text-sm text-[#020b00] dark:text-white truncate">
                               {data.vendor_profile.business_name}
                             </p>
-                            <p className="text-xs text-gray-500">Vendor • {data.vendor_profile.category || 'Store'}</p>
+                            <p className="text-xs text-gray-500">
+                              {t('admin.entityDetailModal.vendorCategoryLine', 'Vendor • {{category}}', { category: data.vendor_profile.category || t('admin.entityDetailModal.storeFallback', 'Store') })}
+                            </p>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => setDrillTarget({ type: 'vendor', id: data.vendor_profile.id })}
-                          title="Inspect Vendor inside Admin"
+                          title={t('admin.entityDetailModal.inspectVendorTitle', 'Inspect Vendor inside Admin')}
                           className="p-2 rounded-lg bg-black/5 dark:bg-white/10 hover:text-orange-400 transition-colors shrink-0"
                         >
                           <Eye className="w-4 h-4" />
@@ -649,7 +676,7 @@ export default function EntityDetailModal({
               {activeType === 'artist' && (data.spotify_url || data.soundcloud_url || data.apple_music_url || data.instagram_url) && (
                 <div className="space-y-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                    Social & Music Streaming Links
+                    {t('admin.entityDetailModal.socialStreamingLinksHeading', 'Social & Music Streaming Links')}
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {data.spotify_url && (
@@ -689,7 +716,7 @@ export default function EntityDetailModal({
                     }`}
                   >
                     {actionLoading === 'verify' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Award className="w-3.5 h-3.5" />}
-                    {isVerified ? 'Revoke Verification' : 'Grant Verification'}
+                    {isVerified ? t('admin.entityDetailModal.revokeVerification', 'Revoke Verification') : t('admin.entityDetailModal.grantVerification', 'Grant Verification')}
                   </button>
 
                   <button
@@ -702,7 +729,7 @@ export default function EntityDetailModal({
                     }`}
                   >
                     {actionLoading === 'status' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : isSuspended ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                    {isSuspended ? 'Activate Account' : 'Suspend Account'}
+                    {isSuspended ? t('admin.entityDetailModal.activateAccount', 'Activate Account') : t('admin.entityDetailModal.suspendAccount', 'Suspend Account')}
                   </button>
 
                   {activeType === 'vendor' && (
@@ -716,7 +743,7 @@ export default function EntityDetailModal({
                       }`}
                     >
                       {actionLoading === 'approval' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                      {data.is_approved ? 'Revoke Approval' : 'Approve Vendor'}
+                      {data.is_approved ? t('admin.entityDetailModal.revokeApproval', 'Revoke Approval') : t('admin.entityDetailModal.approveVendor', 'Approve Vendor')}
                     </button>
                   )}
 
@@ -731,7 +758,7 @@ export default function EntityDetailModal({
                       }`}
                     >
                       {actionLoading === 'feature' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                      {data.is_featured ? 'Unfeature' : 'Feature on Platform'}
+                      {data.is_featured ? t('admin.entityDetailModal.unfeature', 'Unfeature') : t('admin.entityDetailModal.featureOnPlatform', 'Feature on Platform')}
                     </button>
                   )}
                 </div>
@@ -740,7 +767,7 @@ export default function EntityDetailModal({
                   onClick={onClose}
                   className="px-4 py-2 rounded-xl bg-neutral-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 font-semibold text-xs hover:bg-neutral-200 dark:hover:bg-white/15 transition-colors"
                 >
-                  Close
+                  {t('admin.entityDetailModal.close', 'Close')}
                 </button>
               </div>
             </div>

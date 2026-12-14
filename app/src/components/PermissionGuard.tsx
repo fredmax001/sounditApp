@@ -13,8 +13,8 @@ const PermissionGuard = ({ children, permission }: PermissionGuardProps) => {
   // Wait until permissions are loaded
   if (isAdmin() && permissions.length === 0) {
     return (
-      <div className="flex items-center justify-center h-dvh bg-[#111111]">
-        <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
+      <div className="flex items-center justify-center h-dvh bg-white dark:bg-[#111111]">
+        <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
       </div>
     );
   }

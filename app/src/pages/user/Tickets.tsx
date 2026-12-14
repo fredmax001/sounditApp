@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
-import { Calendar, MapPin, Clock, X, Download, Share2, Check, Loader2, Ticket, Package, ChevronLeft, ChevronRight, ExternalLink, Star, CheckCircle2 } from 'lucide-react';
+import { Calendar, MapPin, Clock, X, Download, Share2, Check, Loader2, Ticket, Package, ChevronLeft, ChevronRight, ExternalLink, Star, CheckCircle2, Upload, AlertCircle } from 'lucide-react';
 import MobilePageHeader from '@/components/MobilePageHeader';
 import { useTicketStore } from '@/store/ticketStore';
 import { toast } from 'sonner';
@@ -32,6 +32,7 @@ interface TicketOrder {
   cancel_reason?: string | null;
   cancelled_at?: string | null;
   payer_name?: string | null;
+  payment_screenshot?: string | null;
   ticket_tier_name?: string | null;
   created_at: string;
 }
@@ -89,6 +90,22 @@ const Tickets = () => {
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+
+  // Missing payment proof upload flow for pending paid orders
+  const [proofTargetOrder, setProofTargetOrder] = useState<TicketOrder | null>(null);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
+  const [isUploadingProof, setIsUploadingProof] = useState(false);
+
+  useEffect(() => {
+    if (!proofFile) {
+      setProofPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(proofFile);
+    setProofPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [proofFile]);
 
   useEffect(() => {
     fetchUserTickets();
@@ -362,6 +379,40 @@ const Tickets = () => {
     return new Date(order.event.start_date) > new Date();
   };
 
+  const handleUploadMissingProof = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!proofTargetOrder || !proofFile) {
+      toast.error(t('user.tickets.selectScreenshotFirst', 'Please choose your payment screenshot first.'));
+      return;
+    }
+    const authToken = token();
+    if (!authToken) return;
+    setIsUploadingProof(true);
+    try {
+      const formData = new FormData();
+      formData.append('payment_screenshot', proofFile);
+      const res = await fetch(`${API_BASE_URL}/tickets/my-orders/${proofTargetOrder.id}/upload-proof`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${authToken}` },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.detail || t('user.tickets.uploadProofFailed', 'Failed to upload screenshot'));
+        return;
+      }
+      toast.success(t('user.tickets.uploadProofSuccess', 'Payment screenshot uploaded! Organizer notified for approval.'));
+      setProofTargetOrder(null);
+      setProofFile(null);
+      setSelectedOrder(null);
+      await fetchTicketOrders();
+    } catch {
+      toast.error(t('user.tickets.uploadProofFailed', 'Failed to upload screenshot'));
+    } finally {
+      setIsUploadingProof(false);
+    }
+  };
+
   const openCancelFlow = (order: TicketOrder) => {
     setCancelReasonIdx(null);
     setCancelOtherText('');
@@ -439,7 +490,7 @@ const Tickets = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pb-28 transition-colors duration-200">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pb-28 transition-colors duration-200">
       {/* Header */}
       <MobilePageHeader wide title={t('kit.tickets.title')}>
           {/* Tab bar with accent underline */}
@@ -474,30 +525,30 @@ const Tickets = () => {
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="glass rounded-2xl p-8 text-center border border-[#d3da0c]/30 mb-8"
+              className="bg-white dark:bg-[#111111] rounded-2xl p-8 text-center border border-[#d3da0c]/40 dark:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-sm dark:shadow-none mb-8"
             >
-              <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-[#d3da0c]/10 flex items-center justify-center">
-                <Ticket className="w-7 h-7 text-[#d3da0c]" />
+              <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center">
+                <Ticket className="w-7 h-7 text-[#233818] dark:text-[#d3da0c]" />
               </div>
-              <h3 className="text-2xl font-bold text-white mb-2">Access Your Event Tickets</h3>
-              <p className="text-gray-300 max-w-md mx-auto mb-6 text-sm">
-                Sign in to view your tickets, QR passes, and event entry details.
+              <h3 className="text-2xl font-bold text-[#020b00] dark:text-white mb-2">{t('user.tickets.accessTitle', 'Access Your Event Tickets')}</h3>
+              <p className="text-gray-600 dark:text-gray-300 max-w-md mx-auto mb-6 text-sm">
+                {t('user.tickets.accessSubtitle', 'Sign in to view your tickets, QR passes, and event entry details.')}
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                 <Link
                   to="/login?redirect=/tickets"
                   className="w-full sm:w-auto px-8 py-3 bg-[#d3da0c] text-black font-bold rounded-xl hover:bg-[#bbc10b] transition-all shadow-lg shadow-[#d3da0c]/20"
                 >
-                  Sign In to View Tickets
+                  {t('user.tickets.signInToView', 'Sign In to View Tickets')}
                 </Link>
                 <button
                   onClick={() => {
                     window.location.href = window.location.href.replace('http://', 'https://') + (window.location.href.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now();
                   }}
-                  className="w-full sm:w-auto px-6 py-3 bg-white/10 text-white font-medium rounded-xl hover:bg-white/20 transition-all border border-white/10 flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-6 py-3 bg-black/5 dark:bg-white/10 text-[#020b00] dark:text-white font-medium rounded-xl hover:bg-black/10 dark:hover:bg-white/20 transition-all border border-black/10 dark:border-white/10 flex items-center justify-center gap-2"
                 >
-                  <ExternalLink className="w-4 h-4 text-[#d3da0c]" />
-                  Open in Default Browser
+                  <ExternalLink className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
+                  {t('user.tickets.openInDefaultBrowser', 'Open in Default Browser')}
                 </button>
               </div>
             </motion.div>
@@ -642,8 +693,29 @@ const Tickets = () => {
                         <p className="text-red-500 dark:text-red-400 text-[0.6875rem] mt-1 truncate">Reason: {ticketOrder?.rejection_reason || productOrder?.rejection_reason}</p>
                       )}
 
+                      {ticketOrder?.status === 'pending' && !ticketOrder.payment_screenshot && (ticketOrder.payment_amount || 0) > 0 && (
+                        <div className="mt-2 p-2 rounded-lg bg-amber-500/12 border border-amber-500/35 flex items-center gap-1.5 text-[0.6875rem] text-amber-800 dark:text-amber-300 font-medium">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">
+                            {t('user.tickets.screenshotMissingBanner', 'Upload payment screenshot for organizer approval')}
+                          </span>
+                        </div>
+                      )}
+
                       {/* Actions */}
                       <div className="flex items-center flex-wrap gap-1.5 mt-2.5">
+                        {ticketOrder?.status === 'pending' && !ticketOrder.payment_screenshot && (ticketOrder.payment_amount || 0) > 0 && (
+                          <button
+                            onClick={() => {
+                              setProofFile(null);
+                              setProofTargetOrder(ticketOrder);
+                            }}
+                            className="h-8 px-3 rounded-lg bg-amber-500 text-black text-[0.6875rem] font-bold hover:bg-amber-400 transition-all flex items-center gap-1 whitespace-nowrap shadow-xs"
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            {t('user.tickets.uploadProofBtn', 'Upload Screenshot')}
+                          </button>
+                        )}
                         {canViewTicket && (
                           <button
                             onClick={() => openItem(item)}
@@ -746,14 +818,14 @@ const Tickets = () => {
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="glass rounded-2xl p-8 max-w-sm w-full"
+              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-2xl rounded-2xl p-8 max-w-sm w-full"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-semibold text-white">{t('user.tickets.yourTicket')}</h3>
+                <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('user.tickets.yourTicket')}</h3>
                 <button
                   onClick={() => { setSelectedTicket(null); setSelectedOrder(null); setSelectedProductOrder(null); setOrderIndividualTickets([]); }}
-                  className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-gray-400 hover:text-white"
+                  className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -761,7 +833,7 @@ const Tickets = () => {
 
               {selectedProductOrder ? (
                 <>
-                  <div className="bg-white rounded-2xl p-5 mb-6">
+                  <div className="bg-white border border-black/10 rounded-2xl p-5 mb-6">
                     {selectedProductOrder.order_code ? (
                       <QRCodeSVG
                         value={selectedProductOrder.order_code}
@@ -778,10 +850,10 @@ const Tickets = () => {
                     )}
                   </div>
                   <div className="text-center">
-                    <p className="text-white font-semibold mb-1">
+                    <p className="text-[#020b00] dark:text-white font-semibold mb-1">
                       {selectedProductOrder.product?.name || t('user.tickets.event')}
                     </p>
-                    <p className="text-[#d3da0c] text-sm mt-2 font-mono">{selectedProductOrder.order_code}</p>
+                    <p className="text-[#233818] dark:text-[#d3da0c] text-sm mt-2 font-mono">{selectedProductOrder.order_code}</p>
                   </div>
                 </>
               ) : selectedOrder ? (
@@ -789,21 +861,21 @@ const Tickets = () => {
                   {selectedOrder.quantity > 1 ? (
                     <>
                       <div className="mb-4">
-                        <p className="text-white font-semibold text-center mb-1">
+                        <p className="text-[#020b00] dark:text-white font-semibold text-center mb-1">
                           {selectedOrder.event?.title || t('user.tickets.event')}
                         </p>
-                        <p className="text-gray-400 text-sm text-center">
+                        <p className="text-gray-600 dark:text-gray-400 text-sm text-center">
                           {selectedOrder.quantity} {selectedOrder.quantity > 1 ? t('user.tickets.tickets') : t('user.tickets.ticket')}
                         </p>
                       </div>
                       {loadingOrderTickets ? (
                         <div className="flex justify-center py-8">
-                          <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
+                          <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
                         </div>
                       ) : (
                         <div className="grid grid-cols-2 gap-4 max-h-[60dvh] overflow-y-auto pr-1">
                           {orderIndividualTickets.map((ticket, idx) => (
-                            <div key={ticket.id} className="bg-white rounded-xl p-3">
+                            <div key={ticket.id} className="bg-white border border-black/10 rounded-xl p-3">
                               <p className="text-center text-black text-xs font-semibold mb-2">
                                 #{idx + 1}
                               </p>
@@ -829,9 +901,23 @@ const Tickets = () => {
                     </>
                   ) : (
                     <>
-                      <div className="bg-white rounded-2xl p-5 mb-6">
+                      <div className="bg-white border border-black/10 rounded-2xl p-5 mb-6">
                         {selectedOrder.status === 'pending' ? (
-                          <div className="text-center text-black">{t('user.tickets.qrAfterApproval')}</div>
+                          <div className="text-center text-black space-y-2">
+                            <p>{t('user.tickets.qrAfterApproval')}</p>
+                            {!selectedOrder.payment_screenshot && (selectedOrder.payment_amount || 0) > 0 && (
+                              <button
+                                onClick={() => {
+                                  setProofFile(null);
+                                  setProofTargetOrder(selectedOrder);
+                                }}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 text-black text-xs font-bold hover:bg-amber-400 transition-colors"
+                              >
+                                <Upload className="w-3.5 h-3.5" />
+                                {t('user.tickets.uploadProofBtn', 'Upload Screenshot')}
+                              </button>
+                            )}
+                          </div>
                         ) : (selectedOrder.ticket_code || orderIndividualTickets[0]?.ticket_number) ? (
                           <QRCodeSVG
                             value={selectedOrder.ticket_code || orderIndividualTickets[0]?.ticket_number}
@@ -845,7 +931,7 @@ const Tickets = () => {
                           <img src={selectedOrder.ticket_qr} alt="Ticket QR" className="w-full h-auto" />
                         ) : loadingOrderTickets ? (
                           <div className="flex justify-center py-8">
-                            <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
+                            <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
                           </div>
                         ) : orderIndividualTickets.length > 0 && orderIndividualTickets[0].qr_code ? (
                           <img src={orderIndividualTickets[0].qr_code} alt="Ticket QR" className="w-full h-auto" />
@@ -861,10 +947,10 @@ const Tickets = () => {
                         )}
                       </div>
                       <div className="text-center">
-                        <p className="text-white font-semibold mb-1">
+                        <p className="text-[#020b00] dark:text-white font-semibold mb-1">
                           {selectedOrder.event?.title || t('user.tickets.event')}
                         </p>
-                        <p className="text-[#d3da0c] text-sm mt-2 font-mono">{selectedOrder.ticket_code || orderIndividualTickets[0]?.ticket_number || ''}</p>
+                        <p className="text-[#233818] dark:text-[#d3da0c] text-sm mt-2 font-mono">{selectedOrder.ticket_code || orderIndividualTickets[0]?.ticket_number || ''}</p>
                         <p className="text-gray-500 text-xs mt-2">{t('receipt.scanHint', 'Show this QR at the entrance — staff scan to validate.')}</p>
                       </div>
                     </>
@@ -875,7 +961,7 @@ const Tickets = () => {
                 if (!ticket) return null;
                 return (
                   <>
-                    <div className="bg-white rounded-2xl p-5 mb-6">
+                    <div className="bg-white border border-black/10 rounded-2xl p-5 mb-6">
                       <QRCodeSVG
                         value={ticket.ticket_number}
                         size={220}
@@ -886,16 +972,16 @@ const Tickets = () => {
                       />
                     </div>
                     <div className="text-center">
-                      <p className="text-white font-semibold mb-1">
+                      <p className="text-[#020b00] dark:text-white font-semibold mb-1">
                         {ticket.event?.title || t('user.tickets.event')}
                       </p>
-                      <p className="text-gray-400 text-sm">
+                      <p className="text-gray-600 dark:text-gray-400 text-sm">
                         {ticket.ticket_tier?.name || t('user.tickets.standard')}
                       </p>
-                      <p className="text-[#d3da0c] text-sm mt-2">{ticket.ticket_number}</p>
+                      <p className="text-[#233818] dark:text-[#d3da0c] text-sm mt-2">{ticket.ticket_number}</p>
                     </div>
-                    <div className="mt-6 flex items-center gap-2 text-gray-400 text-sm">
-                      <Check className="w-4 h-4 text-green-500" />
+                    <div className="mt-6 flex items-center gap-2 text-gray-600 dark:text-gray-400 text-sm">
+                      <Check className="w-4 h-4 text-green-600 dark:text-green-500" />
                       <span>{t('user.tickets.showQrAtEntrance')}</span>
                     </div>
                   </>
@@ -1065,19 +1151,19 @@ const Tickets = () => {
               </div>
 
               {/* Event summary card */}
-              <div className="flex items-center gap-3 bg-white/5 rounded-2xl p-3 mb-5">
+              <div className="flex items-center gap-3 bg-neutral-100 dark:bg-white/5 rounded-2xl p-3 mb-5">
                 {reviewTarget.image && (
                   <img src={reviewTarget.image} alt="" className="w-14 h-14 rounded-xl object-cover shrink-0" />
                 )}
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white truncate">{reviewTarget.title}</p>
+                  <p className="text-sm font-semibold text-[#020b00] dark:text-white truncate">{reviewTarget.title}</p>
                   {reviewTarget.date && (
                     <p className="text-xs text-gray-500">{new Date(reviewTarget.date).toLocaleDateString()}</p>
                   )}
                 </div>
               </div>
 
-              <p className="text-sm text-gray-300 mb-1">{t('kit.review.heading', { event: reviewTarget.title })}</p>
+              <p className="text-sm text-gray-700 dark:text-gray-300 mb-1">{t('kit.review.heading', { event: reviewTarget.title })}</p>
               <p className="text-xs text-gray-500 mb-4">{t('kit.review.subtitle')}</p>
 
               {/* Star selector */}
@@ -1090,7 +1176,7 @@ const Tickets = () => {
                     className="p-1 transition-transform active:scale-90"
                   >
                     <Star
-                      className={`w-9 h-9 transition-colors ${star <= reviewRating ? 'text-[#d3da0c] fill-[#d3da0c]' : 'text-gray-600'}`}
+                      className={`w-9 h-9 transition-colors ${star <= reviewRating ? 'text-[#233818] dark:text-[#d3da0c] fill-[#d3da0c]' : 'text-gray-300 dark:text-gray-600'}`}
                     />
                   </button>
                 ))}
@@ -1102,13 +1188,13 @@ const Tickets = () => {
                 onChange={e => setReviewText(e.target.value)}
                 placeholder={t('kit.review.placeholder')}
                 rows={4}
-                className="w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder:text-gray-600 focus:border-[#d3da0c]/60 focus:outline-none resize-none mb-5"
+                className="w-full px-3 py-2.5 rounded-xl bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white text-sm placeholder:text-gray-500 dark:placeholder:text-gray-600 focus:border-[#d3da0c]/60 focus:outline-none resize-none mb-5"
               />
 
               <div className="flex gap-3">
                 <button
                   onClick={() => setReviewTarget(null)}
-                  className="flex-1 min-h-[44px] bg-white/5 text-white text-sm font-semibold rounded-xl hover:bg-white/10 transition-colors"
+                  className="flex-1 min-h-[44px] bg-black/5 dark:bg-white/5 text-[#020b00] dark:text-white text-sm font-semibold rounded-xl hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
                 >
                   {t('kit.review.later')}
                 </button>
@@ -1121,6 +1207,75 @@ const Tickets = () => {
                   {t('kit.review.submit')}
                 </button>
               </div>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {proofTargetOrder && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[85] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+            onClick={() => setProofTargetOrder(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-2xl rounded-2xl p-6 max-w-sm w-full text-[#020b00] dark:text-white"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-lg font-bold">{t('user.tickets.uploadProofTitle', 'Upload Payment Screenshot')}</h3>
+                <button
+                  onClick={() => setProofTargetOrder(null)}
+                  className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="text-xs text-gray-600 dark:text-gray-400 mb-4">
+                {t('user.tickets.uploadProofSubtitle', 'Upload your WeChat Pay or Alipay payment screenshot for Order #{{id}} so the organizer can verify and approve your ticket.', { id: proofTargetOrder.id })}
+              </p>
+              <form onSubmit={handleUploadMissingProof} className="space-y-4">
+                <label className="flex flex-col items-center justify-center w-full min-h-[9rem] p-3 border-2 border-dashed border-black/20 dark:border-white/25 rounded-xl cursor-pointer hover:border-[#020b00] dark:hover:border-[#d3da0c]/60 bg-neutral-50 dark:bg-white/5">
+                  {proofFile && proofPreviewUrl ? (
+                    <div className="flex flex-col items-center gap-2 text-center">
+                      <img src={proofPreviewUrl} alt="Payment proof" className="h-24 w-auto max-w-full rounded-lg object-contain border border-black/10" />
+                      <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">{proofFile.name}</span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center text-center py-2">
+                      <Upload className="w-7 h-7 text-[#233818] dark:text-[#d3da0c] mb-2" />
+                      <span className="text-xs font-semibold">{t('eventDetail.uploadScreenshotGuide', 'Tap to upload WeChat / Alipay payment screenshot')}</span>
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                    className="hidden"
+                  />
+                </label>
+                <div className="flex gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setProofTargetOrder(null)}
+                    className="flex-1 min-h-[42px] bg-black/5 dark:bg-white/5 rounded-xl text-sm font-semibold"
+                  >
+                    {t('common.cancel', 'Cancel')}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isUploadingProof || !proofFile}
+                    className="flex-1 min-h-[42px] bg-[#d3da0c] text-black rounded-xl text-sm font-bold hover:bg-[#bbc10b] disabled:opacity-40 flex items-center justify-center gap-2"
+                  >
+                    {isUploadingProof && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {t('user.tickets.submitProofBtn', 'Submit Proof')}
+                  </button>
+                </div>
+              </form>
             </motion.div>
           </motion.div>
         )}

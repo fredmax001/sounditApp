@@ -250,9 +250,10 @@ class User(Base):
     password_reset_token = Column(String(255), unique=True, nullable=True, index=True)
     password_reset_expires_at = Column(DateTime(timezone=True), nullable=True)
 
-    # Refresh tokens (for persistent sessions)
+    # Refresh tokens (for persistent sessions) & server-side JWT revocation version
     refresh_token = Column(String(255), unique=True, nullable=True, index=True)
     refresh_token_expires_at = Column(DateTime(timezone=True), nullable=True)
+    token_version = Column(Integer, default=0, nullable=False, server_default="0")
     last_login = Column(DateTime(timezone=True), nullable=True, index=True)
 
     # Two-factor authentication (TOTP)
@@ -1760,6 +1761,8 @@ class Post(Base):
     
     # Relationships
     user = relationship("User")
+
+
     event = relationship("Event")
     likes = relationship("PostLike", back_populates="post", cascade="all, delete-orphan")
     comments = relationship("Comment", back_populates="post", cascade="all, delete-orphan")
@@ -1788,6 +1791,8 @@ class Comment(Base):
     user = relationship("User")
 
 
+
+
 class PostLike(Base):
     """Likes on posts"""
     __tablename__ = "post_likes"
@@ -1801,6 +1806,8 @@ class PostLike(Base):
     # Relationships
     post = relationship("Post", back_populates="likes")
     user = relationship("User")
+
+
     
     # Unique constraint - one like per user per post
     __table_args__ = (
@@ -1968,6 +1975,8 @@ class NotificationPreference(Base):
     push_enabled = Column(Boolean, default=True)
     email_enabled = Column(Boolean, default=True)
     sms_enabled = Column(Boolean, default=False)
+    morning_reminders_enabled = Column(Boolean, default=True)
+    weekly_digest_enabled = Column(Boolean, default=True)
     
     # Quiet hours (stored as "HH:MM" strings)
     quiet_hours_enabled = Column(Boolean, default=True)
@@ -1996,6 +2005,30 @@ class UserActivity(Base):
     user = relationship("User")
 
 
+
+
+class UserActivityEvent(Base):
+    """Lightweight click-tracking and engagement telemetry for 30-day rolling affinity profiles."""
+    __tablename__ = "user_activity_events"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    action_type = Column(String(50), nullable=False, index=True)
+    entity_type = Column(String(30), nullable=False, index=True)  # event | artist | venue | city
+    entity_id = Column(Integer, nullable=True, index=True)
+    city = Column(String(60), nullable=True, index=True)
+    genres = Column(JSON, nullable=True)  # array of genre tags
+    weight = Column(Float, default=1.0, nullable=False)
+    metadata_json = Column("metadata", JSON, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+    user = relationship("User")
+
+    __table_args__ = (
+        Index("ix_uae_user_created", "user_id", "created_at"),
+    )
+
+
 class UserInterest(Base):
     """Dynamic interest scores calculated with recency decay across music genres & categories."""
     __tablename__ = "user_interests"
@@ -2009,6 +2042,8 @@ class UserInterest(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     user = relationship("User")
+
+
 
 
 class ScheduledNotification(Base):
@@ -2032,6 +2067,8 @@ class ScheduledNotification(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     user = relationship("User")
+
+
 
 
 class SmartNotificationRule(Base):
@@ -2563,6 +2600,8 @@ class CommunityShare(Base):
     # Relationships
     post = relationship("CommunityPost")
     user = relationship("User")
+
+
 
 
 
@@ -3374,6 +3413,8 @@ class Reel(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
     user = relationship("User")
+
+
     event = relationship("Event")
 
 
@@ -3401,6 +3442,8 @@ class ReelComment(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     user = relationship("User")
+
+
     replies = relationship("ReelComment", backref="parent", remote_side=[id])
     comment_likes = relationship("ReelCommentLike", back_populates="comment", cascade="all, delete-orphan")
 
@@ -3417,6 +3460,8 @@ class ReelCommentLike(Base):
 
     comment = relationship("ReelComment", back_populates="comment_likes")
     user = relationship("User")
+
+
 
     __table_args__ = (
         UniqueConstraint('comment_id', 'user_id', name='uq_reel_comment_likes_comment_user'),
@@ -3450,6 +3495,8 @@ class Story(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
 
     user = relationship("User")
+
+
     event = relationship("Event")
 
 
@@ -3469,6 +3516,8 @@ class PointsTransaction(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
 
     user = relationship("User")
+
+
 
 
 class PointsReward(Base):
@@ -3745,6 +3794,7 @@ class AgentMessageDraft(Base):
     reasoning = Column(Text, nullable=True)  # Plain-English explanation shown in Admin Preview
     channels = Column(JSON, default=lambda: ["push", "in_app"])
     generated_by = Column(String(30), default="template_engine")  # template_engine, openai, gemini, deepseek, qwen
+    payload_json = Column(JSON, nullable=True)  # Structured recommendation items (e.g. weekly_digest cards)
 
     # Delivery & click telemetry
     scheduled_for_utc = Column(DateTime(timezone=True), nullable=True, index=True)
@@ -3760,6 +3810,8 @@ class AgentMessageDraft(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     user = relationship("User")
+
+
 
 
 class UserEngagementProfile(Base):
@@ -3784,3 +3836,54 @@ class UserEngagementProfile(Base):
 
 
 
+
+
+
+
+class ExperienceSurveySubmission(Base):
+    """2026 Experience – Your Voice, Our Future attendee feedback submissions."""
+    __tablename__ = "experience_survey_submissions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    survey_key = Column(String(50), default="2026_experience", nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    respondent_email = Column(String(255), nullable=True)
+    source_channel = Column(String(30), default="web", nullable=False)  # page, popup, app, web
+    language = Column(String(10), default="en", nullable=False)
+
+    # Section 1 - About You
+    q1_discovery = Column(String(100), nullable=True)
+    q2_attendance_count = Column(String(100), nullable=True)
+    q3_primary_city = Column(String(120), nullable=True)
+    q3_city_other = Column(String(160), nullable=True)
+
+    # Section 2 - Our Events
+    q4_events_attended = Column(JSON, default=list)
+    q5_overall_rating = Column(Integer, nullable=True)
+    q6_aspect_ratings = Column(JSON, default=dict)
+    q7_favourite_event = Column(String(100), nullable=True)
+    q7_favourite_reason = Column(Text, nullable=True)
+    q8_enjoy_most = Column(JSON, default=list)
+
+    # Section 3 - Your Honest Opinion
+    q9_does_well = Column(Text, nullable=True)
+    q10_needs_improvement = Column(Text, nullable=True)
+    q11_had_disappointing = Column(String(16), nullable=True)
+    q11_disappointing_details = Column(Text, nullable=True)
+    q12_nps_score = Column(Integer, nullable=True)
+
+    # Section 4 - Looking Ahead to 2027
+    q13_more_in_2027 = Column(JSON, default=list)
+    q14_desired_artists = Column(Text, nullable=True)
+    q15_attend_more_often = Column(Text, nullable=True)
+    q16_official_community = Column(String(16), nullable=True)
+
+    # Section 5 - One Last Thing
+    q17_one_change = Column(Text, nullable=True)
+    q18_additional_comments = Column(Text, nullable=True)
+
+    user_agent = Column(String(400), nullable=True)
+    ip_hash = Column(String(64), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+    user = relationship("User")

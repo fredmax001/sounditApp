@@ -93,7 +93,6 @@ const Navbar = () => {
   const navLinks = [
     { path: '/events', label: t('nav.events'), icon: Calendar },
     { path: '/discovery', label: t('nav.discovery') || 'Discovery', icon: Users },
-    { path: '/food', label: t('nav.food'), icon: Utensils },
     { path: '/recaps', label: t('nav.recaps', 'Recaps'), icon: PlaySquare },
     { path: '/about', label: t('nav.about'), icon: Info },
     { path: '/contact', label: t('nav.contact'), icon: Mail },
@@ -116,8 +115,8 @@ const Navbar = () => {
         initial={{ y: -100 }}
         animate={{ y: 0 }}
         transition={{ duration: 0.5 }}
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled
-          ? 'bg-white/95 dark:bg-[#020b00]/95 backdrop-blur-xl border-b border-black/8 dark:border-white/5 shadow-xs'
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled || !isDark
+          ? 'bg-white/95 dark:bg-[#060D06]/95 backdrop-blur-xl border-b border-black/8 dark:border-[#D4E600]/[0.14] shadow-xs'
           : 'bg-transparent'
           }`}
       >
@@ -139,7 +138,7 @@ const Navbar = () => {
                   key={link.path}
                   to={link.path}
                   className={`relative text-sm font-medium transition-colors ${isActive(link.path)
-                    ? 'text-[#d3da0c]'
+                    ? 'text-[#233818] dark:text-[#d3da0c]'
                     : 'text-[#020b00]/80 hover:text-[#020b00] dark:text-gray-300 dark:hover:text-white'
                     }`}
                 >
@@ -159,14 +158,14 @@ const Navbar = () => {
             <div className="flex items-center gap-4">
               {/* City Selector */}
               <div className="hidden md:block relative group">
-                <button className="flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-black dark:text-gray-300 dark:hover:text-white transition-colors">
-                  <MapPin className="w-4 h-4 text-[#020B00] dark:text-[#d3da0c]" />
-                  <span>{currentCity.name}</span>
-                  <ChevronDown className="w-3 h-3" />
+                <button className="flex items-center gap-2 text-sm font-medium whitespace-nowrap text-gray-700 hover:text-black dark:text-gray-300 dark:hover:text-white transition-colors">
+                  <MapPin className="w-4 h-4 shrink-0 text-[#020B00] dark:text-[#d3da0c]" />
+                  <span className="whitespace-nowrap">{currentCity.id === 'all' ? t('events.allCities', 'All Cities') : currentCity.name}</span>
+                  <ChevronDown className="w-3 h-3 shrink-0" />
                 </button>
 
                 {/* City Dropdown */}
-                <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-xl overflow-hidden shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform origin-top-right z-50">
+                <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-[#0D160D] border border-black/8 dark:border-[#D4E600]/[0.14] rounded-xl overflow-hidden shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform origin-top-right z-50">
                   <div className="p-2 max-h-80 overflow-y-auto">
                     {chinaCities.map((city) => (
                       <button
@@ -177,7 +176,7 @@ const Navbar = () => {
                           : 'text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/5 hover:text-black dark:hover:text-white'
                           }`}
                       >
-                        <span className="text-sm">{city.name}</span>
+                        <span className="text-sm whitespace-nowrap">{city.id === 'all' ? t('events.allCities', 'All Cities') : city.name}</span>
                         {selectedCity === city.id && <div className="w-1.5 h-1.5 rounded-full bg-[#d3da0c] ml-auto" />}
                       </button>
                     ))}
@@ -211,7 +210,7 @@ const Navbar = () => {
                 </button>
 
                 {/* Language Dropdown */}
-                <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-xl overflow-hidden shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform origin-top-right z-50">
+                <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-[#0D160D] border border-black/8 dark:border-[#D4E600]/[0.14] rounded-xl overflow-hidden shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform origin-top-right z-50">
                   <div className="p-2">
                     {[
                       { code: 'en', label: 'English' },
@@ -254,13 +253,19 @@ const Navbar = () => {
                     onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                     className="flex items-center gap-2 text-[#020b00] dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors"
                   >
-                    <div className="w-8 h-8 rounded-full bg-[#020b00] flex items-center justify-center overflow-hidden border border-black/10 dark:border-white/10">
-                      <img
-                        src={profile?.avatar_url || '/default-avatar.png'}
-                        alt={`${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || t('nav.user') || 'User'}
-                        className="w-full h-full object-cover"
-                        onError={(e) => { (e.target as HTMLImageElement).src = '/default-avatar.png'; }}
-                      />
+                    <div className="w-8 h-8 rounded-full bg-[#EBF0DC] dark:bg-[#142014] flex items-center justify-center overflow-hidden border-[1.5px] border-[#060D06] dark:border-[#D4E600]">
+                      {profile?.avatar_url ? (
+                        <img
+                          src={profile.avatar_url}
+                          alt={`${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || t('nav.user') || 'User'}
+                          className="w-full h-full object-cover"
+                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                        />
+                      ) : (
+                        <span className="text-[11px] font-extrabold text-[#060D06] dark:text-[#D4E600]">
+                          {(profile?.first_name || profile?.username || 'S').slice(0, 2).toUpperCase()}
+                        </span>
+                      )}
                     </div>
                     <span className="hidden sm:block text-sm font-medium">{profile?.first_name || t('nav.user') || 'User'}</span>
                     <ChevronDown className={`w-4 h-4 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
@@ -273,18 +278,18 @@ const Navbar = () => {
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 10 }}
-                        className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-xl overflow-hidden shadow-2xl z-50 text-[#020b00] dark:text-white"
+                        className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#0D160D] border border-black/8 dark:border-[#D4E600]/[0.14] rounded-xl overflow-hidden shadow-2xl z-50 text-[#020b00] dark:text-white"
                       >
-                        <div className="p-4 border-b border-white/5">
+                        <div className="p-4 border-b border-black/8 dark:border-[#D4E600]/[0.14]">
                           <div className="flex items-center gap-2">
-                            <p className="text-white font-medium">{`${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || 'User'}</p>
+                            <p className="text-[#020b00] dark:text-white font-medium">{`${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || t('nav.user', 'User')}</p>
                             {(profile?.verification_badge || user?.verification_badge || profile?.is_verified || (user as any)?.is_verified) && (
                               <VerificationBadge size="sm" />
                             )}
                           </div>
-                          <p className="text-gray-500 text-sm">{user?.email}</p>
+                          <p className="text-gray-500 dark:text-[#9AA89A] text-sm">{user?.email}</p>
                           {profile?.role_type === 'business' && (
-                            <span className="inline-block mt-2 px-2 py-0.5 bg-[#d3da0c]/20 text-[#d3da0c] text-xs rounded">
+                            <span className="inline-block mt-2 px-2 py-0.5 bg-[#d3da0c]/20 text-[#233818] dark:text-[#d3da0c] text-xs rounded font-medium">
                               {t('nav.business') || 'Business'}
                             </span>
                           )}
@@ -359,7 +364,7 @@ const Navbar = () => {
                           )}
                         </div>
 
-                        <div className="p-2 border-t border-black/8 dark:border-white/5">
+                        <div className="p-2 border-t border-black/8 dark:border-[#D4E600]/[0.14]">
                           <button
                             onClick={handleLogout}
                             className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-red-500 dark:text-red-400 hover:bg-red-500/10 transition-colors"
@@ -382,7 +387,7 @@ const Navbar = () => {
                   </Link>
                   <Link
                     to="/register"
-                    className="px-4 py-2 bg-[#020B00] text-[#d3da0c] hover:bg-[#020B00]/90 dark:bg-[#d3da0c] dark:text-black dark:hover:bg-[#bbc10b] font-medium rounded-lg transition-colors text-sm shadow-xs"
+                    className="px-4 py-2 bg-[#020B00] text-[#d3da0c] hover:bg-[#020B00]/90 dark:bg-[#d3da0c] dark:text-[#060D06] dark:hover:bg-[#bbc10b] font-medium rounded-lg transition-colors text-sm shadow-xs"
                   >
                     {t('nav.getStarted') || 'Get Started'}
                   </Link>
@@ -419,7 +424,7 @@ const Navbar = () => {
 
             {/* Menu Panel */}
             <motion.div
-              className="absolute right-0 top-0 bottom-0 w-80 bg-white dark:bg-[#111111] border-l border-black/8 dark:border-white/5 text-[#020B00] dark:text-white"
+              className="absolute right-0 top-0 bottom-0 w-80 bg-white dark:bg-[#0D160D] border-l border-black/8 dark:border-[#D4E600]/[0.14] text-[#020B00] dark:text-white"
             >
               <div className="p-6 pt-20">
                 {/* Mobile Nav Links */}
@@ -450,7 +455,7 @@ const Navbar = () => {
 
                 {/* Mobile Auth */}
                 {!isAuthenticated && (
-                  <div className="mt-6 pt-6 border-t border-black/8 dark:border-white/5 space-y-3">
+                  <div className="mt-6 pt-6 border-t border-black/8 dark:border-[#D4E600]/[0.14] space-y-3">
                     <Link
                       to="/login"
                       className="block w-full px-4 py-3 text-center text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors"
@@ -459,7 +464,7 @@ const Navbar = () => {
                     </Link>
                     <Link
                       to="/register"
-                      className="block w-full px-4 py-3 bg-[#020B00] text-[#d3da0c] hover:bg-[#020B00]/90 dark:bg-[#d3da0c] dark:text-black font-medium rounded-lg text-center hover:bg-[#bbc10b] transition-colors"
+                      className="block w-full px-4 py-3 bg-[#020B00] text-[#d3da0c] hover:bg-[#020B00]/90 dark:bg-[#d3da0c] dark:text-[#060D06] font-medium rounded-lg text-center hover:bg-[#bbc10b] transition-colors"
                     >
                       {t('nav.getStarted') || 'Get Started'}
                     </Link>

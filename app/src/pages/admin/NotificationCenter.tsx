@@ -198,7 +198,7 @@ const NotificationCenter = () => {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader chip="Marketing" title={t('admin.notificationCenter.title')} subtitle={t('admin.notificationCenter.subtitle')} />
+      <AdminPageHeader chip={t('admin.notificationCenter.chipMarketing', 'Marketing')} title={t('admin.notificationCenter.title')} subtitle={t('admin.notificationCenter.subtitle')} />
 
       {/* Tabs: Automated Messaging vs Rules & Queue vs Manual Broadcast */}
       <div className="flex items-center gap-2 overflow-x-auto border-b border-black/10 dark:border-white/10 pb-3">
@@ -207,33 +207,33 @@ const NotificationCenter = () => {
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs whitespace-nowrap transition-all ${
             activeTab === 'agents'
               ? 'bg-[#d3da0c] text-black shadow-md shadow-[#d3da0c]/20'
-              : 'text-gray-400 hover:text-white hover:bg-white/5'
+              : 'text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
           }`}
         >
           <Radio className="w-3.5 h-3.5" />
-          Automated Messaging
+          {t('admin.notificationCenter.tabAutomatedMessaging', 'Automated Messaging')}
         </button>
         <button
           onClick={() => setActiveTab('automation')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs whitespace-nowrap transition-all ${
             activeTab === 'automation'
               ? 'bg-[#d3da0c] text-black shadow-md shadow-[#d3da0c]/20'
-              : 'text-gray-400 hover:text-white hover:bg-white/5'
+              : 'text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
           }`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
-          Rules & Queue
+          {t('admin.notificationCenter.tabRulesQueue', 'Rules & Queue')}
         </button>
         <button
           onClick={() => setActiveTab('broadcast')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs whitespace-nowrap transition-all ${
             activeTab === 'broadcast'
               ? 'bg-[#d3da0c] text-black shadow-md shadow-[#d3da0c]/20'
-              : 'text-gray-400 hover:text-white hover:bg-white/5'
+              : 'text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
           }`}
         >
           <Send className="w-3.5 h-3.5" />
-          Manual Broadcasts
+          {t('admin.notificationCenter.tabManualBroadcasts', 'Manual Broadcasts')}
         </button>
       </div>
 
@@ -403,7 +403,7 @@ const NotificationCenter = () => {
                           {t('admin.notificationCenter.clickToUploadImage') || 'Click or drag image to upload'}
                         </span>
                         <span className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                          PNG, JPG, WEBP, GIF up to 10MB
+                          {t('admin.notificationCenter.imageFormatHint', 'PNG, JPG, WEBP, GIF up to 10MB')}
                         </span>
                       </div>
                     )}

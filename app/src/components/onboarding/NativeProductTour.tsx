@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, Compass, X } from 'lucide-react';
 import { isNativeMobileApp } from '@/lib/platform';
@@ -24,6 +25,7 @@ interface TourStep {
 }
 
 export default function NativeProductTour() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, profile } = useAuthStore();
@@ -104,35 +106,6 @@ export default function NativeProductTour() {
           badge: 'Performances',
           title: 'Performance Schedule & Media',
           description: 'Keep your upcoming gig calendar and recap clips up to date for fans.',
-        },
-      ];
-    }
-
-    if (role === 'vendor') {
-      return [
-        {
-          id: 'coach_vendor_dashboard',
-          targetPath: '/dashboard/vendor',
-          badge: 'Vendor Hub',
-          title: 'Storefront Overview',
-          description: 'Monitor incoming customer orders, booth bookings, and daily revenue.',
-          navigateTo: '/dashboard/vendor',
-        },
-        {
-          id: 'coach_vendor_products',
-          targetPath: '/dashboard/vendor/products',
-          badge: 'My Products',
-          title: 'Catalog & Services',
-          description: 'Add your menu items, photos, and pricing so event-goers can order anytime.',
-          navigateTo: '/dashboard/vendor/products',
-        },
-        {
-          id: 'coach_vendor_orders',
-          targetPath: '/dashboard/vendor/orders',
-          badge: 'Orders',
-          title: 'Live Order Fulfillment',
-          description: 'Confirm payments and track order status in real time.',
-          navigateTo: '/dashboard/vendor/orders',
         },
       ];
     }
@@ -264,41 +237,41 @@ export default function NativeProductTour() {
           initial={{ opacity: 0, y: 18, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 12, scale: 0.96 }}
-          className="fixed inset-x-4 max-w-md mx-auto rounded-3xl bg-[#071305] border border-[#d3da0c]/50 p-5 text-white shadow-[0_20px_60px_rgba(0,0,0,0.85)]"
+          className="fixed inset-x-4 max-w-md mx-auto rounded-3xl bg-white dark:bg-[#071305] border border-[#233818]/35 dark:border-[#d3da0c]/50 p-5 text-[#020b00] dark:text-white shadow-2xl dark:shadow-[0_20px_60px_rgba(0,0,0,0.85)]"
           style={{
             bottom: 'calc(var(--bottom-nav-height, 5.25rem) + env(safe-area-inset-bottom, 0px) + 1.25rem)',
           }}
         >
           <div className="flex items-center justify-between gap-2 mb-2.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#d3da0c]/15 border border-[#d3da0c]/30 text-[#d3da0c] text-[0.6875rem] font-extrabold uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#d3da0c]/20 dark:bg-[#d3da0c]/15 border border-[#233818]/30 dark:border-[#233818]/25 dark:border-[#D4E600]/30 text-[#233818] dark:text-[#d3da0c] text-[0.6875rem] font-extrabold uppercase tracking-wider">
               <Compass className="w-3.5 h-3.5" />
               {activeStep.badge} · {stepIdx + 1}/{steps.length}
             </span>
             <button
               type="button"
               onClick={finishTour}
-              aria-label="Skip tour"
-              className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white"
+              aria-label={t('onboarding.skipTour', 'Skip tour')}
+              className="p-1.5 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <h3 className="text-base font-extrabold text-white">{activeStep.title}</h3>
-          <p className="text-xs sm:text-sm text-gray-300 mt-1 leading-relaxed">{activeStep.description}</p>
+          <h3 className="text-base font-extrabold text-[#020b00] dark:text-white">{activeStep.title}</h3>
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 mt-1 leading-relaxed">{activeStep.description}</p>
 
-          <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-white/10">
+          <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-black/10 dark:border-white/10">
             <button
               type="button"
               onClick={stepIdx === 0 ? finishTour : handlePrev}
-              className="px-[1em] py-[0.55em] rounded-full bg-white/10 text-xs font-bold text-gray-200 flex items-center gap-1"
+              className="px-[1em] py-[0.55em] rounded-full bg-black/5 dark:bg-white/10 text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1"
             >
               {stepIdx === 0 ? (
-                'Skip'
+                t('common.skip', 'Skip')
               ) : (
                 <>
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  Back
+                  {t('common.back', 'Back')}
                 </>
               )}
             </button>
@@ -308,7 +281,7 @@ export default function NativeProductTour() {
                 <span
                   key={s.id}
                   className={`h-1.5 rounded-full transition-all ${
-                    idx === stepIdx ? 'w-5 bg-[#d3da0c]' : 'w-1.5 bg-white/25'
+                    idx === stepIdx ? 'w-5 bg-[#233818] dark:bg-[#d3da0c]' : 'w-1.5 bg-black/20 dark:bg-white/25'
                   }`}
                 />
               ))}
@@ -322,11 +295,11 @@ export default function NativeProductTour() {
               {stepIdx === steps.length - 1 ? (
                 <>
                   <Check className="w-3.5 h-3.5" />
-                  Done
+                  {t('common.done', 'Done')}
                 </>
               ) : (
                 <>
-                  Next
+                  {t('common.next', 'Next')}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </>
               )}

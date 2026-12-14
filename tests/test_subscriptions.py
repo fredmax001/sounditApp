@@ -17,12 +17,10 @@ from models import Base, SubscriptionPlanConfig, UserRole, SubscriptionPlan
 
 
 def _seed(db):
-    """Seed the 10 plan configs matching production data (entry 101)."""
+    """Seed the 6 active plan configs (single tier per role x monthly/yearly)."""
     plans = [
         # (role, plan_type, monthly_price, yearly_price)
-        (UserRole.BUSINESS, SubscriptionPlan.BASIC, 100.0, 1000.0),
-        (UserRole.BUSINESS, SubscriptionPlan.PRO, 200.0, 2000.0),
-        (UserRole.BUSINESS, SubscriptionPlan.PREMIUM, 400.0, 4000.0),
+        (UserRole.BUSINESS, SubscriptionPlan.PREMIUM, 200.0, 1800.0),
         (UserRole.ARTIST, SubscriptionPlan.PREMIUM, 99.0, 990.0),
         (UserRole.VENDOR, SubscriptionPlan.PREMIUM, 150.0, 1500.0),
     ]
@@ -42,7 +40,9 @@ def _seed(db):
 
 
 def test_subscription_plans():
-    """Test that subscription plans are properly seeded (monthly + yearly)."""
+    """Test that subscription plans are properly seeded (1 tier per role x monthly + yearly)."""
+    from subscription_config import get_all_plans_for_role, get_plan_yearly_price
+
     engine = create_engine(
         "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -53,23 +53,31 @@ def test_subscription_plans():
     try:
         _seed(db)
 
-        # 5 plan types x 2 billing periods = 10 configs
+        # 3 roles x 1 tier x 2 billing periods = 6 configs
         total_plans = db.query(SubscriptionPlanConfig).count()
-        assert total_plans == 10, f"Expected 10 plan configs, got {total_plans}"
+        assert total_plans == 6, f"Expected 6 plan configs, got {total_plans}"
 
         business_plans = db.query(SubscriptionPlanConfig).filter(
-            SubscriptionPlanConfig.role == UserRole.BUSINESS
+            SubscriptionPlanConfig.role == UserRole.BUSINESS,
+            SubscriptionPlanConfig.is_active == True,
         ).all()
-        assert len(business_plans) == 6  # 3 plans x 2 periods
+        assert len(business_plans) == 2  # 1 tier x 2 periods
 
         monthly = {p.plan_type: p for p in business_plans if p.billing_period == "monthly"}
         yearly = {p.plan_type: p for p in business_plans if p.billing_period == "yearly"}
 
-        assert monthly[SubscriptionPlan.BASIC].price == 100.0
-        assert monthly[SubscriptionPlan.PREMIUM].price == 400.0
-        assert yearly[SubscriptionPlan.BASIC].price == 1000.0
+        assert monthly[SubscriptionPlan.PREMIUM].price == 200.0
+        assert yearly[SubscriptionPlan.PREMIUM].price == 1800.0
         assert yearly[SubscriptionPlan.PREMIUM].duration_days == 365
-        assert monthly[SubscriptionPlan.PREMIUM].verified_badge == True, "Premium should have verified badge"
+        assert monthly[SubscriptionPlan.PREMIUM].verified_badge == True
+
+        # Hardcoded config helpers must also return 1 tier for business/organizer
+        biz_cfg = get_all_plans_for_role("business")
+        assert len(biz_cfg) == 1
+        assert biz_cfg[0]["type"] == "premium"
+        assert biz_cfg[0]["price"] == 200.0
+        assert get_plan_yearly_price("business", "premium") == 1800.0
+        assert len(get_all_plans_for_role("organizer")) == 1
 
         print("[PASS] All subscription plan tests passed!")
     finally:

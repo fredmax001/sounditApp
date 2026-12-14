@@ -109,63 +109,69 @@ interface PendingActionItem {
 }
 
 // Stats Card Component
-const StatCard = ({ title, value, icon: Icon, loading, onClick }: StatCardProps) => (
-  <motion.div
-    initial={{ opacity: 0, y: 16 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.3 }}
-    onClick={onClick}
-    className={`bg-[#111111] border border-white/[0.07] rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all group ${
-      onClick ? 'cursor-pointer hover:border-[#d3da0c]/40 hover:bg-[#151515] active:scale-[0.99]' : 'hover:border-white/[0.14]'
-    }`}
-  >
-    <div className="flex items-start justify-between">
-      <div className="p-2.5 bg-[#d3da0c]/10 rounded-xl group-hover:bg-[#d3da0c]/15 transition-colors">
-        <Icon className="w-5 h-5 text-[#d3da0c]" />
+const StatCard = ({ title, value, icon: Icon, loading, onClick }: StatCardProps) => {
+  const { t } = useTranslation();
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      onClick={onClick}
+      className={`bg-white dark:bg-[#111111] border border-black/8 dark:border-white/[0.07] shadow-sm dark:shadow-none rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all group ${
+        onClick ? 'cursor-pointer hover:border-[#d3da0c]/60 dark:hover:border-[#d3da0c]/40 hover:bg-neutral-50 dark:hover:bg-[#151515] active:scale-[0.99]' : 'hover:border-black/15 dark:hover:border-white/[0.14]'
+      }`}
+    >
+      <div className="flex items-start justify-between">
+        <div className="p-2.5 bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 rounded-xl group-hover:bg-[#d3da0c]/20 dark:group-hover:bg-[#d3da0c]/15 transition-colors">
+          <Icon className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
+        </div>
+        {onClick && (
+          <span className="text-gray-500 group-hover:text-[#233818] dark:group-hover:text-[#d3da0c] text-xs font-medium transition-colors flex items-center gap-0.5">
+            {t('admin.dashboard.viewArrow', 'View →')}
+          </span>
+        )}
       </div>
-      {onClick && (
-        <span className="text-gray-500 group-hover:text-[#d3da0c] text-xs font-medium transition-colors flex items-center gap-0.5">
-          View →
-        </span>
-      )}
-    </div>
-    <div>
-      <p className="text-gray-500 text-xs font-medium uppercase tracking-wider mb-1">{title}</p>
-      <h3 className="text-2xl font-bold text-white lg:text-3xl">
-        {loading ? <Loader2 className="w-6 h-6 animate-spin text-[#d3da0c]" /> : value}
-      </h3>
-    </div>
-  </motion.div>
-);
+      <div>
+        <p className="text-gray-600 dark:text-gray-500 text-xs font-medium uppercase tracking-wider mb-1">{title}</p>
+        <h3 className="text-2xl font-bold text-[#020b00] dark:text-white lg:text-3xl">
+          {loading ? <Loader2 className="w-6 h-6 animate-spin text-[#233818] dark:text-[#d3da0c]" /> : value}
+        </h3>
+      </div>
+    </motion.div>
+  );
+};
 
 // Large featured stat card
-const FeaturedStatCard = ({ title, value, icon: Icon, loading, subtitle, onClick }: StatCardProps & { subtitle?: string }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 16 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.3 }}
-    onClick={onClick}
-    className={`bg-[#d3da0c]/[0.08] border border-[#d3da0c]/20 rounded-2xl p-6 flex flex-col justify-between gap-6 hover:border-[#d3da0c]/30 transition-all ${
-      onClick ? 'cursor-pointer hover:bg-[#d3da0c]/[0.12] active:scale-[0.99]' : ''
-    }`}
-  >
-    <div className="flex items-start justify-between">
-      <div className="p-3 bg-[#d3da0c]/15 rounded-xl">
-        <Icon className="w-6 h-6 text-[#d3da0c]" />
+const FeaturedStatCard = ({ title, value, icon: Icon, loading, subtitle, onClick }: StatCardProps & { subtitle?: string }) => {
+  const { t } = useTranslation();
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      onClick={onClick}
+      className={`bg-[#d3da0c]/15 dark:bg-[#d3da0c]/[0.08] border border-[#d3da0c]/40 dark:border-[#d3da0c]/20 rounded-2xl p-6 flex flex-col justify-between gap-6 hover:border-[#d3da0c]/60 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-all ${
+        onClick ? 'cursor-pointer hover:bg-[#d3da0c]/20 dark:hover:bg-[#d3da0c]/[0.12] active:scale-[0.99]' : ''
+      }`}
+    >
+      <div className="flex items-start justify-between">
+        <div className="p-3 bg-[#d3da0c]/25 dark:bg-[#d3da0c]/15 rounded-xl">
+          <Icon className="w-6 h-6 text-[#233818] dark:text-[#d3da0c]" />
+        </div>
+        <div className="flex items-center gap-2">
+          {subtitle && <span className="text-[#233818]/80 dark:text-[#d3da0c]/60 text-xs font-medium">{subtitle}</span>}
+          {onClick && <span className="text-[#233818] dark:text-[#d3da0c] text-xs font-semibold">{t('admin.dashboard.financialControlArrow', 'Financial Control →')}</span>}
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        {subtitle && <span className="text-[#d3da0c]/60 text-xs font-medium">{subtitle}</span>}
-        {onClick && <span className="text-[#d3da0c] text-xs font-semibold">Financial Control →</span>}
+      <div>
+        <p className="text-[#233818] dark:text-[#d3da0c]/70 text-xs font-medium uppercase tracking-wider mb-1">{title}</p>
+        <h3 className="text-4xl font-bold text-[#020b00] dark:text-white lg:text-5xl">
+          {loading ? <Loader2 className="w-8 h-8 animate-spin text-[#233818] dark:text-[#d3da0c]" /> : value}
+        </h3>
       </div>
-    </div>
-    <div>
-      <p className="text-[#d3da0c]/70 text-xs font-medium uppercase tracking-wider mb-1">{title}</p>
-      <h3 className="text-4xl font-bold text-white lg:text-5xl">
-        {loading ? <Loader2 className="w-8 h-8 animate-spin text-[#d3da0c]" /> : value}
-      </h3>
-    </div>
-  </motion.div>
-);
+    </motion.div>
+  );
+};
 
 // Tab Button Component
 const TabButton = ({ active, onClick, icon: Icon, label }: TabButtonProps) => (
@@ -174,7 +180,7 @@ const TabButton = ({ active, onClick, icon: Icon, label }: TabButtonProps) => (
     className={`flex items-center gap-2 px-4 py-2 rounded-xl font-medium text-sm whitespace-nowrap transition-all ${
       active
         ? 'bg-[#d3da0c] text-black shadow-lg shadow-[#d3da0c]/20'
-        : 'text-gray-500 hover:text-white hover:bg-white/[0.06]'
+        : 'text-gray-600 dark:text-gray-500 hover:text-[#020b00] dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.06]'
     }`}
   >
     <Icon className="w-4 h-4" />
@@ -587,11 +593,11 @@ const AdminDashboard = () => {
         body: JSON.stringify({ status, reason })
       });
       if (res.ok) {
-        toast.success(`Booking status updated to ${status.toLowerCase()}`);
+        toast.success(t('admin.dashboard.bookingStatusUpdated', 'Booking status updated to {{status}}', { status: status.toLowerCase() }));
         loadDashboardData();
       } else {
         const err = await res.json();
-        toast.error(err.detail || 'Failed to update booking status');
+        toast.error(err.detail || t('admin.dashboard.failedToUpdateBookingStatus', 'Failed to update booking status'));
       }
     } catch {
       toast.error(t('admin.dashboard.networkError'));
@@ -678,7 +684,7 @@ const AdminDashboard = () => {
             value={`¥${stats.totalRevenue.toLocaleString()}`}
             icon={BarChart3}
             loading={isLoading}
-            subtitle="Total Revenue"
+            subtitle={t('admin.dashboard.totalRevenue', 'Total Revenue')}
             onClick={() => navigate('/admin/financial')}
           />
         </div>
@@ -777,26 +783,26 @@ const AdminDashboard = () => {
       {/* Activity & Pending - 2-col */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Recent Activity */}
-        <div className="bg-[#111111] border border-white/[0.07] rounded-2xl p-5">
+        <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/[0.07] shadow-sm dark:shadow-none rounded-2xl p-5">
           <div className="flex items-center justify-between mb-5">
-            <h3 className="text-base font-semibold text-white">{t('admin.dashboard.recentActivity')}</h3>
-            <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+            <h3 className="text-base font-semibold text-[#020b00] dark:text-white">{t('admin.dashboard.recentActivity')}</h3>
+            <div className="w-2 h-2 rounded-full bg-green-500 dark:bg-green-400 animate-pulse" />
           </div>
           {activities.length === 0 ? (
-            <div className="text-center py-10 text-gray-600">
+            <div className="text-center py-10 text-gray-500 dark:text-gray-600">
               <Activity className="w-10 h-10 mx-auto mb-3 opacity-40" />
               <p className="text-sm">{t('admin.dashboard.noRecentActivity')}</p>
             </div>
           ) : (
             <div className="space-y-2">
               {activities.slice(0, 5).map((activity, idx) => (
-                <div key={idx} className="flex items-start gap-3 p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] transition-colors">
-                  <div className="w-7 h-7 bg-[#d3da0c]/15 rounded-lg flex items-center justify-center shrink-0 mt-0.5">
-                    <Activity className="w-3.5 h-3.5 text-[#d3da0c]" />
+                <div key={idx} className="flex items-start gap-3 p-3 rounded-xl bg-black/[0.03] dark:bg-white/[0.03] hover:bg-black/[0.06] dark:hover:bg-white/[0.06] transition-colors">
+                  <div className="w-7 h-7 bg-[#d3da0c]/20 dark:bg-[#d3da0c]/15 rounded-lg flex items-center justify-center shrink-0 mt-0.5">
+                    <Activity className="w-3.5 h-3.5 text-[#233818] dark:text-[#d3da0c]" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-white text-sm leading-snug">{activity.description}</p>
-                    <p className="text-gray-600 text-xs mt-0.5">{new Date(activity.created_at).toLocaleString()}</p>
+                    <p className="text-[#020b00] dark:text-white text-sm leading-snug">{activity.description}</p>
+                    <p className="text-gray-500 dark:text-gray-600 text-xs mt-0.5">{new Date(activity.created_at).toLocaleString()}</p>
                   </div>
                 </div>
               ))}
@@ -805,36 +811,36 @@ const AdminDashboard = () => {
         </div>
 
         {/* Pending Actions */}
-        <div className="bg-[#111111] border border-white/[0.07] rounded-2xl p-5">
+        <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/[0.07] shadow-sm dark:shadow-none rounded-2xl p-5">
           <div className="flex items-center justify-between mb-5">
-            <h3 className="text-base font-semibold text-white">{t('admin.dashboard.pendingActions')}</h3>
+            <h3 className="text-base font-semibold text-[#020b00] dark:text-white">{t('admin.dashboard.pendingActions')}</h3>
             {pendingActions.length > 0 && (
-              <span className="bg-red-500/15 text-red-400 text-xs font-semibold px-2.5 py-1 rounded-full border border-red-500/20">
+              <span className="bg-red-500/15 text-red-700 dark:text-red-400 text-xs font-semibold px-2.5 py-1 rounded-full border border-red-500/20">
                 {pendingActions.length}
               </span>
             )}
           </div>
           {pendingActions.length === 0 ? (
-            <div className="text-center py-10 text-gray-600">
+            <div className="text-center py-10 text-gray-500 dark:text-gray-600">
               <CheckCircle className="w-10 h-10 mx-auto mb-3 opacity-40" />
               <p className="text-sm">{t('admin.dashboard.noPendingActions')}</p>
-              <p className="text-xs mt-1 text-gray-700">{t('admin.dashboard.allCaughtUp')}</p>
+              <p className="text-xs mt-1 text-gray-500 dark:text-gray-700">{t('admin.dashboard.allCaughtUp')}</p>
             </div>
           ) : (
             <div className="space-y-2 max-h-64 overflow-y-auto">
               {pendingActions.slice(0, 5).map((action) => (
-                <div key={`${action.type}-${action.id}`} className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] transition-colors">
+                <div key={`${action.type}-${action.id}`} className="flex items-center justify-between p-3 rounded-xl bg-black/[0.03] dark:bg-white/[0.03] hover:bg-black/[0.06] dark:hover:bg-white/[0.06] transition-colors">
                   <div className="flex items-center gap-3 min-w-0">
                     {action.type === 'event_approval' ? (
-                      <Calendar className="w-4 h-4 text-yellow-400 shrink-0" />
+                      <Calendar className="w-4 h-4 text-yellow-600 dark:text-yellow-400 shrink-0" />
                     ) : action.type === 'user_verification' ? (
-                      <Shield className="w-4 h-4 text-blue-400 shrink-0" />
+                      <Shield className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                     ) : (
-                      <CreditCard className="w-4 h-4 text-orange-400 shrink-0" />
+                      <CreditCard className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />
                     )}
                     <div className="min-w-0">
-                      <p className="text-white text-sm truncate">{action.title}</p>
-                      <p className="text-gray-600 text-xs">{action.description}</p>
+                      <p className="text-[#020b00] dark:text-white text-sm truncate">{action.title}</p>
+                      <p className="text-gray-500 dark:text-gray-600 text-xs">{action.description}</p>
                     </div>
                   </div>
                   <button
@@ -847,14 +853,14 @@ const AdminDashboard = () => {
                       else if (action.type === 'verification_request') navigate('/admin/verification-center');
                       else navigate('/admin/users');
                     }}
-                    className="text-[#d3da0c] text-xs font-semibold hover:underline whitespace-nowrap ml-3 shrink-0"
+                    className="text-[#233818] dark:text-[#d3da0c] text-xs font-semibold hover:underline whitespace-nowrap ml-3 shrink-0"
                   >
                     {t('admin.dashboard.review')}
                   </button>
                 </div>
               ))}
               {pendingActions.length > 5 && (
-                <p className="text-center text-gray-600 text-xs py-2">+{pendingActions.length - 5} {t('admin.dashboard.moreActions')}</p>
+                <p className="text-center text-gray-500 dark:text-gray-600 text-xs py-2">+{pendingActions.length - 5} {t('admin.dashboard.moreActions')}</p>
               )}
             </div>
           )}
@@ -865,11 +871,11 @@ const AdminDashboard = () => {
 
   // Users Tab - Real data only
   const UsersTab = () => (
-    <div className="bg-[#111111] border border-white/10 rounded-xl overflow-hidden flex flex-col">
-      <div className="p-4 lg:p-6 border-b border-white/10 bg-[#141414] shrink-0">
+    <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl overflow-hidden flex flex-col">
+      <div className="p-4 lg:p-6 border-b border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#141414] shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <h3 className="text-lg font-semibold text-white">{t('admin.dashboard.userManagement')}</h3>
+            <h3 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('admin.dashboard.userManagement')}</h3>
             <span className="text-xs text-gray-500 font-mono">({filteredUsers.length} users)</span>
           </div>
           <button 
@@ -888,88 +894,88 @@ const AdminDashboard = () => {
               placeholder={t('admin.dashboard.searchUsersPlaceholder')}
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
+              className="w-full pl-9 pr-4 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
             />
           </div>
           <select 
             value={userRoleFilter}
             onChange={(e) => setUserRoleFilter(e.target.value)}
-            className="px-3 py-2 bg-[#1a1a1a] border border-white/10 rounded-lg text-white text-sm"
+            className="px-3 py-2 bg-neutral-100 dark:bg-[#1a1a1a] border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white text-sm"
           >
             <option value="">{t('admin.dashboard.allRoles')}</option>
             <option value="user">{t('admin.dashboard.roleUser')}</option>
             <option value="business">{t('admin.dashboard.roleBusiness')}</option>
             <option value="artist">{t('admin.dashboard.roleArtist')}</option>
-            <option value="vendor">Vendor</option>
+            <option value="vendor">{t('admin.dashboard.roleVendor', 'Vendor')}</option>
             <option value="admin">{t('admin.dashboard.roleAdmin')}</option>
           </select>
         </div>
       </div>
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
+          <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
         </div>
       ) : filteredUsers.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
           <Users className="w-12 h-12 mx-auto mb-3 opacity-50" />
-          <p>No users found</p>
+          <p>{t('admin.dashboard.noUsersFound', 'No users found')}</p>
         </div>
       ) : (
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100dvh-280px)] scrollbar-thin">
           <table className="w-full border-collapse">
-            <thead className="bg-[#181818] sticky top-0 z-10 border-b border-white/10 shadow-xs">
+            <thead className="bg-neutral-100 dark:bg-[#181818] sticky top-0 z-10 border-b border-black/10 dark:border-white/10 shadow-xs">
               <tr>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.user')}</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.role')}</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.status')}</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.joined')}</th>
-                <th className="text-right text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.actions')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.user')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.role')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.status')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.joined')}</th>
+                <th className="text-right text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {filteredUsers.map((user) => (
-                <tr key={user.id} className="border-b border-white/5 hover:bg-white/5">
+                <tr key={user.id} className="border-b border-black/5 dark:border-white/5 hover:bg-black/[0.03] dark:hover:bg-white/5">
                   <td className="p-3 lg:p-4">
                     <div
                       onClick={() => openEntityModal('user', user.id)}
                       className="cursor-pointer group"
-                      title="Click to view user card"
+                      title={t('admin.dashboard.viewUserCardTooltip', 'Click to view user card')}
                     >
-                      <p className="text-white font-medium group-hover:text-[#d3da0c] transition-colors flex items-center gap-1.5">
+                      <p className="text-[#020b00] dark:text-white font-medium group-hover:text-[#233818] dark:group-hover:text-[#d3da0c] transition-colors flex items-center gap-1.5">
                         {user.first_name} {user.last_name}
-                        <Eye className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#d3da0c] transition-opacity" />
+                        <Eye className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#233818] dark:text-[#d3da0c] transition-opacity" />
                       </p>
-                      <p className="text-gray-400 text-sm">{user.email}</p>
+                      <p className="text-gray-600 dark:text-gray-400 text-sm">{user.email}</p>
                     </div>
                   </td>
                   <td className="p-3 lg:p-4">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      user.role === 'admin' ? 'bg-red-500/20 text-red-400' :
-                      user.role === 'business' ? 'bg-blue-500/20 text-blue-400' :
-                      user.role === 'artist' ? 'bg-purple-500/20 text-purple-400' :
-                        'bg-gray-500/20 text-gray-400'
+                      user.role === 'admin' ? 'bg-red-500/15 text-red-700 dark:text-red-400' :
+                      user.role === 'business' ? 'bg-blue-500/15 text-blue-700 dark:text-blue-400' :
+                      user.role === 'artist' ? 'bg-purple-500/15 text-purple-700 dark:text-purple-400' :
+                        'bg-gray-500/15 text-gray-700 dark:text-gray-400'
                     }`}>
                       {user.role}
                     </span>
                   </td>
                   <td className="p-3 lg:p-4">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      user.status === 'active' || !user.status ? 'bg-green-500/20 text-green-400' :
-                      user.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400' :
-                        'bg-red-500/20 text-red-400'
+                      user.status === 'active' || !user.status ? 'bg-green-500/15 text-green-700 dark:text-green-400' :
+                      user.status === 'pending' ? 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-400' :
+                        'bg-red-500/15 text-red-700 dark:text-red-400'
                     }`}>
                       {user.status || t('admin.dashboard.statusActive')}
                     </span>
                   </td>
-                  <td className="p-3 lg:p-4 text-gray-400 text-sm">
+                  <td className="p-3 lg:p-4 text-gray-600 dark:text-gray-400 text-sm">
                     {user.created_at ? new Date(user.created_at).toLocaleDateString() : '-'}
                   </td>
                   <td className="p-3 lg:p-4">
                     <div className="flex items-center justify-end gap-2">
                       <button
                         onClick={() => openEntityModal('user', user.id)}
-                        className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-gray-400 hover:text-[#d3da0c] transition-colors"
-                        title="View User Card"
+                        className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-gray-500 dark:text-gray-400 hover:text-[#233818] dark:hover:text-[#d3da0c] transition-colors"
+                        title={t('admin.dashboard.viewUserCardTitle', 'View User Card')}
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -977,7 +983,7 @@ const AdminDashboard = () => {
                         <button
                           onClick={() => handleVerifyUser(user.id, user.role)}
                           disabled={actionLoading === `verify-${user.id}`}
-                          className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-green-400 disabled:opacity-50"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-green-600 dark:text-green-400 disabled:opacity-50"
                           title={t('admin.dashboard.verify')}
                         >
                           {actionLoading === `verify-${user.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
@@ -986,7 +992,7 @@ const AdminDashboard = () => {
                         <button
                           onClick={() => handleUnverifyUser(user.id)}
                           disabled={actionLoading === `unverify-${user.id}`}
-                          className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-red-400 disabled:opacity-50"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-red-600 dark:text-red-400 disabled:opacity-50"
                           title={t('admin.dashboard.unverify') || 'Unverify'}
                         >
                           {actionLoading === `unverify-${user.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
@@ -995,7 +1001,7 @@ const AdminDashboard = () => {
                       <button
                         onClick={() => handleSuspendUser(user.id)}
                         disabled={actionLoading === `suspend-${user.id}`}
-                        className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-yellow-400 disabled:opacity-50"
+                        className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-yellow-600 dark:text-yellow-400 disabled:opacity-50"
                         title={t('admin.dashboard.suspend')}
                       >
                         {actionLoading === `suspend-${user.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Ban className="w-4 h-4" />}
@@ -1003,7 +1009,7 @@ const AdminDashboard = () => {
                       <button
                         onClick={() => handleDeleteUser(user.id)}
                         disabled={actionLoading === `delete-${user.id}`}
-                        className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-red-400 disabled:opacity-50"
+                        className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-red-600 dark:text-red-400 disabled:opacity-50"
                         title={t('admin.dashboard.delete')}
                       >
                         {actionLoading === `delete-${user.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
@@ -1021,11 +1027,11 @@ const AdminDashboard = () => {
 
   // Admin Management Tab
   const AdminsTab = () => (
-    <div className="bg-[#111111] border border-white/10 rounded-xl overflow-hidden flex flex-col">
-      <div className="p-4 lg:p-6 border-b border-white/10 bg-[#141414] shrink-0">
+    <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl overflow-hidden flex flex-col">
+      <div className="p-4 lg:p-6 border-b border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#141414] shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <h3 className="text-lg font-semibold text-white">{t('admin.dashboard.adminManagement')}</h3>
+            <h3 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('admin.dashboard.adminManagement')}</h3>
             <span className="text-xs text-gray-500 font-mono">({admins.length} admins)</span>
           </div>
           <button 
@@ -1039,7 +1045,7 @@ const AdminDashboard = () => {
       </div>
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
+          <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
         </div>
       ) : admins.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
@@ -1050,29 +1056,29 @@ const AdminDashboard = () => {
       ) : (
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100dvh-280px)] scrollbar-thin">
           <table className="w-full border-collapse">
-            <thead className="bg-[#181818] sticky top-0 z-10 border-b border-white/10 shadow-xs">
+            <thead className="bg-neutral-100 dark:bg-[#181818] sticky top-0 z-10 border-b border-black/10 dark:border-white/10 shadow-xs">
               <tr>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.admin')}</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.email')}</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.created')}</th>
-                <th className="text-right text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.actions')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.admin')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.email')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.created')}</th>
+                <th className="text-right text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {admins.map((admin) => (
-                <tr key={admin.id} className="border-b border-white/5 hover:bg-white/5">
+                <tr key={admin.id} className="border-b border-black/5 dark:border-white/5 hover:bg-black/[0.03] dark:hover:bg-white/5">
                   <td className="p-3 lg:p-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-red-500/20 rounded-full flex items-center justify-center">
-                        <Shield className="w-4 h-4 text-red-400" />
+                      <div className="w-8 h-8 bg-red-500/15 dark:bg-red-500/20 rounded-full flex items-center justify-center">
+                        <Shield className="w-4 h-4 text-red-600 dark:text-red-400" />
                       </div>
-                      <span className="text-white font-medium">
+                      <span className="text-[#020b00] dark:text-white font-medium">
                         {admin.first_name} {admin.last_name}
                       </span>
                     </div>
                   </td>
-                  <td className="p-3 lg:p-4 text-gray-400">{admin.email}</td>
-                  <td className="p-3 lg:p-4 text-gray-400 text-sm">
+                  <td className="p-3 lg:p-4 text-gray-600 dark:text-gray-400">{admin.email}</td>
+                  <td className="p-3 lg:p-4 text-gray-600 dark:text-gray-400 text-sm">
                     {admin.created_at ? new Date(admin.created_at).toLocaleDateString() : '-'}
                   </td>
                   <td className="p-3 lg:p-4">
@@ -1080,7 +1086,7 @@ const AdminDashboard = () => {
                       <button
                         onClick={() => handleDeleteUser(admin.id)}
                         disabled={actionLoading === `delete-${admin.id}`}
-                        className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-red-400 disabled:opacity-50"
+                        className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-red-600 dark:text-red-400 disabled:opacity-50"
                         title={t('admin.dashboard.removeAdmin')}
                       >
                         {actionLoading === `delete-${admin.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
@@ -1097,16 +1103,16 @@ const AdminDashboard = () => {
   );
 
   const BusinessesTab = () => (
-    <div className="bg-[#111111] border border-white/10 rounded-xl overflow-hidden flex flex-col">
-      <div className="p-4 lg:p-6 border-b border-white/10 bg-[#141414] shrink-0">
+    <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl overflow-hidden flex flex-col">
+      <div className="p-4 lg:p-6 border-b border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#141414] shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <h3 className="text-lg font-semibold text-white">{t('admin.dashboard.businessManagement')}</h3>
+            <h3 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('admin.dashboard.businessManagement')}</h3>
             <span className="text-xs text-gray-500 font-mono">({filteredBusinesses.length} businesses)</span>
           </div>
           <button
             onClick={() => navigate('/admin/businesses')}
-            className="text-sm text-[#d3da0c] hover:underline"
+            className="text-sm text-[#233818] dark:text-[#d3da0c] hover:underline"
           >
             {t('admin.dashboard.fullManagement') || 'Full Management →'}
           </button>
@@ -1115,16 +1121,16 @@ const AdminDashboard = () => {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
           <input
             type="text"
-            placeholder="Search businesses by name, email, or user..."
+            placeholder={t('admin.dashboard.searchBusinessesPlaceholder', 'Search businesses by name, email, or user...')}
             value={businessSearch}
             onChange={(e) => setBusinessSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
+            className="w-full pl-9 pr-4 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
           />
         </div>
       </div>
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
+          <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
         </div>
       ) : filteredBusinesses.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
@@ -1135,50 +1141,50 @@ const AdminDashboard = () => {
       ) : (
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100dvh-280px)] scrollbar-thin">
           <table className="w-full border-collapse">
-            <thead className="bg-[#181818] sticky top-0 z-10 border-b border-white/10 shadow-xs">
+            <thead className="bg-neutral-100 dark:bg-[#181818] sticky top-0 z-10 border-b border-black/10 dark:border-white/10 shadow-xs">
               <tr>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.business')}</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.approval') || 'Approval'}</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.verification') || 'Verification'}</th>
-                <th className="text-right text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.actions')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.business')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.approval') || 'Approval'}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.verification') || 'Verification'}</th>
+                <th className="text-right text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {filteredBusinesses.map((biz) => (
-                <tr key={biz.id} className="border-b border-white/5 hover:bg-white/5">
+                <tr key={biz.id} className="border-b border-black/5 dark:border-white/5 hover:bg-black/[0.03] dark:hover:bg-white/5">
                   <td className="p-3 lg:p-4">
                     <div
                       onClick={() => openEntityModal('business', biz.id)}
                       className="cursor-pointer group"
-                      title="Click to view business card"
+                      title={t('admin.dashboard.viewBusinessCardTooltip', 'Click to view business card')}
                     >
-                      <p className="text-white font-medium group-hover:text-[#d3da0c] transition-colors flex items-center gap-1.5">
-                        {biz.organization_name || biz.business_name || 'Unnamed'}
-                        <Eye className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#d3da0c] transition-opacity" />
+                      <p className="text-[#020b00] dark:text-white font-medium group-hover:text-[#233818] dark:group-hover:text-[#d3da0c] transition-colors flex items-center gap-1.5">
+                        {biz.organization_name || biz.business_name || t('admin.dashboard.unnamed', 'Unnamed')}
+                        <Eye className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#233818] dark:text-[#d3da0c] transition-opacity" />
                       </p>
                       <p className="text-gray-500 text-sm">{biz.user_name}</p>
                     </div>
                   </td>
                   <td className="p-3 lg:p-4">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      biz.is_approved ? 'bg-blue-500/20 text-blue-400' : 'bg-orange-500/20 text-orange-400'
+                      biz.is_approved ? 'bg-blue-500/15 text-blue-700 dark:text-blue-400' : 'bg-orange-500/15 text-orange-700 dark:text-orange-400'
                     }`}>
-                      {biz.is_approved ? 'Approved' : 'Pending'}
+                      {biz.is_approved ? t('admin.dashboard.approved', 'Approved') : t('admin.dashboard.pending', 'Pending')}
                     </span>
                   </td>
                   <td className="p-3 lg:p-4">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      biz.is_verified ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'
+                      biz.is_verified ? 'bg-green-500/15 text-green-700 dark:text-green-400' : 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-400'
                     }`}>
-                      {biz.is_verified ? t('admin.dashboard.verified') : 'Unverified'}
+                      {biz.is_verified ? t('admin.dashboard.verified') : t('admin.dashboard.unverified', 'Unverified')}
                     </span>
                   </td>
                   <td className="p-3 lg:p-4">
                     <div className="flex items-center justify-end gap-2">
                       <button
                         onClick={() => openEntityModal('business', biz.id)}
-                        className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-gray-400 hover:text-[#d3da0c] transition-colors"
-                        title="View Business Card"
+                        className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-gray-500 dark:text-gray-400 hover:text-[#233818] dark:hover:text-[#d3da0c] transition-colors"
+                        title={t('admin.dashboard.viewBusinessCardTitle', 'View Business Card')}
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -1186,8 +1192,8 @@ const AdminDashboard = () => {
                         <button
                           onClick={() => handleApproveBusiness(biz.id)}
                           disabled={actionLoading === `approve-business-${biz.id}`}
-                          className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-blue-400 disabled:opacity-50"
-                          title="Approve"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-blue-600 dark:text-blue-400 disabled:opacity-50"
+                          title={t('admin.dashboard.approveTitle', 'Approve')}
                         >
                           {actionLoading === `approve-business-${biz.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
                         </button>
@@ -1195,8 +1201,8 @@ const AdminDashboard = () => {
                         <button
                           onClick={() => handleUnapproveBusiness(biz.id)}
                           disabled={actionLoading === `unapprove-business-${biz.id}`}
-                          className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-orange-400 disabled:opacity-50"
-                          title="Unapprove"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-orange-600 dark:text-orange-400 disabled:opacity-50"
+                          title={t('admin.dashboard.unapproveTitle', 'Unapprove')}
                         >
                           {actionLoading === `unapprove-business-${biz.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
                         </button>
@@ -1205,7 +1211,7 @@ const AdminDashboard = () => {
                         <button
                           onClick={() => handleVerifyUser(biz.user_id || biz.id, 'business')}
                           disabled={actionLoading === `verify-${biz.user_id || biz.id}`}
-                          className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-green-400 disabled:opacity-50"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-green-600 dark:text-green-400 disabled:opacity-50"
                           title={t('admin.dashboard.verify')}
                         >
                           {actionLoading === `verify-${biz.user_id || biz.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
@@ -1214,7 +1220,7 @@ const AdminDashboard = () => {
                         <button
                           onClick={() => handleUnverifyUser(biz.user_id || biz.id)}
                           disabled={actionLoading === `unverify-${biz.user_id || biz.id}`}
-                          className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-red-400 disabled:opacity-50"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-red-600 dark:text-red-400 disabled:opacity-50"
                           title={t('admin.dashboard.unverify') || 'Unverify'}
                         >
                           {actionLoading === `unverify-${biz.user_id || biz.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
@@ -1232,16 +1238,16 @@ const AdminDashboard = () => {
   );
 
   const ArtistsTab = () => (
-    <div className="bg-[#111111] border border-white/10 rounded-xl overflow-hidden flex flex-col">
-      <div className="p-4 lg:p-6 border-b border-white/10 bg-[#141414] shrink-0">
+    <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl overflow-hidden flex flex-col">
+      <div className="p-4 lg:p-6 border-b border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#141414] shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <h3 className="text-lg font-semibold text-white">{t('admin.dashboard.artistManagement')}</h3>
+            <h3 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('admin.dashboard.artistManagement')}</h3>
             <span className="text-xs text-gray-500 font-mono">({filteredArtists.length} artists)</span>
           </div>
           <button
             onClick={() => navigate('/admin/artists')}
-            className="text-sm text-[#d3da0c] hover:underline"
+            className="text-sm text-[#233818] dark:text-[#d3da0c] hover:underline"
           >
             {t('admin.dashboard.fullManagement') || 'Full Management →'}
           </button>
@@ -1250,16 +1256,16 @@ const AdminDashboard = () => {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
           <input
             type="text"
-            placeholder="Search artists by stage name, email, or user..."
+            placeholder={t('admin.dashboard.searchArtistsPlaceholder', 'Search artists by stage name, email, or user...')}
             value={artistSearch}
             onChange={(e) => setArtistSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
+            className="w-full pl-9 pr-4 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
           />
         </div>
       </div>
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
+          <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
         </div>
       ) : filteredArtists.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
@@ -1270,50 +1276,50 @@ const AdminDashboard = () => {
       ) : (
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100dvh-280px)] scrollbar-thin">
           <table className="w-full border-collapse">
-            <thead className="bg-[#181818] sticky top-0 z-10 border-b border-white/10 shadow-xs">
+            <thead className="bg-neutral-100 dark:bg-[#181818] sticky top-0 z-10 border-b border-black/10 dark:border-white/10 shadow-xs">
               <tr>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">Artist</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.approval') || 'Approval'}</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.verification') || 'Verification'}</th>
-                <th className="text-right text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.actions')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.artistCol', 'Artist')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.approval', 'Approval')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.verification', 'Verification')}</th>
+                <th className="text-right text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {filteredArtists.map((artist) => (
-                <tr key={artist.id} className="border-b border-white/5 hover:bg-white/5">
+                <tr key={artist.id} className="border-b border-black/5 dark:border-white/5 hover:bg-black/[0.03] dark:hover:bg-white/5">
                   <td className="p-3 lg:p-4">
                     <div
                       onClick={() => openEntityModal('artist', artist.id)}
                       className="cursor-pointer group"
-                      title="Click to view artist card"
+                      title={t('admin.dashboard.viewArtistCardTooltip', 'Click to view artist card')}
                     >
-                      <p className="text-white font-medium group-hover:text-[#d3da0c] transition-colors flex items-center gap-1.5">
-                        {artist.stage_name || 'Unnamed'}
-                        <Eye className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#d3da0c] transition-opacity" />
+                      <p className="text-[#020b00] dark:text-white font-medium group-hover:text-[#233818] dark:group-hover:text-[#d3da0c] transition-colors flex items-center gap-1.5">
+                        {artist.stage_name || t('admin.dashboard.unnamed', 'Unnamed')}
+                        <Eye className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#233818] dark:text-[#d3da0c] transition-opacity" />
                       </p>
                       <p className="text-gray-500 text-sm">{artist.user_name}</p>
                     </div>
                   </td>
                   <td className="p-3 lg:p-4">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      artist.is_approved ? 'bg-blue-500/20 text-blue-400' : 'bg-orange-500/20 text-orange-400'
+                      artist.is_approved ? 'bg-blue-500/15 text-blue-700 dark:text-blue-400' : 'bg-orange-500/15 text-orange-700 dark:text-orange-400'
                     }`}>
-                      {artist.is_approved ? 'Approved' : 'Pending'}
+                      {artist.is_approved ? t('admin.dashboard.approved', 'Approved') : t('admin.dashboard.pending', 'Pending')}
                     </span>
                   </td>
                   <td className="p-3 lg:p-4">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      artist.is_verified ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'
+                      artist.is_verified ? 'bg-green-500/15 text-green-700 dark:text-green-400' : 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-400'
                     }`}>
-                      {artist.is_verified ? t('admin.dashboard.verified') : 'Unverified'}
+                      {artist.is_verified ? t('admin.dashboard.verified') : t('admin.dashboard.unverified', 'Unverified')}
                     </span>
                   </td>
                   <td className="p-3 lg:p-4">
                     <div className="flex items-center justify-end gap-2">
                       <button
                         onClick={() => openEntityModal('artist', artist.id)}
-                        className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-gray-400 hover:text-[#d3da0c] transition-colors"
-                        title="View Artist Card"
+                        className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-gray-500 dark:text-gray-400 hover:text-[#233818] dark:hover:text-[#d3da0c] transition-colors"
+                        title={t('admin.dashboard.viewArtistCardTitle', 'View Artist Card')}
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -1321,8 +1327,8 @@ const AdminDashboard = () => {
                         <button
                           onClick={() => handleApproveArtist(artist.id)}
                           disabled={actionLoading === `approve-artist-${artist.id}`}
-                          className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-blue-400 disabled:opacity-50"
-                          title="Approve"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-blue-600 dark:text-blue-400 disabled:opacity-50"
+                          title={t('admin.dashboard.approveTitle', 'Approve')}
                         >
                           {actionLoading === `approve-artist-${artist.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
                         </button>
@@ -1330,8 +1336,8 @@ const AdminDashboard = () => {
                         <button
                           onClick={() => handleUnapproveArtist(artist.id)}
                           disabled={actionLoading === `unapprove-artist-${artist.id}`}
-                          className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-orange-400 disabled:opacity-50"
-                          title="Unapprove"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-orange-600 dark:text-orange-400 disabled:opacity-50"
+                          title={t('admin.dashboard.unapproveTitle', 'Unapprove')}
                         >
                           {actionLoading === `unapprove-artist-${artist.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
                         </button>
@@ -1340,7 +1346,7 @@ const AdminDashboard = () => {
                         <button
                           onClick={() => handleVerifyUser(artist.user_id || artist.id, 'artist')}
                           disabled={actionLoading === `verify-${artist.user_id || artist.id}`}
-                          className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-green-400 disabled:opacity-50"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-green-600 dark:text-green-400 disabled:opacity-50"
                           title={t('admin.dashboard.verify')}
                         >
                           {actionLoading === `verify-${artist.user_id || artist.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
@@ -1349,7 +1355,7 @@ const AdminDashboard = () => {
                         <button
                           onClick={() => handleUnverifyUser(artist.user_id || artist.id)}
                           disabled={actionLoading === `unverify-${artist.user_id || artist.id}`}
-                          className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-red-400 disabled:opacity-50"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-red-600 dark:text-red-400 disabled:opacity-50"
                           title={t('admin.dashboard.unverify') || 'Unverify'}
                         >
                           {actionLoading === `unverify-${artist.user_id || artist.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
@@ -1374,13 +1380,13 @@ const AdminDashboard = () => {
         headers: { 'Authorization': `Bearer ${session?.access_token}` }
       });
       if (res.ok) {
-        toast.success('Vendor approved');
+        toast.success(t('admin.dashboard.vendorApproved', 'Vendor approved'));
         setVendors(prev => prev.map(v => v.id === vendorId ? { ...v, is_approved: true } : v));
       } else {
-        toast.error('Failed to approve vendor');
+        toast.error(t('admin.dashboard.failedToApproveVendor', 'Failed to approve vendor'));
       }
     } catch {
-      toast.error('Failed to approve vendor');
+      toast.error(t('admin.dashboard.failedToApproveVendor', 'Failed to approve vendor'));
     } finally {
       setActionLoading(null);
     }
@@ -1394,13 +1400,13 @@ const AdminDashboard = () => {
         headers: { 'Authorization': `Bearer ${session?.access_token}` }
       });
       if (res.ok) {
-        toast.success('Vendor unapproved');
+        toast.success(t('admin.dashboard.vendorUnapproved', 'Vendor unapproved'));
         setVendors(prev => prev.map(v => v.id === vendorId ? { ...v, is_approved: false } : v));
       } else {
-        toast.error('Failed to unapprove vendor');
+        toast.error(t('admin.dashboard.failedToUnapproveVendor', 'Failed to unapprove vendor'));
       }
     } catch {
-      toast.error('Failed to unapprove vendor');
+      toast.error(t('admin.dashboard.failedToUnapproveVendor', 'Failed to unapprove vendor'));
     } finally {
       setActionLoading(null);
     }
@@ -1414,13 +1420,13 @@ const AdminDashboard = () => {
         headers: { 'Authorization': `Bearer ${session?.access_token}` }
       });
       if (res.ok) {
-        toast.success('Business approved');
+        toast.success(t('admin.dashboard.businessApproved', 'Business approved'));
         setBusinesses(prev => prev.map(b => b.id === businessId ? { ...b, is_approved: true } : b));
       } else {
-        toast.error('Failed to approve business');
+        toast.error(t('admin.dashboard.failedToApproveBusiness', 'Failed to approve business'));
       }
     } catch {
-      toast.error('Failed to approve business');
+      toast.error(t('admin.dashboard.failedToApproveBusiness', 'Failed to approve business'));
     } finally {
       setActionLoading(null);
     }
@@ -1434,13 +1440,13 @@ const AdminDashboard = () => {
         headers: { 'Authorization': `Bearer ${session?.access_token}` }
       });
       if (res.ok) {
-        toast.success('Business unapproved');
+        toast.success(t('admin.dashboard.businessUnapproved', 'Business unapproved'));
         setBusinesses(prev => prev.map(b => b.id === businessId ? { ...b, is_approved: false } : b));
       } else {
-        toast.error('Failed to unapprove business');
+        toast.error(t('admin.dashboard.failedToUnapproveBusiness', 'Failed to unapprove business'));
       }
     } catch {
-      toast.error('Failed to unapprove business');
+      toast.error(t('admin.dashboard.failedToUnapproveBusiness', 'Failed to unapprove business'));
     } finally {
       setActionLoading(null);
     }
@@ -1454,13 +1460,13 @@ const AdminDashboard = () => {
         headers: { 'Authorization': `Bearer ${session?.access_token}` }
       });
       if (res.ok) {
-        toast.success('Artist approved');
+        toast.success(t('admin.dashboard.artistApproved', 'Artist approved'));
         setArtists(prev => prev.map(a => a.id === artistId ? { ...a, is_approved: true } : a));
       } else {
-        toast.error('Failed to approve artist');
+        toast.error(t('admin.dashboard.failedToApproveArtist', 'Failed to approve artist'));
       }
     } catch {
-      toast.error('Failed to approve artist');
+      toast.error(t('admin.dashboard.failedToApproveArtist', 'Failed to approve artist'));
     } finally {
       setActionLoading(null);
     }
@@ -1474,47 +1480,47 @@ const AdminDashboard = () => {
         headers: { 'Authorization': `Bearer ${session?.access_token}` }
       });
       if (res.ok) {
-        toast.success('Artist unapproved');
+        toast.success(t('admin.dashboard.artistUnapproved', 'Artist unapproved'));
         setArtists(prev => prev.map(a => a.id === artistId ? { ...a, is_approved: false } : a));
       } else {
-        toast.error('Failed to unapprove artist');
+        toast.error(t('admin.dashboard.failedToUnapproveArtist', 'Failed to unapprove artist'));
       }
     } catch {
-      toast.error('Failed to unapprove artist');
+      toast.error(t('admin.dashboard.failedToUnapproveArtist', 'Failed to unapprove artist'));
     } finally {
       setActionLoading(null);
     }
   };
 
   const VendorsTab = () => (
-    <div className="bg-[#111111] border border-white/10 rounded-xl overflow-hidden flex flex-col">
-      <div className="p-4 lg:p-6 border-b border-white/10 bg-[#141414] shrink-0">
+    <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl overflow-hidden flex flex-col">
+      <div className="p-4 lg:p-6 border-b border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#141414] shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <h3 className="text-lg font-semibold text-white">{t('admin.dashboard.vendorManagement') || 'Vendor Management'}</h3>
-            <span className="text-xs text-gray-500 font-mono">({filteredVendors.length} vendors)</span>
+            <h3 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('admin.dashboard.vendorManagement', 'Vendor Management')}</h3>
+            <span className="text-xs text-gray-500 font-mono">({t('admin.dashboard.vendorsCount', '{{count}} vendors', { count: filteredVendors.length })})</span>
           </div>
           <button
             onClick={() => navigate('/admin/vendors')}
-            className="text-sm text-[#d3da0c] hover:underline"
+            className="text-sm text-[#233818] dark:text-[#d3da0c] hover:underline"
           >
-            {t('admin.dashboard.fullManagement') || 'Full Management →'}
+            {t('admin.dashboard.fullManagement', 'Full Management →')}
           </button>
         </div>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
           <input
             type="text"
-            placeholder="Search vendors by business name, category, or email..."
+            placeholder={t('admin.dashboard.searchVendorsPlaceholder', 'Search vendors by business name, category, or email...')}
             value={vendorSearch}
             onChange={(e) => setVendorSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
+            className="w-full pl-9 pr-4 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
           />
         </div>
       </div>
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
+          <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
         </div>
       ) : filteredVendors.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
@@ -1525,41 +1531,41 @@ const AdminDashboard = () => {
       ) : (
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100dvh-280px)] scrollbar-thin">
           <table className="w-full border-collapse">
-            <thead className="bg-[#181818] sticky top-0 z-10 border-b border-white/10 shadow-xs">
+            <thead className="bg-neutral-100 dark:bg-[#181818] sticky top-0 z-10 border-b border-black/10 dark:border-white/10 shadow-xs">
               <tr>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.vendor') || 'Vendor'}</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.category') || 'Category'}</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.status')}</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.approval') || 'Approval'}</th>
-                <th className="text-right text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.actions')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.vendor') || 'Vendor'}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.category') || 'Category'}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.status')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.approval') || 'Approval'}</th>
+                <th className="text-right text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {filteredVendors.map((vendor) => (
-                <tr key={vendor.id} className="border-b border-white/5 hover:bg-white/5">
+                <tr key={vendor.id} className="border-b border-black/5 dark:border-white/5 hover:bg-black/[0.03] dark:hover:bg-white/5">
                   <td className="p-3 lg:p-4">
                     <div
                       onClick={() => openEntityModal('vendor', vendor.id)}
                       className="cursor-pointer group"
-                      title="Click to view vendor card"
+                      title={t('admin.dashboard.viewVendorCardTooltip', 'Click to view vendor card')}
                     >
-                      <p className="text-white font-medium group-hover:text-[#d3da0c] transition-colors flex items-center gap-1.5">
+                      <p className="text-[#020b00] dark:text-white font-medium group-hover:text-[#233818] dark:group-hover:text-[#d3da0c] transition-colors flex items-center gap-1.5">
                         {vendor.business_name || '-'}
-                        <Eye className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#d3da0c] transition-opacity" />
+                        <Eye className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#233818] dark:text-[#d3da0c] transition-opacity" />
                       </p>
                     </div>
                   </td>
-                  <td className="p-3 lg:p-4 text-gray-400">{vendor.category || vendor.vendor_type || '-'}</td>
+                  <td className="p-3 lg:p-4 text-gray-600 dark:text-gray-400">{vendor.category || vendor.vendor_type || '-'}</td>
                   <td className="p-3 lg:p-4">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      vendor.is_verified ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'
+                      vendor.is_verified ? 'bg-green-500/15 text-green-700 dark:text-green-400' : 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-400'
                     }`}>
                       {vendor.is_verified ? t('admin.dashboard.verified') : t('admin.dashboard.pending')}
                     </span>
                   </td>
                   <td className="p-3 lg:p-4">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      vendor.is_approved ? 'bg-blue-500/20 text-blue-400' : 'bg-orange-500/20 text-orange-400'
+                      vendor.is_approved ? 'bg-blue-500/15 text-blue-700 dark:text-blue-400' : 'bg-orange-500/15 text-orange-700 dark:text-orange-400'
                     }`}>
                       {vendor.is_approved ? (t('admin.dashboard.approved') || 'Approved') : (t('admin.dashboard.notApproved') || 'Not Approved')}
                     </span>
@@ -1568,8 +1574,8 @@ const AdminDashboard = () => {
                     <div className="flex items-center justify-end gap-2">
                       <button
                         onClick={() => openEntityModal('vendor', vendor.id)}
-                        className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-gray-400 hover:text-[#d3da0c] transition-colors"
-                        title="View Vendor Card"
+                        className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-gray-500 dark:text-gray-400 hover:text-[#233818] dark:hover:text-[#d3da0c] transition-colors"
+                        title={t('admin.dashboard.viewVendorCardTitle', 'View Vendor Card')}
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -1577,8 +1583,8 @@ const AdminDashboard = () => {
                         <button
                           onClick={() => handleApproveVendor(vendor.id)}
                           disabled={actionLoading === `approve-vendor-${vendor.id}`}
-                          className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-green-400 disabled:opacity-50"
-                          title="Approve vendor"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-green-600 dark:text-green-400 disabled:opacity-50"
+                          title={t('admin.dashboard.approveVendorTitle', 'Approve vendor')}
                         >
                           {actionLoading === `approve-vendor-${vendor.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                         </button>
@@ -1586,8 +1592,8 @@ const AdminDashboard = () => {
                         <button
                           onClick={() => handleUnapproveVendor(vendor.id)}
                           disabled={actionLoading === `unapprove-vendor-${vendor.id}`}
-                          className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-orange-400 disabled:opacity-50"
-                          title="Unapprove vendor"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-orange-600 dark:text-orange-400 disabled:opacity-50"
+                          title={t('admin.dashboard.unapproveVendorTitle', 'Unapprove vendor')}
                         >
                           {actionLoading === `unapprove-vendor-${vendor.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Ban className="w-4 h-4" />}
                         </button>
@@ -1604,34 +1610,34 @@ const AdminDashboard = () => {
   );
 
   const EventsTab = () => (
-    <div className="bg-[#111111] border border-white/10 rounded-xl overflow-hidden flex flex-col">
-      <div className="p-4 lg:p-6 border-b border-white/10 bg-[#141414] shrink-0">
+    <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl overflow-hidden flex flex-col">
+      <div className="p-4 lg:p-6 border-b border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#141414] shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <h3 className="text-lg font-semibold text-white">{t('admin.dashboard.eventManagement')}</h3>
-            <span className="text-xs text-gray-500 font-mono">({filteredEvents.length} events)</span>
+            <h3 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('admin.dashboard.eventManagement')}</h3>
+            <span className="text-xs text-gray-500 font-mono">({t('admin.dashboard.eventsCount', '{{count}} events', { count: filteredEvents.length })})</span>
           </div>
           <button
             onClick={() => navigate('/admin/events')}
-            className="text-sm text-[#d3da0c] hover:underline"
+            className="text-sm text-[#233818] dark:text-[#d3da0c] hover:underline"
           >
-            {t('admin.dashboard.fullManagement') || 'Full Management →'}
+            {t('admin.dashboard.fullManagement', 'Full Management →')}
           </button>
         </div>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
           <input
             type="text"
-            placeholder="Search events by title or status..."
+            placeholder={t('admin.dashboard.searchEventsPlaceholder', 'Search events by title or status...')}
             value={eventSearch}
             onChange={(e) => setEventSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
+            className="w-full pl-9 pr-4 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
           />
         </div>
       </div>
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
+          <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
         </div>
       ) : filteredEvents.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
@@ -1642,26 +1648,26 @@ const AdminDashboard = () => {
       ) : (
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100dvh-280px)] scrollbar-thin">
           <table className="w-full border-collapse">
-            <thead className="bg-[#181818] sticky top-0 z-10 border-b border-white/10 shadow-xs">
+            <thead className="bg-neutral-100 dark:bg-[#181818] sticky top-0 z-10 border-b border-black/10 dark:border-white/10 shadow-xs">
               <tr>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">Event</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">Date</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.status')}</th>
-                <th className="text-right text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.actions')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.eventCol', 'Event')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.dateCol', 'Date')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.status')}</th>
+                <th className="text-right text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {filteredEvents.map((event) => (
-                <tr key={event.id} className="border-b border-white/5 hover:bg-white/5">
-                  <td className="p-3 lg:p-4 text-white font-medium">{event.title}</td>
-                  <td className="p-3 lg:p-4 text-gray-400">
+                <tr key={event.id} className="border-b border-black/5 dark:border-white/5 hover:bg-black/[0.03] dark:hover:bg-white/5">
+                  <td className="p-3 lg:p-4 text-[#020b00] dark:text-white font-medium">{event.title}</td>
+                  <td className="p-3 lg:p-4 text-gray-600 dark:text-gray-400">
                     {event.start_date ? new Date(event.start_date).toLocaleDateString() : '-'}
                   </td>
                   <td className="p-3 lg:p-4">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      event.status === 'approved' ? 'bg-green-500/20 text-green-400' :
-                      event.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400' :
-                        'bg-gray-500/20 text-gray-400'
+                      event.status === 'approved' ? 'bg-green-500/15 text-green-700 dark:text-green-400' :
+                      event.status === 'pending' ? 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-400' :
+                        'bg-gray-500/15 text-gray-700 dark:text-gray-400'
                     }`}>
                       {event.status || t('admin.dashboard.statusDraft')}
                     </span>
@@ -1672,7 +1678,7 @@ const AdminDashboard = () => {
                         <button
                           onClick={() => handleApproveEvent(event.id)}
                           disabled={actionLoading === `approve-event-${event.id}`}
-                          className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-green-400 disabled:opacity-50"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-green-600 dark:text-green-400 disabled:opacity-50"
                         >
                           {actionLoading === `approve-event-${event.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                         </button>
@@ -1680,7 +1686,7 @@ const AdminDashboard = () => {
                       <button
                         onClick={() => handleRejectEvent(event.id)}
                         disabled={actionLoading === `reject-event-${event.id}`}
-                        className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-red-400 disabled:opacity-50"
+                        className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px] text-red-600 dark:text-red-400 disabled:opacity-50"
                       >
                         {actionLoading === `reject-event-${event.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                       </button>
@@ -1697,18 +1703,18 @@ const AdminDashboard = () => {
 
   // Bookings Tab
   const BookingsTab = () => (
-    <div className="bg-[#111111] border border-white/10 rounded-xl overflow-hidden flex flex-col">
-      <div className="p-4 lg:p-6 border-b border-white/10 bg-[#141414] shrink-0">
+    <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl overflow-hidden flex flex-col">
+      <div className="p-4 lg:p-6 border-b border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#141414] shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <h3 className="text-lg font-semibold text-white">{t('admin.dashboard.bookingManagement') || 'Booking Management'}</h3>
-            <span className="text-xs text-gray-500 font-mono">({filteredBookings.length} bookings)</span>
+            <h3 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('admin.dashboard.bookingManagement', 'Booking Management')}</h3>
+            <span className="text-xs text-gray-500 font-mono">({t('admin.dashboard.bookingsCount', '{{count}} bookings', { count: filteredBookings.length })})</span>
           </div>
           <button
             onClick={() => navigate('/admin/bookings')}
-            className="text-sm text-[#d3da0c] hover:underline"
+            className="text-sm text-[#233818] dark:text-[#d3da0c] hover:underline"
           >
-            {t('admin.dashboard.fullManagement') || 'Full Management →'}
+            {t('admin.dashboard.fullManagement', 'Full Management →')}
           </button>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
@@ -1716,85 +1722,85 @@ const AdminDashboard = () => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
             <input
               type="text"
-              placeholder="Search bookings by event, artist, requester, or city..."
+              placeholder={t('admin.dashboard.searchBookingsPlaceholder', 'Search bookings by event, artist, requester, or city...')}
               value={bookingSearch}
               onChange={(e) => setBookingSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
+              className="w-full pl-9 pr-4 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
             />
           </div>
           <select
             value={bookingStatusFilter}
             onChange={(e) => setBookingStatusFilter(e.target.value)}
-            className="px-3 py-2 bg-[#1a1a1a] border border-white/10 rounded-lg text-white text-sm"
+            className="px-3 py-2 bg-neutral-100 dark:bg-[#1a1a1a] border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white text-sm"
           >
-            <option value="">All Statuses</option>
-            <option value="pending">Pending</option>
-            <option value="accepted">Accepted</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="completed">Completed</option>
-            <option value="rejected">Rejected</option>
-            <option value="cancelled">Cancelled</option>
+            <option value="">{t('admin.dashboard.allStatuses', 'All Statuses')}</option>
+            <option value="pending">{t('admin.dashboard.bookingStatusPending', 'Pending')}</option>
+            <option value="accepted">{t('admin.dashboard.bookingStatusAccepted', 'Accepted')}</option>
+            <option value="confirmed">{t('admin.dashboard.bookingStatusConfirmed', 'Confirmed')}</option>
+            <option value="completed">{t('admin.dashboard.bookingStatusCompleted', 'Completed')}</option>
+            <option value="rejected">{t('admin.dashboard.bookingStatusRejected', 'Rejected')}</option>
+            <option value="cancelled">{t('admin.dashboard.bookingStatusCancelled', 'Cancelled')}</option>
           </select>
         </div>
       </div>
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
+          <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
         </div>
       ) : filteredBookings.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
           <Briefcase className="w-12 h-12 mx-auto mb-3 opacity-50" />
-          <p>No bookings found</p>
-          <p className="text-sm mt-1">Bookings between clients and artists will appear here</p>
+          <p>{t('admin.dashboard.noBookingsFound', 'No bookings found')}</p>
+          <p className="text-sm mt-1">{t('admin.dashboard.bookingsWillAppear', 'Bookings between clients and artists will appear here')}</p>
         </div>
       ) : (
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100dvh-280px)] scrollbar-thin">
           <table className="w-full border-collapse">
-            <thead className="bg-[#181818] sticky top-0 z-10 border-b border-white/10 shadow-xs">
+            <thead className="bg-neutral-100 dark:bg-[#181818] sticky top-0 z-10 border-b border-black/10 dark:border-white/10 shadow-xs">
               <tr>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">Event / Purpose</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">Artist</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">Client / Requester</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">Date & City</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">Budget / Price</th>
-                <th className="text-left text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">Status</th>
-                <th className="text-right text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">Actions</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.colEventPurpose', 'Event / Purpose')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.artistCol', 'Artist')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.colClientRequester', 'Client / Requester')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.colDateCity', 'Date & City')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.colBudgetPrice', 'Budget / Price')}</th>
+                <th className="text-left text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.status')}</th>
+                <th className="text-right text-gray-600 dark:text-gray-400 text-xs font-medium p-3 whitespace-nowrap lg:text-sm lg:p-4">{t('admin.dashboard.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {filteredBookings.map((b) => (
-                <tr key={b.id} className="border-b border-white/5 hover:bg-white/5">
+                <tr key={b.id} className="border-b border-black/5 dark:border-white/5 hover:bg-black/[0.03] dark:hover:bg-white/5">
                   <td className="p-3 lg:p-4">
-                    <p className="text-white font-medium">{b.event_name || 'Booking Request'}</p>
-                    <p className="text-gray-500 text-xs">{b.event_type || 'Gig'} {b.duration_hours ? `• ${b.duration_hours}h` : ''}</p>
+                    <p className="text-[#020b00] dark:text-white font-medium">{b.event_name || t('admin.dashboard.bookingRequestFallback', 'Booking Request')}</p>
+                    <p className="text-gray-500 text-xs">{b.event_type || t('admin.dashboard.gigFallback', 'Gig')} {b.duration_hours ? `• ${b.duration_hours}h` : ''}</p>
                   </td>
                   <td className="p-3 lg:p-4">
                     {b.artist_id ? (
                       <button
                         onClick={() => openEntityModal('artist', b.artist_id!)}
-                        className="text-[#d3da0c] hover:underline font-medium text-sm text-left flex items-center gap-1 group"
+                        className="text-[#233818] dark:text-[#d3da0c] hover:underline font-medium text-sm text-left flex items-center gap-1 group"
                       >
-                        {b.artist_name || 'View Artist'}
+                        {b.artist_name || t('admin.dashboard.viewArtistFallback', 'View Artist')}
                         <Eye className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                       </button>
                     ) : (
-                      <span className="text-gray-400 text-sm">{b.artist_name || '-'}</span>
+                      <span className="text-gray-600 dark:text-gray-400 text-sm">{b.artist_name || '-'}</span>
                     )}
                   </td>
                   <td className="p-3 lg:p-4">
                     {b.requester_id ? (
                       <button
                         onClick={() => openEntityModal('user', b.requester_id!)}
-                        className="text-white hover:text-[#d3da0c] text-sm text-left flex items-center gap-1 group transition-colors"
+                        className="text-[#020b00] dark:text-white hover:text-[#233818] dark:hover:text-[#d3da0c] text-sm text-left flex items-center gap-1 group transition-colors"
                       >
-                        {b.requester_name || 'View Requester'}
-                        <Eye className="w-3 h-3 opacity-0 group-hover:opacity-100 text-[#d3da0c] transition-opacity" />
+                        {b.requester_name || t('admin.dashboard.viewRequesterFallback', 'View Requester')}
+                        <Eye className="w-3 h-3 opacity-0 group-hover:opacity-100 text-[#233818] dark:text-[#d3da0c] transition-opacity" />
                       </button>
                     ) : (
-                      <span className="text-gray-400 text-sm">{b.requester_name || '-'}</span>
+                      <span className="text-gray-600 dark:text-gray-400 text-sm">{b.requester_name || '-'}</span>
                     )}
                   </td>
-                  <td className="p-3 lg:p-4 text-sm text-gray-400">
+                  <td className="p-3 lg:p-4 text-sm text-gray-600 dark:text-gray-400">
                     <p>{b.event_date ? new Date(b.event_date).toLocaleDateString() : '-'}</p>
                     {b.event_city && (
                       <span className="inline-flex items-center gap-1 text-xs text-gray-500 mt-0.5">
@@ -1802,15 +1808,15 @@ const AdminDashboard = () => {
                       </span>
                     )}
                   </td>
-                  <td className="p-3 lg:p-4 text-sm font-semibold text-white">
+                  <td className="p-3 lg:p-4 text-sm font-semibold text-[#020b00] dark:text-white">
                     ¥{(b.agreed_price || b.budget || 0).toLocaleString()}
                   </td>
                   <td className="p-3 lg:p-4">
                     <span className={`px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wider ${
-                      b.status?.toLowerCase() === 'accepted' || b.status?.toLowerCase() === 'confirmed' ? 'bg-green-500/20 text-green-400' :
-                      b.status?.toLowerCase() === 'completed' ? 'bg-blue-500/20 text-blue-400' :
-                      b.status?.toLowerCase() === 'rejected' || b.status?.toLowerCase() === 'cancelled' ? 'bg-red-500/20 text-red-400' :
-                      'bg-yellow-500/20 text-yellow-400'
+                      b.status?.toLowerCase() === 'accepted' || b.status?.toLowerCase() === 'confirmed' ? 'bg-green-500/15 text-green-700 dark:text-green-400' :
+                      b.status?.toLowerCase() === 'completed' ? 'bg-blue-500/15 text-blue-700 dark:text-blue-400' :
+                      b.status?.toLowerCase() === 'rejected' || b.status?.toLowerCase() === 'cancelled' ? 'bg-red-500/15 text-red-700 dark:text-red-400' :
+                      'bg-yellow-500/15 text-yellow-700 dark:text-yellow-400'
                     }`}>
                       {b.status}
                     </span>
@@ -1822,19 +1828,19 @@ const AdminDashboard = () => {
                           <button
                             onClick={() => handleUpdateBookingStatus(b.id, 'ACCEPTED')}
                             disabled={actionLoading === `booking-accepted-${b.id}`}
-                            className="p-1.5 hover:bg-white/10 rounded-lg text-green-400 hover:text-green-300 disabled:opacity-50"
-                            title="Accept Booking"
+                            className="p-1.5 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 disabled:opacity-50"
+                            title={t('admin.dashboard.acceptBookingTitle', 'Accept Booking')}
                           >
                             {actionLoading === `booking-accepted-${b.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                           </button>
                           <button
                             onClick={() => {
-                              const reason = prompt('Enter rejection reason:');
+                              const reason = prompt(t('admin.dashboard.enterRejectionReasonPrompt', 'Enter rejection reason:'));
                               if (reason) handleUpdateBookingStatus(b.id, 'REJECTED', reason);
                             }}
                             disabled={actionLoading === `booking-rejected-${b.id}`}
-                            className="p-1.5 hover:bg-white/10 rounded-lg text-red-400 hover:text-red-300 disabled:opacity-50"
-                            title="Reject Booking"
+                            className="p-1.5 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 disabled:opacity-50"
+                            title={t('admin.dashboard.rejectBookingTitle', 'Reject Booking')}
                           >
                             {actionLoading === `booking-rejected-${b.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
                           </button>
@@ -1843,13 +1849,13 @@ const AdminDashboard = () => {
                       {b.status?.toLowerCase() !== 'cancelled' && b.status?.toLowerCase() !== 'completed' && b.status?.toLowerCase() !== 'rejected' && (
                         <button
                           onClick={() => {
-                            if (confirm('Are you sure you want to cancel this booking?')) {
+                            if (confirm(t('admin.dashboard.confirmCancelBooking', 'Are you sure you want to cancel this booking?'))) {
                               handleUpdateBookingStatus(b.id, 'CANCELLED');
                             }
                           }}
                           disabled={actionLoading === `booking-cancelled-${b.id}`}
-                          className="p-1.5 hover:bg-white/10 rounded-lg text-yellow-400 hover:text-yellow-300 disabled:opacity-50"
-                          title="Cancel Booking"
+                          className="p-1.5 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg text-yellow-600 dark:text-yellow-400 hover:text-yellow-700 dark:hover:text-yellow-300 disabled:opacity-50"
+                          title={t('admin.dashboard.cancelBookingTitle', 'Cancel Booking')}
                         >
                           {actionLoading === `booking-cancelled-${b.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Ban className="w-4 h-4" />}
                         </button>
@@ -1866,13 +1872,13 @@ const AdminDashboard = () => {
   );
 
   const PaymentsTabContent = () => (
-    <div className="bg-[#111111] border border-white/10 rounded-xl overflow-hidden flex flex-col">
-      <div className="p-4 lg:p-6 border-b border-white/10 bg-[#141414] shrink-0">
-        <h3 className="text-lg font-semibold text-white">{t('admin.dashboard.paymentManagement')}</h3>
+    <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl overflow-hidden flex flex-col">
+      <div className="p-4 lg:p-6 border-b border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#141414] shrink-0">
+        <h3 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('admin.dashboard.paymentManagement')}</h3>
       </div>
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
+          <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
         </div>
       ) : payouts.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
@@ -1883,15 +1889,15 @@ const AdminDashboard = () => {
       ) : (
         <div className="p-4 lg:p-6 space-y-3 overflow-y-auto max-h-[calc(100dvh-280px)] scrollbar-thin">
           {payouts.map((payout) => (
-            <div key={payout.id} className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
+            <div key={payout.id} className="flex items-center justify-between p-4 bg-black/[0.03] dark:bg-white/5 rounded-lg">
               <div>
-                <p className="text-white font-medium">{payout.business}</p>
-                <p className="text-gray-400 text-sm">¥{payout.amount?.toLocaleString()}</p>
+                <p className="text-[#020b00] dark:text-white font-medium">{payout.business}</p>
+                <p className="text-gray-600 dark:text-gray-400 text-sm">¥{payout.amount?.toLocaleString()}</p>
               </div>
               <button
                 onClick={() => handleProcessPayout(payout.id)}
                 disabled={actionLoading === `payout-${payout.id}`}
-                className="px-4 py-2 bg-green-500/20 text-green-400 rounded-lg hover:bg-green-500/30 disabled:opacity-50 flex items-center gap-2"
+                className="px-4 py-2 bg-green-500/15 text-green-700 dark:text-green-400 rounded-lg hover:bg-green-500/25 disabled:opacity-50 flex items-center gap-2"
               >
                 {actionLoading === `payout-${payout.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                 {t('admin.dashboard.process')}
@@ -1959,18 +1965,18 @@ const AdminDashboard = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-[#020b00]">
+    <div className="min-h-dvh bg-neutral-50 dark:bg-[#020b00] text-[#020b00] dark:text-white transition-colors">
       {/* Page Header */}
       <div className="px-4 pt-6 pb-2 lg:px-8 lg:pt-8">
         <div className="flex items-start justify-between gap-4 mb-4">
           <div>
-            <h1 className="text-2xl font-bold text-white lg:text-4xl tracking-tight">{getTabTitle()}</h1>
-            <p className="text-gray-500 mt-1 text-sm">{getTabSubtitle()}</p>
+            <h1 className="text-2xl font-bold text-[#020b00] dark:text-white lg:text-4xl tracking-tight">{getTabTitle()}</h1>
+            <p className="text-gray-600 dark:text-gray-500 mt-1 text-sm">{getTabSubtitle()}</p>
           </div>
           <button
             onClick={loadDashboardData}
             disabled={isLoading}
-            className="flex items-center gap-2 px-4 py-2 bg-white/[0.05] border border-white/[0.08] rounded-xl text-gray-400 hover:text-white hover:bg-white/[0.08] transition-all disabled:opacity-50 text-sm shrink-0"
+            className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-white/[0.05] border border-black/10 dark:border-white/[0.08] rounded-xl text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/[0.08] transition-all disabled:opacity-50 text-sm shrink-0 shadow-sm dark:shadow-none"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">{t('admin.dashboard.refresh')}</span>
@@ -1979,7 +1985,7 @@ const AdminDashboard = () => {
       </div>
 
       {/* Sticky Tab Navigation Bar */}
-      <div className="sticky top-0 z-30 bg-[#020b00]/95 backdrop-blur-md px-4 py-3 lg:px-8 border-y border-white/[0.08] shadow-md">
+      <div className="sticky top-0 z-30 bg-white/95 dark:bg-[#020b00]/95 backdrop-blur-md px-4 py-3 lg:px-8 border-y border-black/10 dark:border-white/[0.08] shadow-sm dark:shadow-md">
         <div className="flex overflow-x-auto gap-1.5 hide-scrollbar py-0.5">
           <TabButton active={activeTab === 'overview'} onClick={() => setActiveTab('overview')} icon={BarChart3} label={t('admin.dashboard.overview')} />
           <TabButton active={activeTab === 'users'} onClick={() => setActiveTab('users')} icon={Users} label={t('admin.dashboard.users')} />
@@ -2000,55 +2006,55 @@ const AdminDashboard = () => {
 
       {/* {t('admin.dashboard.addAdmin')} Modal */}
       {showAddAdminModal && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[80]">
-          <div className="bg-[#111111] border border-white/10 rounded-xl p-4 w-full max-w-md mx-4 lg:p-6">
+        <div className="fixed inset-0 bg-black/70 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80]">
+          <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-xl p-4 w-full max-w-md mx-4 lg:p-6 shadow-2xl">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-semibold text-white">{t('admin.dashboard.createNewAdmin')}</h3>
+              <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('admin.dashboard.createNewAdmin')}</h3>
               <button 
                 onClick={() => setShowAddAdminModal(false)}
-                className="p-2 hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px]"
+                className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg min-w-[36px] min-h-[36px]"
               >
-                <X className="w-5 h-5 text-gray-400" />
+                <X className="w-5 h-5 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
             <form onSubmit={handleCreateAdmin} className="space-y-4">
               <div>
-                <label className="block text-gray-400 text-sm mb-2">{t('admin.dashboard.emailLabel')}</label>
+                <label className="block text-gray-600 dark:text-gray-400 text-sm mb-2">{t('admin.dashboard.emailLabel')}</label>
                 <input
                   type="email"
                   value={newAdmin.email}
                   onChange={(e) => setNewAdmin({...newAdmin, email: e.target.value})}
-                  className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:border-[#d3da0c] focus:outline-none"
+                  className="w-full px-4 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none"
                   required
                 />
               </div>
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
                 <div>
-                  <label className="block text-gray-400 text-sm mb-2">{t('admin.dashboard.firstName')}</label>
+                  <label className="block text-gray-600 dark:text-gray-400 text-sm mb-2">{t('admin.dashboard.firstName')}</label>
                   <input
                     type="text"
                     value={newAdmin.first_name}
                     onChange={(e) => setNewAdmin({...newAdmin, first_name: e.target.value})}
-                    className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:border-[#d3da0c] focus:outline-none"
+                    className="w-full px-4 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-gray-400 text-sm mb-2">{t('admin.dashboard.lastName')}</label>
+                  <label className="block text-gray-600 dark:text-gray-400 text-sm mb-2">{t('admin.dashboard.lastName')}</label>
                   <input
                     type="text"
                     value={newAdmin.last_name}
                     onChange={(e) => setNewAdmin({...newAdmin, last_name: e.target.value})}
-                    className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:border-[#d3da0c] focus:outline-none"
+                    className="w-full px-4 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-gray-400 text-sm mb-2">{t('admin.dashboard.passwordLabel')}</label>
+                <label className="block text-gray-600 dark:text-gray-400 text-sm mb-2">{t('admin.dashboard.passwordLabel')}</label>
                 <input
                   type="password"
                   value={newAdmin.password}
                   onChange={(e) => setNewAdmin({...newAdmin, password: e.target.value})}
-                  className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:border-[#d3da0c] focus:outline-none"
+                  className="w-full px-4 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none"
                   required
                 />
               </div>

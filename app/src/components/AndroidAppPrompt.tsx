@@ -69,21 +69,21 @@ export default function AndroidAppPrompt() {
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-            className="fixed inset-x-0 bottom-0 z-[85] bg-[#0f0f0f] rounded-t-2xl border-t border-white/10 shadow-[0_-20px_60px_rgba(0,0,0,0.6)] max-h-[88dvh] overflow-y-auto"
+            className="fixed inset-x-0 bottom-0 z-[85] bg-white dark:bg-[#0f0f0f] text-[#020b00] dark:text-white rounded-t-2xl border-t border-black/10 dark:border-white/10 shadow-[0_-20px_60px_rgba(0,0,0,0.2)] dark:shadow-[0_-20px_60px_rgba(0,0,0,0.6)] max-h-[88dvh] overflow-y-auto"
             style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mt-3" />
+            <div className="w-12 h-1.5 bg-black/15 dark:bg-white/20 rounded-full mx-auto mt-3" />
 
             <div className="px-6 pt-5 pb-9 max-w-md mx-auto text-center">
               <div className="w-16 h-16 rounded-2xl bg-[#d3da0c] flex items-center justify-center mx-auto mb-4">
                 <Smartphone className="w-8 h-8 text-black" />
               </div>
 
-              <h2 className="text-xl font-bold text-white mb-1.5">
+              <h2 className="text-xl font-bold text-[#020b00] dark:text-white mb-1.5">
                 {t('androidPrompt.title') || 'Get the Sound It Android App'}
               </h2>
-              <p className="text-gray-400 text-sm mb-6">
+              <p className="text-gray-600 dark:text-gray-400 text-sm mb-6">
                 {t('androidPrompt.subtitle') || 'Faster experience with push notifications and instant checkout.'}
               </p>
 
@@ -102,7 +102,7 @@ export default function AndroidAppPrompt() {
                 <motion.button
                   whileTap={{ scale: 0.97 }}
                   onClick={handleDismiss}
-                  className="w-full py-4 bg-white/5 text-white font-medium rounded-2xl hover:bg-white/10 transition-colors"
+                  className="w-full py-4 bg-black/5 dark:bg-white/5 text-[#020b00] dark:text-white font-medium rounded-2xl hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
                 >
                   {t('androidPrompt.maybeLater') || 'Maybe Later'}
                 </motion.button>
@@ -111,7 +111,7 @@ export default function AndroidAppPrompt() {
 
             <button
               onClick={handleDismiss}
-              className="absolute top-4 right-4 p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+              className="absolute top-4 right-4 p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white transition-colors"
               aria-label={t('androidPrompt.close') || 'Close'}
             >
               <X className="w-5 h-5" />

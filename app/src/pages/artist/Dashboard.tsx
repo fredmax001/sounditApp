@@ -113,11 +113,11 @@ const ArtistDashboard = () => {
     const acceptedExtensions = role === 'Photographer' ? ['.jpg', '.jpeg', '.png', '.webp'] : role === 'Dancer' || role === 'MC' ? ['.mp4', '.mov', '.webm'] : ['.mp3', '.m4a', '.wav'];
     const extension = `.${file.name.split('.').pop()?.toLowerCase() || ''}`;
     if (expectedKind && (!file.type.startsWith(expectedKind) || !acceptedExtensions.includes(extension))) {
-      setPortfolioError(`Choose a supported ${expectedKind.slice(0, -1)} file for this category.`); return;
+      setPortfolioError(t('artist.dashboard.portfolioUnsupportedFile', 'Choose a supported {{kind}} file for this category.', { kind: expectedKind.slice(0, -1) })); return;
     }
     const maxDuration = role === 'DJ' ? 600 : role === 'Singer' ? 180 : role === 'Dancer' ? 120 : role === 'MC' ? 60 : 0;
     const maxBytes = role === 'Photographer' ? 15 : role === 'DJ' ? 100 : role === 'Singer' ? 40 : role === 'MC' ? 60 : 100;
-    if (file.size > maxBytes * 1024 * 1024) { setPortfolioError(`File is too large. Maximum size is ${maxBytes} MB.`); return; }
+    if (file.size > maxBytes * 1024 * 1024) { setPortfolioError(t('artist.dashboard.portfolioTooLarge', 'File is too large. Maximum size is {{maxBytes}} MB.', { maxBytes })); return; }
     if (maxDuration > 0) {
       try {
         const mediaUrl = URL.createObjectURL(file);
@@ -125,12 +125,12 @@ const ArtistDashboard = () => {
           const media = document.createElement(role === 'Dancer' || role === 'MC' ? 'video' : 'audio');
           media.preload = 'metadata';
           media.onloadedmetadata = () => resolve(media.duration);
-          media.onerror = () => reject(new Error('Could not read media duration. Choose a supported audio or video file.'));
+          media.onerror = () => reject(new Error(t('artist.dashboard.portfolioUnreadableMedia', 'Could not read media duration. Choose a supported audio or video file.')));
           media.src = mediaUrl;
         });
         URL.revokeObjectURL(mediaUrl);
-        if (duration > maxDuration) { setPortfolioError(`This file is longer than the ${Math.floor(maxDuration / 60)} minute limit.`); return; }
-      } catch (error: any) { setPortfolioError(error.message || 'Could not read media duration.'); return; }
+        if (duration > maxDuration) { setPortfolioError(t('artist.dashboard.portfolioTooLong', 'This file is longer than the {{minutes}} minute limit.', { minutes: Math.floor(maxDuration / 60) })); return; }
+      } catch (error: any) { setPortfolioError(error.message || t('artist.dashboard.portfolioDurationError', 'Could not read media duration.')); return; }
     }
     setPortfolioUploading(true); setPortfolioError('');
     try {
@@ -138,31 +138,31 @@ const ArtistDashboard = () => {
       if (replaceId) body.append('replace_id', String(replaceId));
       const response = await fetch(`${API_BASE_URL}/artist/portfolio-media`, { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` }, body });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.detail || 'Upload failed. Please try again.');
+      if (!response.ok) throw new Error(data.detail || t('artist.dashboard.portfolioUploadFailed', 'Upload failed. Please try again.'));
       setPortfolioRetry(null);
-      await refreshPortfolio(); toast.success('Portfolio item uploaded');
-    } catch (error: any) { setPortfolioRetry({ file, replaceId }); setPortfolioError(error.message || 'Upload failed. Please try again.'); }
+      await refreshPortfolio(); toast.success(t('artist.dashboard.portfolioUploaded', 'Portfolio item uploaded'));
+    } catch (error: any) { setPortfolioRetry({ file, replaceId }); setPortfolioError(error.message || t('artist.dashboard.portfolioUploadFailed', 'Upload failed. Please try again.')); }
     finally { setPortfolioUploading(false); }
   };
   const deletePortfolio = async (id: number) => {
     if (!session?.access_token) return;
     try {
       const response = await fetch(`${API_BASE_URL}/artist/portfolio-media/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${session.access_token}` } });
-      if (!response.ok) throw new Error('Could not delete portfolio item');
-      await refreshPortfolio(); toast.success('Portfolio item removed');
+      if (!response.ok) throw new Error(t('artist.dashboard.portfolioDeleteFailed', 'Could not delete portfolio item'));
+      await refreshPortfolio(); toast.success(t('artist.dashboard.portfolioRemoved', 'Portfolio item removed'));
     } catch (error: any) { toast.error(error.message); }
   };
   const renamePortfolio = async (item: any) => {
     if (!session?.access_token) return;
-    const title = window.prompt('Portfolio title', item.title)?.trim();
+    const title = window.prompt(t('artist.dashboard.portfolioTitlePrompt', 'Portfolio title'), item.title)?.trim();
     if (!title || title === item.title) return;
     const body = new FormData(); body.append('title', title);
     try {
       const response = await fetch(`${API_BASE_URL}/artist/portfolio-media/${item.id}`, { method: 'PATCH', headers: { Authorization: `Bearer ${session.access_token}` }, body });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.detail || 'Could not update title');
+      if (!response.ok) throw new Error(data.detail || t('artist.dashboard.portfolioRenameFailed', 'Could not update title'));
       await refreshPortfolio();
-    } catch (error: any) { toast.error(error.message || 'Could not update title'); }
+    } catch (error: any) { toast.error(error.message || t('artist.dashboard.portfolioRenameFailed', 'Could not update title')); }
   };
   const movePortfolioItem = async (id: number, direction: -1 | 1) => {
     const from = portfolioItems.findIndex(item => item.id === id), to = from + direction;
@@ -172,7 +172,7 @@ const ArtistDashboard = () => {
     try {
       const response = await fetch(`${API_BASE_URL}/artist/portfolio-media/order`, { method: 'PATCH', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(next.map(item => item.id)) });
       if (!response.ok) throw new Error();
-    } catch { await refreshPortfolio(); toast.error('Could not reorder portfolio items'); }
+    } catch { await refreshPortfolio(); toast.error(t('artist.dashboard.portfolioReorderFailed', 'Could not reorder portfolio items')); }
   };
 
 
@@ -234,7 +234,7 @@ const ArtistDashboard = () => {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || 'Failed to update payment QR codes');
+        throw new Error(err.detail || t('artist.dashboard.qrUpdateFailed', 'Failed to update payment QR codes'));
       }
       const data = await res.json();
       setWechatQrFile(null);
@@ -244,9 +244,9 @@ const ArtistDashboard = () => {
       setWechatQrPreview(data.wechat_qr_url ? getMediaUrl(data.wechat_qr_url) : null);
       setAlipayQrPreview(data.alipay_qr_url ? getMediaUrl(data.alipay_qr_url) : null);
       await useAuthStore.getState().fetchArtistProfile();
-      toast.success('Payment QR codes and deposit settings saved!');
+      toast.success(t('artist.dashboard.qrSaved', 'Payment QR codes and deposit settings saved!'));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to save payment QR codes');
+      toast.error(err.message || t('artist.dashboard.qrSaveFailed', 'Failed to save payment QR codes'));
     } finally {
       setIsSavingQr(false);
     }
@@ -641,9 +641,9 @@ const ArtistDashboard = () => {
     };
     if (url.includes('tidal.com')) return { 
       name: 'Tidal', 
-      color: 'text-neutral-300', 
-      bg: 'bg-black/30',
-      iconSvg: <TidalIcon className="w-6 h-6 text-white" />
+      color: 'text-gray-700 dark:text-neutral-300', 
+      bg: 'bg-black/10 dark:bg-black/30',
+      iconSvg: <TidalIcon className="w-6 h-6 text-[#020b00] dark:text-white" />
     };
     if (url.includes('deezer.com')) return { 
       name: 'Deezer', 
@@ -651,7 +651,7 @@ const ArtistDashboard = () => {
       bg: 'bg-purple-500/20',
       iconSvg: <DeezerIcon className="w-6 h-6 text-[#A238FF]" />
     };
-    return { name: t('artist.dashboard.music'), color: 'text-[#d3da0c]', bg: 'bg-[#d3da0c]/20', iconSvg: <Music className="w-6 h-6" /> };
+    return { name: t('artist.dashboard.music'), color: 'text-[#233818] dark:text-[#d3da0c]', bg: 'bg-[#d3da0c]/20', iconSvg: <Music className="w-6 h-6" /> };
   };
 
   interface Booking {
@@ -727,7 +727,7 @@ const ArtistDashboard = () => {
 
   if (!session?.access_token) {
     return (
-      <div className="min-h-dvh bg-white dark:bg-[#020b00] flex items-center justify-center p-6 text-[#020b00] dark:text-white">
+      <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] flex items-center justify-center p-6 text-[#020b00] dark:text-white">
         <div className="text-center">
           <Music className="w-16 h-16 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-[#020b00] dark:text-white mb-2">{t('artist.dashboard.pleaseLogIn')}</h2>
@@ -740,7 +740,7 @@ const ArtistDashboard = () => {
   const artistBgUrl = profile?.background_url || profile?.banner_url || null;
 
   return (
-    <div className="min-h-dvh w-full max-w-full min-w-0 overflow-x-hidden bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pb-24 lg:pb-10 transition-colors duration-200">
+    <div className="min-h-dvh w-full max-w-full min-w-0 overflow-x-hidden bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pb-24 lg:pb-10 transition-colors duration-200">
 
       {/* ── Hero Header ── */}
       <div className="relative overflow-hidden">
@@ -909,7 +909,7 @@ const ArtistDashboard = () => {
                 {/* Featured - Earnings: full width on mobile, 2-col on lg */}
                 <div className="col-span-2 min-w-0">
                   <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-                    className="bg-[#d3da0c]/10 dark:bg-[#d3da0c]/[0.07] border border-[#d3da0c]/30 dark:border-[#d3da0c]/20 rounded-2xl p-4 flex items-center gap-4 hover:border-[#d3da0c]/40 transition-all lg:p-5 shadow-xs dark:shadow-none">
+                    className="bg-[#d3da0c]/10 dark:bg-[#d3da0c]/[0.07] border border-[#233818]/25 dark:border-[#D4E600]/30 dark:border-[#d3da0c]/20 rounded-2xl p-4 flex items-center gap-4 hover:border-[#d3da0c]/40 transition-all lg:p-5 shadow-xs dark:shadow-none">
                     <div className="p-3 bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c]/15 dark:text-[#d3da0c] rounded-xl flex-shrink-0 shadow-xs">
                       <DollarSign className="w-5 h-5" />
                     </div>
@@ -989,7 +989,7 @@ const ArtistDashboard = () => {
                     <motion.button
                       whileHover={{ scale: 1.02 }}
                       onClick={() => setActiveTab('profile')}
-                      className="w-full bg-neutral-50 dark:bg-white/[0.04] p-4 rounded-2xl border border-black/5 dark:border-white/[0.06] hover:border-black/20 dark:hover:border-[#d3da0c]/30 transition-all text-left shadow-xs dark:shadow-none"
+                      className="w-full bg-neutral-50 dark:bg-white/[0.04] p-4 rounded-2xl border border-black/5 dark:border-white/[0.06] hover:border-black/20 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-all text-left shadow-xs dark:shadow-none"
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-[#020b00]/5 dark:bg-[#d3da0c]/20 rounded-xl flex items-center justify-center flex-shrink-0">
@@ -1131,23 +1131,23 @@ const ArtistDashboard = () => {
 
                 <section className="bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-2xl p-5 lg:p-6 space-y-4 mt-4">
                   <div className="flex items-center justify-between gap-3">
-                    <div><h3 className="text-base font-bold text-[#020b00] dark:text-white">Portfolio media</h3>
-                      <p className="text-gray-600 dark:text-gray-400 text-xs mt-1">{profileForm.artist_type === 'DJ' ? 'One audio mix, up to 10 minutes.' : profileForm.artist_type === 'Singer' ? 'Songs up to 3 minutes each.' : profileForm.artist_type === 'Dancer' ? 'Performance videos up to 2 minutes each.' : profileForm.artist_type === 'MC' ? 'Performance videos up to 1 minute each.' : profileForm.artist_type === 'Photographer' ? 'Upload up to 60 portfolio images.' : 'Choose a focused category to enable native work uploads.'}</p>
+                    <div><h3 className="text-base font-bold text-[#020b00] dark:text-white">{t('artist.dashboard.portfolioMediaTitle', 'Portfolio media')}</h3>
+                      <p className="text-gray-600 dark:text-gray-400 text-xs mt-1">{profileForm.artist_type === 'DJ' ? t('artist.dashboard.portfolioHintDj', 'One audio mix, up to 10 minutes.') : profileForm.artist_type === 'Singer' ? t('artist.dashboard.portfolioHintSinger', 'Songs up to 3 minutes each.') : profileForm.artist_type === 'Dancer' ? t('artist.dashboard.portfolioHintDancer', 'Performance videos up to 2 minutes each.') : profileForm.artist_type === 'MC' ? t('artist.dashboard.portfolioHintMc', 'Performance videos up to 1 minute each.') : profileForm.artist_type === 'Photographer' ? t('artist.dashboard.portfolioHintPhotographer', 'Upload up to 60 portfolio images.') : t('artist.dashboard.portfolioHintDefault', 'Choose a focused category to enable native work uploads.')}</p>
                     </div>
                     {portfolioUploadsSupported ? <label className="px-4 py-2 rounded-xl bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black text-sm font-bold cursor-pointer opacity-90">
-                      {portfolioUploading ? 'Uploading…' : 'Add work'}
+                      {portfolioUploading ? t('artist.dashboard.uploading', 'Uploading...') : t('artist.dashboard.addWork', 'Add work')}
                       <input className="hidden" type="file" disabled={portfolioUploading} accept={profileForm.artist_type === 'Photographer' ? 'image/jpeg,image/png,image/webp' : profileForm.artist_type === 'Dancer' || profileForm.artist_type === 'MC' ? 'video/mp4,video/quicktime,video/webm' : 'audio/mpeg,audio/mp4,audio/wav,audio/x-m4a'} onChange={e => { void uploadPortfolio(e.target.files?.[0]); e.currentTarget.value = ''; }} />
-                    </label> : <span className="text-xs text-gray-500">External links only</span>}
+                    </label> : <span className="text-xs text-gray-500">{t('artist.dashboard.externalLinksOnly', 'External links only')}</span>}
                   </div>
-                  {portfolioError && <div className="text-sm text-red-600 dark:text-red-400">{portfolioError} {portfolioRetry && <button type="button" className="underline ml-2 font-bold" onClick={() => void uploadPortfolio(portfolioRetry.file, portfolioRetry.replaceId)}>Retry upload</button>}<button type="button" className="underline ml-2" onClick={() => setPortfolioError('')}>Dismiss</button></div>}
+                  {portfolioError && <div className="text-sm text-red-600 dark:text-red-400">{portfolioError} {portfolioRetry && <button type="button" className="underline ml-2 font-bold" onClick={() => void uploadPortfolio(portfolioRetry.file, portfolioRetry.replaceId)}>{t('artist.dashboard.retryUpload', 'Retry upload')}</button>}<button type="button" className="underline ml-2" onClick={() => setPortfolioError('')}>{t('artist.dashboard.dismiss', 'Dismiss')}</button></div>}
                   {portfolioUploading && <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"><div className="h-full w-2/3 bg-[#d3da0c] animate-pulse" /></div>}
                   <div className="grid sm:grid-cols-2 gap-3">
                       {portfolioItems.map((item, index) => <div key={item.id} className="rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-black/30 p-3">
                       {item.media_type === 'audio' ? <audio controls preload="metadata" className="w-full" src={getMediaUrl(item.url)} /> : item.media_type === 'video' ? <video controls preload="metadata" className="w-full max-h-56 rounded-lg" src={getMediaUrl(item.url)} /> : <img loading="lazy" className="w-full h-40 object-cover rounded-lg" src={getMediaUrl(item.url)} alt={item.title} />}
                       <div className="flex justify-between items-center gap-3 mt-2"><button type="button" onClick={() => void renamePortfolio(item)} className="text-sm truncate text-left underline decoration-dotted">{item.title}</button><div className="flex items-center gap-2">
-                        <button disabled={index === 0} type="button" aria-label="Move up" onClick={() => void movePortfolioItem(item.id, -1)} className="disabled:opacity-30"><ChevronUp size={16} /></button><button disabled={index === portfolioItems.length - 1} type="button" aria-label="Move down" onClick={() => void movePortfolioItem(item.id, 1)} className="disabled:opacity-30"><ChevronDown size={16} /></button>
-                        <label className="text-xs font-semibold text-[#020b00] dark:text-[#d3da0c] cursor-pointer">Replace<input type="file" className="hidden" accept={item.media_type === 'image' ? 'image/jpeg,image/png,image/webp' : item.media_type === 'video' ? 'video/mp4,video/quicktime,video/webm' : 'audio/mpeg,audio/mp4,audio/wav,audio/x-m4a'} onChange={e => { void uploadPortfolio(e.target.files?.[0], item.id); e.currentTarget.value = ''; }} /></label>
-                        <button type="button" onClick={() => void deletePortfolio(item.id)} aria-label="Delete portfolio item" className="text-red-500"><Trash2 size={16} /></button></div></div>
+                        <button disabled={index === 0} type="button" aria-label={t('artist.dashboard.moveUp', 'Move up')} onClick={() => void movePortfolioItem(item.id, -1)} className="disabled:opacity-30"><ChevronUp size={16} /></button><button disabled={index === portfolioItems.length - 1} type="button" aria-label={t('artist.dashboard.moveDown', 'Move down')} onClick={() => void movePortfolioItem(item.id, 1)} className="disabled:opacity-30"><ChevronDown size={16} /></button>
+                        <label className="text-xs font-semibold text-[#020b00] dark:text-[#d3da0c] cursor-pointer">{t('artist.dashboard.replace', 'Replace')}<input type="file" className="hidden" accept={item.media_type === 'image' ? 'image/jpeg,image/png,image/webp' : item.media_type === 'video' ? 'video/mp4,video/quicktime,video/webm' : 'audio/mpeg,audio/mp4,audio/wav,audio/x-m4a'} onChange={e => { void uploadPortfolio(e.target.files?.[0], item.id); e.currentTarget.value = ''; }} /></label>
+                        <button type="button" onClick={() => void deletePortfolio(item.id)} aria-label={t('artist.dashboard.deletePortfolioItem', 'Delete portfolio item')} className="text-red-500"><Trash2 size={16} /></button></div></div>
                     </div>)}
                   </div>
                 </section>
@@ -1158,15 +1158,15 @@ const ArtistDashboard = () => {
                     <div>
                       <h3 className="text-base font-bold text-[#020b00] dark:text-white flex items-center gap-2">
                         <QrCode className="w-5 h-5 text-[#020b00] dark:text-[#d3da0c]" />
-                        Payment QR Codes & Deposit Settings
+                        {t('artist.dashboard.paymentQrDepositTitle', 'Payment QR Codes & Deposit Settings')}
                       </h3>
                       <p className="text-gray-600 dark:text-gray-400 text-xs mt-1">
-                        Upload your personal WeChat Pay and Alipay QR codes. When clients book you on Sound It, they scan these directly to pay deposits and booking fees.
+                        {t('artist.dashboard.paymentQrDepositDesc', 'Upload your personal WeChat Pay and Alipay QR codes. When clients book you on Sound It, they scan these directly to pay deposits and booking fees.')}
                       </p>
                     </div>
                   </div>
-                  {depositEligible === false && <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">An active artist subscription is required to receive booking deposits through Sound It. Your profile and booking requests remain available. <Link to="/subscriptions" className="font-bold underline ml-1">View subscription</Link></div>}
-                  {depositEligible === true && <p className="text-xs text-emerald-700 dark:text-emerald-300">Deposit receiving is enabled. Customers pay directly to your QR code; Sound It does not verify transfers automatically.</p>}
+                  {depositEligible === false && <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">{t('artist.dashboard.depositSubscriptionRequired', 'An active artist subscription is required to receive booking deposits through Sound It. Your profile and booking requests remain available.')} <Link to="/subscriptions" className="font-bold underline ml-1">{t('artist.dashboard.viewSubscription', 'View subscription')}</Link></div>}
+                  {depositEligible === true && <p className="text-xs text-emerald-700 dark:text-emerald-300">{t('artist.dashboard.depositReceivingEnabled', 'Deposit receiving is enabled. Customers pay directly to your QR code; Sound It does not verify transfers automatically.')}</p>}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* WeChat Pay QR */}
@@ -1174,7 +1174,7 @@ const ArtistDashboard = () => {
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-green-600 dark:text-green-400 flex items-center gap-1.5">
                           <span className="w-2 h-2 rounded-full bg-green-500" />
-                          WeChat Pay QR
+                          {t('artist.dashboard.wechatPayQr', 'WeChat Pay QR')}
                         </span>
                         {wechatQrPreview && !removeWechat && (
                           <button
@@ -1186,16 +1186,16 @@ const ArtistDashboard = () => {
                             }}
                             className="text-xs text-red-500 hover:text-red-400 flex items-center gap-1"
                           >
-                            <Trash2 className="w-3.5 h-3.5" /> Remove
+                            <Trash2 className="w-3.5 h-3.5" /> {t('artist.dashboard.remove', 'Remove')}
                           </button>
                         )}
                       </div>
 
                       {wechatQrPreview && !removeWechat ? (
                         <div className="flex flex-col items-center py-2">
-                          <img src={wechatQrPreview} alt="WeChat Pay QR" className="w-32 h-32 object-contain rounded-lg border border-black/5 bg-white p-1" />
+                          <img src={wechatQrPreview} alt={t('artist.dashboard.wechatPayQr', 'WeChat Pay QR')} className="w-32 h-32 object-contain rounded-lg border border-black/5 bg-white p-1" />
                           <label className="mt-2 text-xs font-semibold text-[#020b00] dark:text-[#d3da0c] hover:underline cursor-pointer">
-                            Replace QR
+                            {t('artist.dashboard.replaceQr', 'Replace QR')}
                             <input
                               type="file"
                               accept="image/*"
@@ -1214,8 +1214,8 @@ const ArtistDashboard = () => {
                       ) : (
                         <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-black/10 dark:border-white/10 rounded-xl hover:border-[#020b00] dark:hover:border-[#d3da0c] cursor-pointer transition-colors text-center">
                           <QrCode className="w-8 h-8 text-gray-400 mb-2" />
-                          <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">Upload WeChat QR</span>
-                          <span className="text-[0.625rem] text-gray-400 mt-0.5">PNG, JPG up to 5MB</span>
+                          <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{t('artist.dashboard.uploadWechatQr', 'Upload WeChat QR')}</span>
+                          <span className="text-[0.625rem] text-gray-400 mt-0.5">{t('artist.dashboard.qrFileLimits', 'PNG, JPG up to 5MB')}</span>
                           <input
                             type="file"
                             accept="image/*"
@@ -1238,7 +1238,7 @@ const ArtistDashboard = () => {
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
                           <span className="w-2 h-2 rounded-full bg-blue-500" />
-                          Alipay QR
+                          {t('artist.dashboard.alipayQr', 'Alipay QR')}
                         </span>
                         {alipayQrPreview && !removeAlipay && (
                           <button
@@ -1250,16 +1250,16 @@ const ArtistDashboard = () => {
                             }}
                             className="text-xs text-red-500 hover:text-red-400 flex items-center gap-1"
                           >
-                            <Trash2 className="w-3.5 h-3.5" /> Remove
+                            <Trash2 className="w-3.5 h-3.5" /> {t('artist.dashboard.remove', 'Remove')}
                           </button>
                         )}
                       </div>
 
                       {alipayQrPreview && !removeAlipay ? (
                         <div className="flex flex-col items-center py-2">
-                          <img src={alipayQrPreview} alt="Alipay QR" className="w-32 h-32 object-contain rounded-lg border border-black/5 bg-white p-1" />
+                          <img src={alipayQrPreview} alt={t('artist.dashboard.alipayQr', 'Alipay QR')} className="w-32 h-32 object-contain rounded-lg border border-black/5 bg-white p-1" />
                           <label className="mt-2 text-xs font-semibold text-[#020b00] dark:text-[#d3da0c] hover:underline cursor-pointer">
-                            Replace QR
+                            {t('artist.dashboard.replaceQr', 'Replace QR')}
                             <input
                               type="file"
                               accept="image/*"
@@ -1278,8 +1278,8 @@ const ArtistDashboard = () => {
                       ) : (
                         <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-black/10 dark:border-white/10 rounded-xl hover:border-[#020b00] dark:hover:border-[#d3da0c] cursor-pointer transition-colors text-center">
                           <QrCode className="w-8 h-8 text-gray-400 mb-2" />
-                          <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">Upload Alipay QR</span>
-                          <span className="text-[0.625rem] text-gray-400 mt-0.5">PNG, JPG up to 5MB</span>
+                          <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{t('artist.dashboard.uploadAlipayQr', 'Upload Alipay QR')}</span>
+                          <span className="text-[0.625rem] text-gray-400 mt-0.5">{t('artist.dashboard.qrFileLimits', 'PNG, JPG up to 5MB')}</span>
                           <input
                             type="file"
                             accept="image/*"
@@ -1301,13 +1301,13 @@ const ArtistDashboard = () => {
                   {/* Payment Instructions */}
                   <div className="space-y-1.5">
                     <label className="text-[0.6875rem] font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                      Deposit / Payment Instructions for Requesters
+                      {t('artist.dashboard.depositInstructionsLabel', 'Deposit / Payment Instructions for Requesters')}
                     </label>
                     <textarea
                       rows={2}
                       value={paymentInstructions}
                       onChange={(e) => setPaymentInstructions(e.target.value)}
-                      placeholder="e.g. Please include your event date and contact name in the payment remark. 50% deposit required to confirm date."
+                      placeholder={t('artist.dashboard.depositInstructionsPlaceholder', 'e.g. Please include your event date and contact name in the payment remark. 50% deposit required to confirm date.')}
                       className="w-full bg-white dark:bg-black/40 border border-black/10 dark:border-white/10 rounded-xl px-4 py-2.5 text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none text-xs resize-none"
                     />
                   </div>
@@ -1319,7 +1319,7 @@ const ArtistDashboard = () => {
                     className="py-2.5 px-6 bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black font-bold text-xs rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-sm flex items-center gap-2 disabled:opacity-50"
                   >
                     {isSavingQr ? <Loader2 className="w-4 h-4 animate-spin" /> : <QrCode className="w-4 h-4" />}
-                    <span>Save Payment QR Codes</span>
+                    <span>{t('artist.dashboard.savePaymentQrCodes', 'Save Payment QR Codes')}</span>
                   </button>
                 </div>
 
@@ -1461,7 +1461,7 @@ const ArtistDashboard = () => {
                             className={`flex items-center gap-2 px-4 py-2 ${platform.bg} rounded-xl transition-all hover:scale-105 shadow-xs`}
                           >
                             <span className={`${platform.color}`}>{platform.iconSvg}</span>
-                            <span className="text-white text-sm font-medium">{platform.name}</span>
+                            <span className="text-[#020b00] dark:text-white text-sm font-medium">{platform.name}</span>
                             <ExternalLink className={`w-3 h-3 ${platform.color}`} />
                           </a>
                         );

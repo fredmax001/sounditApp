@@ -165,9 +165,9 @@ export default function ReviewsSection({ entityId, entityType, entityName }: Rev
 
   if (loading) {
     return (
-      <div className="bg-[#111111] border border-white/5 rounded-xl p-8">
+      <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-8">
         <div className="flex items-center justify-center">
-          <Loader2 className="w-6 h-6 text-[#d3da0c] animate-spin" />
+          <Loader2 className="w-6 h-6 text-[#233818] dark:text-[#d3da0c] animate-spin" />
         </div>
       </div>
     );
@@ -176,10 +176,10 @@ export default function ReviewsSection({ entityId, entityType, entityName }: Rev
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-white">
+        <h2 className="text-xl font-bold text-[#020b00] dark:text-white">
           {t('reviews.title') || 'Reviews'}
           {reviews.length > 0 && (
-            <span className="text-gray-400 text-sm font-normal ml-2">({reviews.length})</span>
+            <span className="text-gray-600 dark:text-gray-400 text-sm font-normal ml-2">({reviews.length})</span>
           )}
         </h2>
         {canWriteReview(entityType) && session?.access_token && (
@@ -193,23 +193,23 @@ export default function ReviewsSection({ entityId, entityType, entityName }: Rev
       </div>
 
       {/* Rating Summary */}
-      <div className="bg-[#111111] border border-white/5 rounded-xl p-6">
+      <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-6">
         <div className="flex flex-col sm:flex-row items-center gap-6">
           <div className="text-center">
-            <p className="text-5xl font-bold text-white">{averageRating.toFixed(1)}</p>
+            <p className="text-5xl font-bold text-[#020b00] dark:text-white">{averageRating.toFixed(1)}</p>
             <div className="flex items-center justify-center gap-1 my-2">
               <StarRating rating={Math.round(averageRating)} size="md" />
             </div>
-            <p className="text-gray-400 text-sm">{reviews.length} {t('reviews.reviews') || 'reviews'}</p>
+            <p className="text-gray-600 dark:text-gray-400 text-sm">{reviews.length} {t('reviews.reviews') || 'reviews'}</p>
           </div>
           <div className="flex-1 w-full space-y-2">
             {starCounts.map(({ star, count }) => {
               const percentage = reviews.length > 0 ? (count / reviews.length) * 100 : 0;
               return (
                 <div key={star} className="flex items-center gap-3">
-                  <span className="text-gray-400 text-sm w-8 text-right">{star}</span>
+                  <span className="text-gray-600 dark:text-gray-400 text-sm w-8 text-right">{star}</span>
                   <Star className="w-3 h-3 text-gray-500" />
-                  <div className="flex-1 h-2 bg-white/10 rounded-full overflow-hidden">
+                  <div className="flex-1 h-2 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-[#d3da0c] rounded-full transition-all"
                       style={{ width: `${percentage}%` }}
@@ -225,19 +225,19 @@ export default function ReviewsSection({ entityId, entityType, entityName }: Rev
 
       {/* Write Review Form */}
       {showForm && canWriteReview(entityType) && (
-        <form onSubmit={handleSubmit} className="bg-[#111111] border border-white/5 rounded-xl p-6 space-y-4">
-          <h3 className="text-white font-semibold">{t('reviews.rate') || 'Rate'} {entityName}</h3>
+        <form onSubmit={handleSubmit} className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-6 space-y-4">
+          <h3 className="text-[#020b00] dark:text-white font-semibold">{t('reviews.rate') || 'Rate'} {entityName}</h3>
           <div>
-            <label className="block text-gray-400 text-sm mb-2">{t('reviews.yourRating') || 'Your Rating'}</label>
+            <label className="block text-gray-600 dark:text-gray-400 text-sm mb-2">{t('reviews.yourRating') || 'Your Rating'}</label>
             <StarRating rating={formRating} size="lg" interactive onRate={setFormRating} />
           </div>
           <div>
-            <label className="block text-gray-400 text-sm mb-2">{t('reviews.yourReview') || 'Your Review'}</label>
+            <label className="block text-gray-600 dark:text-gray-400 text-sm mb-2">{t('reviews.yourReview') || 'Your Review'}</label>
             <textarea
               value={formComment}
               onChange={(e) => setFormComment(e.target.value)}
               rows={4}
-              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:border-[#d3da0c] outline-none resize-none"
+              className="w-full px-4 py-3 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-500 focus:border-[#d3da0c] outline-none resize-none"
               placeholder={t('reviews.placeholder') || 'Share your experience...'}
             />
           </div>
@@ -266,16 +266,16 @@ export default function ReviewsSection({ entityId, entityType, entityName }: Rev
       {/* Reviews List */}
       <div className="space-y-4">
         {reviews.length === 0 ? (
-          <div className="bg-[#111111] border border-white/5 rounded-xl p-8 text-center">
-            <Star className="w-10 h-10 text-gray-600 mx-auto mb-3" />
-            <p className="text-gray-400">{t('reviews.noReviews') || 'No reviews yet.'}</p>
+          <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-8 text-center">
+            <Star className="w-10 h-10 text-gray-400 dark:text-gray-600 mx-auto mb-3" />
+            <p className="text-gray-600 dark:text-gray-400">{t('reviews.noReviews') || 'No reviews yet.'}</p>
             {canWriteReview(entityType) && session?.access_token && (
               <p className="text-gray-500 text-sm mt-1">{t('reviews.beFirst') || 'Be the first to write a review!'}</p>
             )}
           </div>
         ) : (
           reviews.map((review) => (
-            <div key={review.id} className="bg-[#111111] border border-white/5 rounded-xl p-5">
+            <div key={review.id} className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-5">
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-3">
                   {review.reviewer?.avatar_url ? (
@@ -290,7 +290,7 @@ export default function ReviewsSection({ entityId, entityType, entityName }: Rev
                     </div>
                   )}
                   <div>
-                    <p className="text-white font-medium text-sm">
+                    <p className="text-[#020b00] dark:text-white font-medium text-sm">
                       {review.reviewer?.first_name || ''} {review.reviewer?.last_name || ''}
                     </p>
                     <p className="text-gray-500 text-xs">
@@ -304,9 +304,9 @@ export default function ReviewsSection({ entityId, entityType, entityName }: Rev
                   <StarRating rating={review.rating} size="sm" />
                 </div>
               </div>
-              {review.comment && <p className="text-gray-300 text-sm leading-relaxed">{review.comment}</p>}
+              {review.comment && <p className="text-gray-700 dark:text-gray-300 text-sm leading-relaxed">{review.comment}</p>}
               {review.is_verified && (
-                <span className="inline-flex items-center gap-1 text-[#d3da0c] text-xs mt-2">
+                <span className="inline-flex items-center gap-1 text-[#233818] dark:text-[#d3da0c] text-xs mt-2">
                   <CheckCircle className="w-3 h-3" />
                   {t('reviews.verified') || 'Verified booking'}
                 </span>

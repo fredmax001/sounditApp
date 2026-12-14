@@ -57,7 +57,27 @@ def process_single_scheduled_notification(db: Session, item: ScheduledNotificati
         return False
 
     pref = db.query(NotificationPreference).filter(NotificationPreference.user_id == user.id).first()
+    item_data = item.data if isinstance(item.data, dict) else {}
+    agent_key = item_data.get("agent_key")
+
+    # Never dispatch items belonging to retired/unknown engines even if queued previously
+    if agent_key and agent_key not in ("morning_reminder", "weekly_digest"):
+        item.status = "cancelled"
+        item.error_reason = "Inactive notification engine disabled"
+        db.commit()
+        return False
+
     if pref:
+        if (item.category == "morning_reminder" or agent_key == "morning_reminder") and not getattr(pref, "morning_reminders_enabled", True):
+            item.status = "skipped"
+            item.error_reason = "User disabled morning reminders"
+            db.commit()
+            return False
+        if (item.category == "weekly_digest" or agent_key == "weekly_digest") and not getattr(pref, "weekly_digest_enabled", True):
+            item.status = "skipped"
+            item.error_reason = "User disabled weekly city digest"
+            db.commit()
+            return False
         # Check category toggles
         if item.category == "recommendation" and not getattr(pref, "recommendations", True):
             item.status = "skipped"
@@ -109,6 +129,8 @@ def process_single_scheduled_notification(db: Session, item: ScheduledNotificati
 
     # 6. Delivery Dispatch
     try:
+        target_channel = getattr(item, "channel", "all") or "all"
+
         # A. Create in-app Notification record
         in_app = Notification(
             user_id=user.id,
@@ -123,55 +145,70 @@ def process_single_scheduled_notification(db: Session, item: ScheduledNotificati
         db.flush()
 
         # B. Push Notification (APNs & WebPush)
-        try:
-            push_svc = PushService(db)
-            push_svc.send_notification(in_app)
-        except Exception as pe:
-            logger.warning(f"Push delivery failed for scheduled notification {item.id}: {pe}")
+        if target_channel in ("all", "push") and (not pref or getattr(pref, "push_enabled", True)):
+            try:
+                push_svc = PushService(db)
+                push_svc.send_notification(in_app)
+            except Exception as pe:
+                logger.warning(f"Push delivery failed for scheduled notification {item.id}: {pe}")
 
         # C. Email Delivery via Hostinger SMTP SSL
-        target_channel = getattr(item, "channel", "all") or "all"
         send_email_allowed = (target_channel in ("all", "email")) and (not pref or getattr(pref, "email_enabled", True))
 
         if send_email_allowed and user.email:
             try:
-                from email_service import send_email, _email_wrapper, is_deliverable_email
+                from email_service import send_email, send_weekly_digest_email, _email_wrapper, is_deliverable_email
                 if is_deliverable_email(user.email):
-                    # Format call-to-action button if event_id or url is present
-                    event_id = (item.data or {}).get("event_id") if isinstance(item.data, dict) else None
-                    action_url = (item.data or {}).get("action_url") if isinstance(item.data, dict) else None
-                    if not action_url and event_id:
-                        action_url = f"https://sounditent.com/events/{event_id}"
-                    elif not action_url:
-                        action_url = "https://sounditent.com/notifications"
+                    digest_payload = item_data.get("digest") if isinstance(item_data.get("digest"), dict) else None
+                    if (item.category == "weekly_digest" or agent_key == "weekly_digest") and digest_payload:
+                        recipient_name = (user.first_name or user.username or user.email.split("@")[0]).strip()
+                        email_sent = send_weekly_digest_email(
+                            to_email=user.email,
+                            subject=item.title,
+                            plain_body=item.message,
+                            recipient_name=recipient_name,
+                            city_display=digest_payload.get("city_display") or "Your City",
+                            top_genres=digest_payload.get("top_genres") or [],
+                            digest_items=digest_payload.get("digest_items") or {},
+                            draft_id=item_data.get("agent_draft_id"),
+                            summary_intro=item.message,
+                        )
+                    else:
+                        # Format call-to-action button if event_id or url is present
+                        event_id = item_data.get("event_id")
+                        action_url = item_data.get("action_url")
+                        if not action_url and event_id:
+                            action_url = f"https://sounditent.com/events/{event_id}"
+                        elif not action_url:
+                            action_url = "https://sounditent.com/notifications"
 
-                    cta_button = f'''
-                    <div style="margin: 28px 0; text-align: center;">
-                        <a href="{action_url}" style="background-color: #d3da0c; color: #020b00; padding: 14px 28px; text-decoration: none; border-radius: 9999px; font-weight: 700; font-size: 15px; display: inline-block; box-shadow: 0 4px 14px rgba(211,218,12,0.35);">
-                            View Details on Sound It &rarr;
-                        </a>
-                    </div>
-                    '''
+                        cta_button = f'''
+                        <div style="margin: 28px 0; text-align: center;">
+                            <a href="{action_url}" style="background-color: #d3da0c; color: #020b00; padding: 14px 28px; text-decoration: none; border-radius: 9999px; font-weight: 700; font-size: 15px; display: inline-block; box-shadow: 0 4px 14px rgba(211,218,12,0.35);">
+                                View Details on Sound It &rarr;
+                            </a>
+                        </div>
+                        '''
 
-                    email_content = f'''
-                    <h2 style="color: #020b00; font-size: 20px; font-weight: 800; margin: 0 0 16px;">{item.title}</h2>
-                    <p style="color: #3f3f46; font-size: 15px; line-height: 1.6; margin: 0 0 20px; white-space: pre-wrap;">{item.message}</p>
-                    {cta_button}
-                    <p style="color: #a1a1aa; font-size: 12px; margin-top: 24px; text-align: center;">
-                        You received this because email notifications are enabled in your Sound It account.
-                        <br/>
-                        <a href="https://sounditent.com/settings/notifications" style="color: #71717a; text-decoration: underline;">Manage Notification Preferences</a>
-                    </p>
-                    '''
+                        email_content = f'''
+                        <h2 style="color: #020b00; font-size: 20px; font-weight: 800; margin: 0 0 16px;">{item.title}</h2>
+                        <p style="color: #3f3f46; font-size: 15px; line-height: 1.6; margin: 0 0 20px; white-space: pre-wrap;">{item.message}</p>
+                        {cta_button}
+                        <p style="color: #a1a1aa; font-size: 12px; margin-top: 24px; text-align: center;">
+                            You received this because email notifications are enabled in your Sound It account.
+                            <br/>
+                            <a href="https://sounditent.com/settings/notifications" style="color: #71717a; text-decoration: underline;">Manage Notification Preferences</a>
+                        </p>
+                        '''
 
-                    html_body = _email_wrapper(item.title, email_content)
-                    email_sent = send_email(
-                        to_email=user.email,
-                        subject=item.title,
-                        body=item.message,
-                        html_body=html_body,
-                        is_marketing=(item.category in ("recommendation", "reengagement", "promotional", "social"))
-                    )
+                        html_body = _email_wrapper(item.title, email_content)
+                        email_sent = send_email(
+                            to_email=user.email,
+                            subject=item.title,
+                            body=item.message,
+                            html_body=html_body,
+                            is_marketing=(item.category in ("recommendation", "recommendations", "reengagement", "promotional", "social", "weekly_digest"))
+                        )
                     if email_sent:
                         logger.info(f"Successfully sent automated email for notification {item.id} to {user.email}")
             except Exception as ee:

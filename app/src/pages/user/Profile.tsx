@@ -11,18 +11,18 @@ import {
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/config/api';
 import UniversalShareModal from '@/components/ui/UniversalShareModal';
+import { triggerNativeShare } from '@/lib/nativeShare';
 import VerificationBadge from '@/components/VerificationBadge';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 
-type RoleKey = 'user' | 'artist' | 'vendor' | 'business' | 'admin';
+type RoleKey = 'user' | 'artist' | 'business' | 'admin';
 
 const getRoleKey = (profile: any): RoleKey => {
   const rt = (profile?.role_type || '').toString().toLowerCase();
   const r = (profile?.role || '').toString().toLowerCase();
   if (rt === 'admin' || rt === 'super_admin' || r === 'admin' || r === 'super_admin') return 'admin';
   if (rt === 'artist' || rt === 'artist_dj' || r === 'dj') return 'artist';
-  if (rt === 'vendor' || r === 'vendor') return 'vendor';
   if (rt === 'business' || rt === 'organizer' || r === 'organizer') return 'business';
   return 'user';
 };
@@ -89,12 +89,6 @@ const Profile = () => {
             const data = await res.json();
             setPrimaryStat(Array.isArray(data) ? data.length : (data.bookings || []).length);
           }
-        } else if (roleKey === 'vendor') {
-          const res = await fetch(`${API_BASE_URL}/vendor-orders/vendor/orders`, { headers });
-          if (res.ok) {
-            const data = await res.json();
-            setPrimaryStat(Array.isArray(data) ? data.length : (data.orders || []).length);
-          }
         } else if (roleKey === 'business') {
           const [eventsRes, ticketsRes] = await Promise.all([
             fetch(`${API_BASE_URL}/events/me`, { headers }),
@@ -140,8 +134,6 @@ const Profile = () => {
       ? artistProfile?.stage_name ||
         (profile as any)?.artist_profile?.stage_name ||
         fullName
-      : roleKey === 'vendor'
-      ? (profile as any)?.vendor_profile?.business_name || fullName
       : fullName) ||
     profile?.username ||
     profile?.email?.split('@')[0] ||
@@ -175,19 +167,6 @@ const Profile = () => {
       { icon: MessageCircle, label: t('kit.profile.messages'), path: '/dashboard/artist/messages' },
       { icon: Armchair, label: t('kit.profile.tableBookings') || 'Table Bookings', path: '/table-bookings' },
       { icon: Users, label: t('kit.profile.followers'), path: '/followers' },
-      settingsItem,
-    ],
-    vendor: [
-      editItem,
-      { icon: LayoutDashboard, label: 'Vendor Dashboard', path: '/dashboard/vendor' },
-      { icon: Ticket, label: t('kit.profile.myTickets') || 'My Bought Tickets', path: '/tickets' },
-      { icon: Heart, label: t('kit.profile.favorites') || 'Favorites', path: '/favorites' },
-      { icon: ShoppingBag, label: t('kit.profile.myOrders'), path: '/dashboard/vendor/orders' },
-      { icon: UtensilsCrossed, label: t('kit.profile.productsMenu'), path: '/dashboard/vendor/products' },
-      { icon: Wallet, label: t('kit.profile.earnings'), path: '/dashboard/vendor/earnings' },
-      { icon: BarChart3, label: t('kit.profile.analytics'), path: '/dashboard/vendor/analytics' },
-      { icon: MessageCircle, label: t('kit.profile.messages'), path: '/dashboard/vendor/messages' },
-      { icon: Armchair, label: t('kit.profile.tableBookings') || 'Table Bookings', path: '/table-bookings' },
       settingsItem,
     ],
     business: [
@@ -228,11 +207,6 @@ const Profile = () => {
     ],
     artist: [
       { label: t('kit.profile.statBookings'), value: isLoadingStats ? '…' : primaryStat, path: '/dashboard/artist/bookings' },
-      { label: t('kit.profile.followers'), value: profile?.followers_count || 0, path: '/followers' },
-      { label: t('kit.profile.following'), value: profile?.following_count || 0, path: '/followers' },
-    ],
-    vendor: [
-      { label: t('kit.profile.statOrders'), value: isLoadingStats ? '…' : primaryStat, path: '/dashboard/vendor/orders' },
       { label: t('kit.profile.followers'), value: profile?.followers_count || 0, path: '/followers' },
       { label: t('kit.profile.following'), value: profile?.following_count || 0, path: '/followers' },
     ],
@@ -282,50 +256,57 @@ const Profile = () => {
     }
   };
 
+  const avatarInitials =
+    displayName
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w: string) => w[0]?.toUpperCase() || '')
+      .join('') || 'S';
+
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pb-8 pt-3 md:pt-6 transition-colors duration-200">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#060D06] dark:text-white pb-[calc(env(safe-area-inset-bottom,0px)+96px)] pt-3 md:pt-6 transition-colors duration-200">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-2 md:py-4">
         {/* Top bar with back button & title */}
         <div className="flex items-center gap-2 mb-4">
           <button
             onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
             aria-label="Go back"
-            className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-gray-700 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 active:scale-95 transition-all"
+            className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-[#060D06] dark:text-white hover:bg-[#EBF0DC] dark:hover:bg-[#142014] active:scale-95 transition-all"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
-          <h1 className="text-xl font-bold font-display text-[#020b00] dark:text-white flex-1">
+          <h1 className="text-xl font-bold font-display text-[#060D06] dark:text-white flex-1">
             {t('kit.profile.title', { defaultValue: 'Profile' })}
           </h1>
         </div>
 
-        {/* Profile header */}
+        {/* Profile header — Cover banner on top with overlapping circular avatar below */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center text-center mb-6"
         >
-          {/* Marked hero space with background image or blurred profile image fallback */}
-          <div className="relative w-full rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 pt-8 pb-6 px-4 flex flex-col items-center">
-            {/* Background Layer */}
+          {/* Clean Top Cover Banner */}
+          <div className="relative w-full h-36 sm:h-44 rounded-2xl overflow-hidden border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] bg-[#EBF0DC] dark:bg-[#0D160D]">
             {bgImage ? (
               <img
                 src={bgImage}
                 alt=""
-                className="absolute inset-0 w-full h-full object-cover"
+                className="w-full h-full object-cover"
               />
             ) : avatarImage ? (
               <img
                 src={avatarImage}
                 alt=""
-                className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-60"
+                className="w-full h-full object-cover scale-110 blur-xl opacity-45"
               />
             ) : (
-              <div className="absolute inset-0 bg-gradient-to-br from-[#d3da0c]/15 via-transparent to-transparent dark:to-[#020b00]" />
+              <div className="w-full h-full bg-gradient-to-br from-[#EBF0DC] via-[#F4F6F0] to-[#DCE4C8] dark:from-[#142014] dark:via-[#0D160D] dark:to-[#060D06]" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/55 to-black/80" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent dark:from-black/45" />
 
-            {/* Add / Edit Background Image button */}
             <input
               ref={bannerInputRef}
               type="file"
@@ -338,81 +319,99 @@ const Profile = () => {
               onClick={() => bannerInputRef.current?.click()}
               disabled={isUploadingBanner}
               title={t('business.profile.coverImageUpdated', 'Change background image')}
-              className="absolute top-3 right-3 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/15 text-xs font-medium text-white transition-colors disabled:opacity-50"
+              className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white dark:bg-[#0D160D]/90 dark:hover:bg-[#142014] backdrop-blur-md border border-[rgba(6,13,6,0.12)] dark:border-[#D4E600]/[0.20] text-xs font-semibold text-[#060D06] dark:text-white transition-colors disabled:opacity-50 shadow-sm"
             >
               {isUploadingBanner ? (
-                <Loader2 className="w-3.5 h-3.5 text-[#d3da0c] animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600] animate-spin" />
               ) : (
-                <Camera className="w-3.5 h-3.5 text-[#d3da0c]" />
+                <Camera className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600]" />
               )}
-              <span className="hidden sm:inline">{bgImage ? 'Edit Cover' : 'Add Cover'}</span>
+              <span>{bgImage ? 'Edit Cover' : 'Add Cover'}</span>
             </button>
+          </div>
 
-            {/* Foreground Profile Content */}
-            <div className="relative z-10 flex flex-col items-center">
-              <input
-                ref={avatarInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleAvatarChange}
-              />
-              <button
-                type="button"
-                onClick={() => avatarInputRef.current?.click()}
-                disabled={isUploadingAvatar}
-                className="relative group cursor-pointer focus:outline-none"
-                aria-label="Change profile photo"
-              >
-                <div className="w-28 h-28 rounded-full overflow-hidden ring-2 ring-[#d3da0c] ring-offset-4 ring-offset-black bg-white/5 shadow-2xl relative">
+          {/* Centered Overlapping Circular Avatar */}
+          <div className="-mt-12 relative z-10 flex flex-col items-center">
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleAvatarChange}
+            />
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={isUploadingAvatar}
+              className="relative group cursor-pointer focus:outline-none"
+              aria-label="Change profile photo"
+            >
+              <div className="w-24 h-24 rounded-full overflow-hidden border-[3px] border-[#060D06] dark:border-[#D4E600] ring-4 ring-[#F4F6F0] dark:ring-[#060D06] bg-[#EBF0DC] dark:bg-[#142014] shadow-xl relative flex items-center justify-center">
+                {avatarImage ? (
                   <img
-                    src={avatarImage || '/default-avatar.png'}
+                    src={avatarImage}
                     alt={displayName}
                     className="w-full h-full object-cover group-hover:opacity-80 transition-opacity"
-                    onError={e => { (e.target as HTMLImageElement).src = '/default-avatar.png'; }}
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                   />
-                  {isUploadingAvatar && (
-                    <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
-                      <Loader2 className="w-7 h-7 text-[#d3da0c] animate-spin" />
-                    </div>
-                  )}
-                </div>
-                <span className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#d3da0c] text-black border-2 border-black flex items-center justify-center shadow-lg group-hover:scale-110 active:scale-95 transition-transform">
-                  <Camera className="w-4 h-4 stroke-[2.5]" />
-                </span>
-              </button>
-
-              <div className="flex items-center gap-2 mt-4">
-                <h1 className="text-2xl font-bold text-white drop-shadow">{displayName}</h1>
-                {(profile?.is_verified || (profile as any)?.verification_badge) && (
-                  <VerificationBadge size="md" className="shrink-0" />
+                ) : (
+                  <span className="text-2xl font-extrabold text-[#060D06] dark:text-[#D4E600]">
+                    {avatarInitials}
+                  </span>
                 )}
-                <button
-                  onClick={() => setIsShareModalOpen(true)}
-                  aria-label={t('kit.invite.title')}
-                  className="w-9 h-9 rounded-full bg-black/40 backdrop-blur-sm border border-white/15 flex items-center justify-center text-gray-300 hover:text-[#d3da0c] transition-colors"
-                >
-                  <Share2 className="w-4 h-4" />
-                </button>
+                {isUploadingAvatar && (
+                  <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
+                    <Loader2 className="w-7 h-7 text-[#D4E600] animate-spin" />
+                  </div>
+                )}
               </div>
-              {profile?.username && <p className="text-gray-300/90 text-sm mt-0.5 drop-shadow">@{profile.username}</p>}
-              <span className="mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-[0.6875rem] font-semibold uppercase tracking-wide bg-black/50 backdrop-blur-sm text-[#d3da0c] border border-[#d3da0c]/30">
-                {roleKey === 'user' ? t('user.profile.user') : t(`kit.profile.role.${roleKey}`, roleKey)}
+              <span className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] border-2 border-[#F4F6F0] dark:border-[#060D06] flex items-center justify-center shadow-lg group-hover:scale-110 active:scale-95 transition-transform">
+                <Camera className="w-4 h-4 stroke-[2.5]" />
               </span>
-              {profile?.bio && <p className="text-gray-200 text-sm mt-2 max-w-xs drop-shadow">{profile.bio}</p>}
+            </button>
+
+            <div className="flex items-center justify-center gap-2 mt-3">
+              <h1 className="text-2xl font-bold text-[#060D06] dark:text-white">{displayName}</h1>
+              {(profile?.is_verified || (profile as any)?.verification_badge) && (
+                <VerificationBadge size="md" className="shrink-0" />
+              )}
+              <button
+                onClick={async () => {
+                  if (!profile) return;
+                  const handled = await triggerNativeShare({
+                    type: profile.role_type === 'business' ? 'business' : profile.role_type === 'artist' ? 'artist' : profile.role_type === 'vendor' ? 'vendor' : 'user',
+                    id: profile.id,
+                    title: displayName,
+                    subtitle: (profile.role || 'User').toUpperCase(),
+                    image: profile.avatar_url || (profile as any).avatar || (profile as any).artist_profile?.avatar_url || (profile as any).vendor_profile?.logo_url,
+                    location: profile.city?.name,
+                    description: profile.bio
+                  });
+                  if (!handled) setIsShareModalOpen(true);
+                }}
+                aria-label={t('kit.invite.title')}
+                className="w-8 h-8 rounded-full bg-white dark:bg-[#142014] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] flex items-center justify-center text-[#233818] dark:text-[#D4E600] hover:bg-[#EBF0DC] transition-colors"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+              </button>
             </div>
+            {profile?.username && <p className="text-[#4A554A] dark:text-[#9AA89A] text-sm mt-0.5">@{profile.username}</p>}
+            <span className="mt-2 inline-flex items-center px-3 py-0.5 rounded-full text-[0.6875rem] font-semibold uppercase tracking-wide bg-[#EBF0DC] text-[#233818] border border-[rgba(6,13,6,0.08)] dark:bg-[#142014] dark:text-[#D4E600] dark:border-[#D4E600]/30">
+              {roleKey === 'user' ? t('user.profile.user') : t(`kit.profile.role.${roleKey}`, roleKey)}
+            </span>
+            {profile?.bio && <p className="text-[#4A554A] dark:text-[#D4DDD4] text-sm mt-2 max-w-sm leading-relaxed">{profile.bio}</p>}
           </div>
 
           {/* 3-stat row */}
-          <div className="flex w-full max-w-sm mt-4 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl divide-x divide-black/8 dark:divide-white/5 shadow-xs">
+          <div className="flex w-full max-w-sm mt-5 bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] rounded-2xl divide-x divide-[rgba(6,13,6,0.08)] dark:divide-[#D4E600]/[0.10] shadow-xs dark:shadow-none">
             {stats.map(stat => (
               <button
                 key={stat.label}
                 onClick={() => navigate(stat.path)}
-                className="flex-1 py-3.5 flex flex-col items-center gap-0.5 hover:bg-black/5 dark:hover:bg-white/5 active:bg-black/10 dark:active:bg-white/10 transition-colors"
+                className="flex-1 py-3.5 flex flex-col items-center gap-0.5 hover:bg-[#EBF0DC]/50 dark:hover:bg-[#142014] transition-colors"
               >
-                <span className="text-lg font-bold text-[#020b00] dark:text-white">{stat.value}</span>
-                <span className="text-[0.6875rem] text-gray-500">{stat.label}</span>
+                <span className="text-lg font-bold text-[#060D06] dark:text-white">{stat.value}</span>
+                <span className="text-[0.6875rem] text-[#4A554A] dark:text-[#9AA89A]">{stat.label}</span>
               </button>
             ))}
           </div>
@@ -423,7 +422,7 @@ const Profile = () => {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
-          className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl overflow-hidden shadow-xs"
+          className="bg-white dark:bg-[#0D160D] border border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] rounded-2xl overflow-hidden shadow-xs dark:shadow-none"
         >
           {menuItems.map((item, index) => {
             const Icon = item.icon;
@@ -431,13 +430,13 @@ const Profile = () => {
               <button
                 key={item.path}
                 onClick={() => navigate(item.path)}
-                className={`w-full flex items-center gap-3 px-4 py-4 min-h-[44px] text-left hover:bg-black/5 dark:hover:bg-white/5 active:bg-black/10 dark:active:bg-white/10 transition-colors ${index > 0 ? 'border-t border-black/5 dark:border-white/5' : ''}`}
+                className={`w-full flex items-center gap-3 px-4 py-4 min-h-[44px] text-left hover:bg-[#EBF0DC]/50 dark:hover:bg-[#142014] active:bg-[#EBF0DC] dark:active:bg-[#142014] transition-colors ${index > 0 ? 'border-t border-[rgba(6,13,6,0.08)] dark:border-[#D4E600]/[0.10]' : ''}`}
               >
-                <div className="w-10 h-10 rounded-xl bg-[#d3da0c]/15 flex items-center justify-center shrink-0">
-                  <Icon className="w-5 h-5 text-[#020b00] dark:text-[#d3da0c]" />
+                <div className="w-10 h-10 rounded-xl bg-[#EBF0DC] dark:bg-[#142014] flex items-center justify-center shrink-0">
+                  <Icon className="w-5 h-5 text-[#233818] dark:text-[#D4E600]" />
                 </div>
-                <span className="text-sm font-medium text-[#020b00] dark:text-white flex-1">{item.label}</span>
-                <ChevronRight className="w-5 h-5 text-gray-400 dark:text-gray-600" />
+                <span className="text-sm font-medium text-[#060D06] dark:text-white flex-1">{item.label}</span>
+                <ChevronRight className="w-5 h-5 text-[#4A554A] dark:text-[#9AA89A]" />
               </button>
             );
           })}
@@ -449,7 +448,7 @@ const Profile = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
           onClick={() => setShowLogoutConfirm(true)}
-          className="w-full mt-4 flex items-center justify-center gap-2 py-4 min-h-[48px] rounded-2xl bg-white dark:bg-[#111111] border border-red-500/20 text-red-500 font-medium text-sm hover:bg-red-500/5 transition-colors shadow-xs"
+          className="w-full mt-4 flex items-center justify-center gap-2 py-4 min-h-[48px] rounded-2xl bg-white dark:bg-[#0D160D] border border-red-500/25 text-red-600 dark:text-red-400 font-semibold text-sm hover:bg-red-500/5 transition-colors shadow-xs dark:shadow-none"
         >
           <LogOut className="w-5 h-5" />
           {t('kit.profile.logOut')}

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { triggerNativeShare } from '@/lib/nativeShare';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -329,7 +330,19 @@ const Community = ({
     setSharePostId(null);
   };
 
-  const openShareModal = (postId: number) => {
+  const openShareModal = async (postId: number) => {
+    const postObj = posts.find((p) => p.id === postId);
+    const handled = await triggerNativeShare({
+      type: 'post',
+      id: postId,
+      title: postObj?.title || t('community.shareTitle') || 'Sound It Community Post',
+      description: postObj?.content || t('community.shareText') || '',
+      url: `https://sounditent.com/community?post=${postId}`,
+    });
+    if (handled) {
+      sharePost(postId, 'native').catch(() => {});
+      return;
+    }
     setSharePostId(postId);
     setIsShareModalOpen(true);
   };
@@ -409,7 +422,7 @@ const Community = ({
                 value={replyGuestNames[comment.id] || ''}
                 onChange={(e) => setReplyGuestNames((prev) => ({ ...prev, [comment.id]: e.target.value }))}
                 placeholder={t('community.yourName') || 'Your Name'}
-                className="bg-white dark:bg-[#020b00] border border-black/10 dark:border-white/10 rounded-full px-4 py-1.5 text-[#020b00] dark:text-white text-sm focus:outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c] h-9"
+                className="bg-[#F4F6F0] dark:bg-[#060D06] border border-black/10 dark:border-white/10 rounded-full px-4 py-1.5 text-[#020b00] dark:text-white text-sm focus:outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c] h-9"
               />
             )}
             <div className="flex gap-2">
@@ -419,7 +432,7 @@ const Community = ({
                 onChange={(e) => setReplyInputs((prev) => ({ ...prev, [comment.id]: e.target.value }))}
                 onKeyPress={(e) => e.key === 'Enter' && handleAddReply(postId, comment.id)}
                 placeholder={t('community.writeComment')}
-                className="flex-1 bg-white dark:bg-[#020b00] border border-black/10 dark:border-white/10 rounded-full px-4 py-1.5 text-[#020b00] dark:text-white text-sm focus:outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]"
+                className="flex-1 bg-[#F4F6F0] dark:bg-[#060D06] border border-black/10 dark:border-white/10 rounded-full px-4 py-1.5 text-[#020b00] dark:text-white text-sm focus:outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]"
                 autoFocus
               />
               <Button
@@ -467,7 +480,7 @@ const Community = ({
   ];
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pb-28 transition-colors duration-200">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pb-28 transition-colors duration-200">
       {/* Top Recaps Sub-Navigation */}
       <div className="py-2.5 flex justify-center px-4 bg-white/95 dark:bg-[#020b00]/95 border-b border-black/5 dark:border-white/5 sticky top-0 z-35">
         <RecapsSegmentNav
@@ -538,7 +551,7 @@ const Community = ({
                 className="flex flex-col items-center gap-1.5 flex-shrink-0"
               >
                 <div className="relative w-14 h-14 rounded-full p-[2px] bg-gradient-to-tr from-[#d3da0c] via-[#a3e635] to-[#d3da0c]">
-                  <div className="w-full h-full rounded-full overflow-hidden bg-[#0a1207] border-2 border-white dark:border-[#020b00]">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-neutral-200 dark:bg-[#0a1207] border-2 border-white dark:border-[#020b00]">
                     <img
                       src={story.avatar}
                       alt={story.label}
@@ -579,10 +592,10 @@ const Community = ({
         {/* Dedicated Full-Screen Create Community Post Page matching Reference Visual */}
         {isWritingPost &&
           createPortal(
-            <div className="fixed inset-0 z-[120] bg-[#020B00] text-white overflow-y-auto overscroll-contain">
+            <div className="fixed inset-0 z-[120] bg-white dark:bg-[#020B00] text-[#020b00] dark:text-white overflow-y-auto overscroll-contain">
               <div className="min-h-full flex flex-col max-w-xl mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                 {/* Top Bar: Cancel (X) | Create Post | Post Button */}
-                <div className="flex items-center justify-between h-12 pb-2 border-b border-white/10 shrink-0">
+                <div className="flex items-center justify-between h-12 pb-2 border-b border-black/10 dark:border-white/10 shrink-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -594,13 +607,13 @@ const Community = ({
                       setNewPostImages([]);
                       setNewPostVideos([]);
                     }}
-                    className="w-9 h-9 rounded-full flex items-center justify-center text-white hover:bg-white/10 transition-colors -ml-1"
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors -ml-1"
                     aria-label="Cancel"
                   >
                     <X className="w-5 h-5" />
                   </button>
 
-                  <h2 className="text-[1.0625rem] font-bold text-white tracking-tight">Create Post</h2>
+                  <h2 className="text-[1.0625rem] font-bold text-[#020b00] dark:text-white tracking-tight">Create Post</h2>
 
                   <button
                     type="button"
@@ -648,7 +661,7 @@ const Community = ({
                         className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-2xl transition-all ${
                           active
                             ? 'bg-[#d3da0c] text-black font-extrabold shadow-[0_0_16px_rgba(211,218,12,0.3)]'
-                            : 'bg-[#11150E] border border-white/10 text-gray-300 hover:border-white/20'
+                            : 'bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:border-black/20 dark:hover:border-white/20'
                         }`}
                       >
                         <Icon className="w-5 h-5" />
@@ -660,19 +673,19 @@ const Community = ({
 
                 {/* Unauthenticated Guest Inputs */}
                 {!isAuthenticated && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3 bg-[#11150E] p-3 rounded-2xl border border-white/10">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3 bg-neutral-50 dark:bg-[#11150E] p-3 rounded-2xl border border-black/10 dark:border-white/10">
                     <Input
                       value={guestName}
                       onChange={(e) => handleGuestNameChange(e.target.value)}
                       placeholder={t('community.yourName') || 'Your Name *'}
-                      className="bg-black/40 border-white/10 text-white placeholder:text-gray-500 text-xs rounded-xl"
+                      className="bg-white dark:bg-black/40 border-black/10 dark:border-white/10 text-[#020b00] dark:text-white placeholder:text-gray-500 text-xs rounded-xl"
                     />
                     <Input
                       type="email"
                       value={guestEmail}
                       onChange={(e) => setGuestEmail(e.target.value)}
                       placeholder={t('community.yourEmail') || 'Email (optional)'}
-                      className="bg-black/40 border-white/10 text-white placeholder:text-gray-500 text-xs rounded-xl"
+                      className="bg-white dark:bg-black/40 border-black/10 dark:border-white/10 text-[#020b00] dark:text-white placeholder:text-gray-500 text-xs rounded-xl"
                     />
                   </div>
                 )}
@@ -680,9 +693,9 @@ const Community = ({
                 {/* User Info & Audience Selector Row */}
                 <div className="flex items-center gap-3 py-2">
                   <div className="relative">
-                    <Avatar className="w-11 h-11 border border-white/15">
+                    <Avatar className="w-11 h-11 border border-black/15 dark:border-white/15">
                       <AvatarImage src={profile?.avatar_url || ''} />
-                      <AvatarFallback className="bg-[#242B24] text-white font-bold text-xs">
+                      <AvatarFallback className="bg-neutral-200 dark:bg-[#242B24] text-[#020b00] dark:text-white font-bold text-xs">
                         {getInitials(profile?.first_name, profile?.last_name)}
                       </AvatarFallback>
                     </Avatar>
@@ -692,12 +705,12 @@ const Community = ({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-400">Share with</span>
+                    <span className="text-xs text-gray-600 dark:text-gray-400">Share with</span>
                     <div className="relative">
                       <button
                         type="button"
                         onClick={() => setShowAudienceDropdown((prev) => !prev)}
-                        className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#11150E] border border-white/15 text-xs font-semibold text-gray-200 hover:border-[#d3da0c] transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 dark:bg-[#11150E] border border-black/10 dark:border-white/15 text-xs font-semibold text-[#020b00] dark:text-gray-200 hover:border-[#020b00] dark:hover:border-[#d3da0c] transition-colors"
                       >
                         <span>
                           {postAudience === 'for_you'
@@ -706,11 +719,11 @@ const Community = ({
                             ? 'Following'
                             : 'Community'}
                         </span>
-                        <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+                        <ChevronDown className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
                       </button>
 
                       {showAudienceDropdown && (
-                        <div className="absolute left-0 mt-1.5 w-36 bg-[#11150E] border border-white/15 rounded-xl shadow-2xl py-1 z-30">
+                        <div className="absolute left-0 mt-1.5 w-36 bg-white dark:bg-[#11150E] border border-black/10 dark:border-white/15 rounded-xl shadow-2xl py-1 z-30">
                           {(
                             [
                               { id: 'for_you', label: 'For You' },
@@ -725,8 +738,8 @@ const Community = ({
                                 setPostAudience(aud.id);
                                 setShowAudienceDropdown(false);
                               }}
-                              className={`w-full px-3 py-2 text-left text-xs font-medium hover:bg-white/10 ${
-                                postAudience === aud.id ? 'text-[#d3da0c] font-bold' : 'text-gray-300'
+                              className={`w-full px-3 py-2 text-left text-xs font-medium hover:bg-black/5 dark:hover:bg-white/10 ${
+                                postAudience === aud.id ? 'text-[#233818] dark:text-[#d3da0c] font-bold' : 'text-gray-700 dark:text-gray-300'
                               }`}
                             >
                               {aud.label}
@@ -744,7 +757,7 @@ const Community = ({
                     value={newPostContent}
                     onChange={(e) => setNewPostContent(e.target.value)}
                     placeholder="What's on your mind?"
-                    className="w-full bg-transparent text-white placeholder-gray-500 text-base leading-relaxed resize-none outline-none min-h-[140px]"
+                    className="w-full bg-transparent text-[#020b00] dark:text-white placeholder-gray-500 text-base leading-relaxed resize-none outline-none min-h-[140px]"
                     autoFocus
                   />
                 </div>
@@ -755,7 +768,7 @@ const Community = ({
                     {allNewMedia.map((media, idx) => (
                       <div
                         key={idx}
-                        className="relative aspect-square rounded-2xl overflow-hidden bg-black/40 border border-white/10 group"
+                        className="relative aspect-square rounded-2xl overflow-hidden bg-neutral-200 dark:bg-black/40 border border-black/10 dark:border-white/10 group"
                       >
                         {media.type === 'image' ? (
                           <img src={media.url} alt="Attachment" className="w-full h-full object-cover" />
@@ -822,19 +835,19 @@ const Community = ({
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="aspect-square rounded-2xl border-2 border-dashed border-white/20 hover:border-[#d3da0c]/60 flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-white transition-all bg-white/[0.02]"
+                        className="aspect-square rounded-2xl border-2 border-dashed border-black/15 dark:border-white/20 hover:border-[#233818] dark:hover:border-[#d3da0c]/60 flex flex-col items-center justify-center gap-1 text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white transition-all bg-black/[0.02] dark:bg-white/[0.02]"
                       >
-                        <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-[#d3da0c]">
+                        <div className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/5 flex items-center justify-center text-[#233818] dark:text-[#d3da0c]">
                           <Plus className="w-5 h-5" />
                         </div>
-                        <span className="text-[0.6875rem] font-bold text-gray-300">Add More</span>
+                        <span className="text-[0.6875rem] font-bold text-gray-700 dark:text-gray-300">Add More</span>
                         <span className="text-[0.625rem] text-gray-500">(Up to 10)</span>
                       </button>
                     )}
                   </div>
 
                   {(isUploadingImages || isUploadingVideos) && (
-                    <div className="flex items-center gap-2 mt-2 text-xs text-[#d3da0c]">
+                    <div className="flex items-center gap-2 mt-2 text-xs text-[#233818] dark:text-[#d3da0c]">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       <span>Uploading media attachments...</span>
                     </div>
@@ -842,21 +855,21 @@ const Community = ({
                 </div>
 
                 {/* 4 Metadata Action Rows: Add Location | Tag Event | Tag People | Select Section */}
-                <div className="space-y-1.5 pt-2 border-t border-white/10 shrink-0">
+                <div className="space-y-1.5 pt-2 border-t border-black/10 dark:border-white/10 shrink-0">
                   {/* Add Location */}
-                  <div className="bg-[#11150E] border border-white/10 rounded-2xl overflow-hidden">
+                  <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setShowLocationRow((prev) => !prev)}
-                      className="w-full flex items-center justify-between p-3.5 text-xs text-white hover:bg-white/5 transition-colors"
+                      className="w-full flex items-center justify-between p-3.5 text-xs text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <MapPin className="w-4 h-4 text-[#d3da0c]" />
+                        <MapPin className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                         <span className="font-semibold">
                           {postLocation ? `Location: ${postLocation}` : 'Add Location'}
                         </span>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-gray-400" />
+                      <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     </button>
                     {showLocationRow && (
                       <div className="p-3 pt-0 flex gap-2">
@@ -865,13 +878,13 @@ const Community = ({
                           value={postLocation}
                           onChange={(e) => setPostLocation(e.target.value)}
                           placeholder="e.g. Shanghai, The Loft Club, Sanlitun..."
-                          className="flex-1 bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 outline-none focus:border-[#d3da0c]"
+                          className="flex-1 bg-white dark:bg-black/40 border border-black/10 dark:border-white/15 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white placeholder-gray-500 outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]"
                         />
                         {postLocation && (
                           <button
                             type="button"
                             onClick={() => setPostLocation('')}
-                            className="px-2.5 text-xs text-gray-400 hover:text-white"
+                            className="px-2.5 text-xs text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
                           >
                             Clear
                           </button>
@@ -881,32 +894,32 @@ const Community = ({
                   </div>
 
                   {/* Tag Event */}
-                  <div className="bg-[#11150E] border border-white/10 rounded-2xl overflow-hidden">
+                  <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setShowEventRow((prev) => !prev)}
-                      className="w-full flex items-center justify-between p-3.5 text-xs text-white hover:bg-white/5 transition-colors"
+                      className="w-full flex items-center justify-between p-3.5 text-xs text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <Calendar className="w-4 h-4 text-[#d3da0c]" />
+                        <Calendar className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                         <span className="font-semibold">
                           {newPostEventId
                             ? `Event: ${events.find((e) => String(e.id) === newPostEventId)?.title || 'Selected'}`
                             : 'Tag Event'}
                         </span>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-gray-400" />
+                      <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     </button>
                     {showEventRow && (
                       <div className="p-3 pt-0">
                         <select
                           value={newPostEventId}
                           onChange={(e) => setNewPostEventId(e.target.value)}
-                          className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-[#d3da0c]"
+                          className="w-full bg-white dark:bg-black/40 border border-black/10 dark:border-white/15 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]"
                         >
-                          <option value="">No event selected</option>
+                          <option value="" className="bg-white dark:bg-[#11150E]">No event selected</option>
                           {events.map((evt) => (
-                            <option key={evt.id} value={String(evt.id)}>
+                            <option key={evt.id} value={String(evt.id)} className="bg-white dark:bg-[#11150E]">
                               {evt.title} ({evt.city})
                             </option>
                           ))}
@@ -916,19 +929,19 @@ const Community = ({
                   </div>
 
                   {/* Tag People */}
-                  <div className="bg-[#11150E] border border-white/10 rounded-2xl overflow-hidden">
+                  <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setShowPeopleRow((prev) => !prev)}
-                      className="w-full flex items-center justify-between p-3.5 text-xs text-white hover:bg-white/5 transition-colors"
+                      className="w-full flex items-center justify-between p-3.5 text-xs text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <Users className="w-4 h-4 text-[#d3da0c]" />
+                        <Users className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                         <span className="font-semibold">
                           {postTaggedPeople ? `Tagged: ${postTaggedPeople}` : 'Tag People'}
                         </span>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-gray-400" />
+                      <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     </button>
                     {showPeopleRow && (
                       <div className="p-3 pt-0 flex gap-2">
@@ -937,13 +950,13 @@ const Community = ({
                           value={postTaggedPeople}
                           onChange={(e) => setPostTaggedPeople(e.target.value)}
                           placeholder="@username, @artist, @friend..."
-                          className="flex-1 bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 outline-none focus:border-[#d3da0c]"
+                          className="flex-1 bg-white dark:bg-black/40 border border-black/10 dark:border-white/15 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white placeholder-gray-500 outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]"
                         />
                         {postTaggedPeople && (
                           <button
                             type="button"
                             onClick={() => setPostTaggedPeople('')}
-                            className="px-2.5 text-xs text-gray-400 hover:text-white"
+                            className="px-2.5 text-xs text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
                           >
                             Clear
                           </button>
@@ -953,32 +966,32 @@ const Community = ({
                   </div>
 
                   {/* Select Section (Optional) */}
-                  <div className="bg-[#11150E] border border-white/10 rounded-2xl overflow-hidden">
+                  <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setShowSectionRow((prev) => !prev)}
-                      className="w-full flex items-center justify-between p-3.5 text-xs text-white hover:bg-white/5 transition-colors"
+                      className="w-full flex items-center justify-between p-3.5 text-xs text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <FileText className="w-4 h-4 text-[#d3da0c]" />
+                        <FileText className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                         <span className="font-semibold">
                           {newPostSectionId
                             ? `Section: ${sections.find((s) => String(s.id) === newPostSectionId)?.name || 'Selected'}`
                             : 'Select Section (Optional)'}
                         </span>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-gray-400" />
+                      <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     </button>
                     {showSectionRow && (
                       <div className="p-3 pt-0">
                         <select
                           value={newPostSectionId}
                           onChange={(e) => setNewPostSectionId(e.target.value)}
-                          className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-[#d3da0c]"
+                          className="w-full bg-white dark:bg-black/40 border border-black/10 dark:border-white/15 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]"
                         >
-                          <option value="">General / All Community</option>
+                          <option value="" className="bg-white dark:bg-[#11150E]">General / All Community</option>
                           {sections.map((sec) => (
-                            <option key={sec.id} value={String(sec.id)}>
+                            <option key={sec.id} value={String(sec.id)} className="bg-white dark:bg-[#11150E]">
                               {sec.name}
                             </option>
                           ))}
@@ -1088,7 +1101,7 @@ const Community = ({
                     <div className="pb-2 flex flex-wrap gap-1.5">
                       {post.section && (
                         <div className="inline-flex items-center gap-1 bg-black/5 dark:bg-white/5 text-gray-700 dark:text-gray-300 px-2.5 py-0.5 rounded-full text-[0.6875rem] font-medium">
-                          <FolderOpen className="w-3 h-3 text-[#9fa505] dark:text-[#d3da0c]" />
+                          <FolderOpen className="w-3 h-3 text-[#233818] dark:text-[#d3da0c]" />
                           {post.section.name}
                         </div>
                       )}
@@ -1110,7 +1123,7 @@ const Community = ({
                       {post.content.length > 300 && !expandedPosts[post.id] && (
                         <button
                           onClick={() => setExpandedPosts((prev) => ({ ...prev, [post.id]: true }))}
-                          className="text-[#9fa505] dark:text-[#d3da0c] font-semibold ml-1 hover:underline"
+                          className="text-[#233818] dark:text-[#d3da0c] font-semibold ml-1 hover:underline"
                         >
                           {t('community.seeMore')}
                         </button>
@@ -1193,12 +1206,12 @@ const Community = ({
                       onClick={() => toggleBookmark(post.id)}
                       aria-label="Bookmark post"
                       className={`p-1 rounded-full transition-colors ${
-                        post.has_saved ? 'text-[#9fa505] dark:text-[#d3da0c]' : 'text-gray-600 dark:text-gray-300 hover:text-[#9fa505] dark:hover:text-[#d3da0c]'
+                        post.has_saved ? 'text-[#233818] dark:text-[#d3da0c]' : 'text-gray-600 dark:text-gray-300 hover:text-[#233818] dark:hover:text-[#d3da0c]'
                       }`}
                     >
                       <Bookmark
                         className={`w-4 h-4 ${
-                          post.has_saved ? 'fill-[#9fa505] dark:fill-[#d3da0c] text-[#9fa505] dark:text-[#d3da0c]' : ''
+                          post.has_saved ? 'fill-[#9fa505] dark:fill-[#d3da0c] text-[#233818] dark:text-[#d3da0c]' : ''
                         }`}
                       />
                     </button>
@@ -1216,7 +1229,7 @@ const Community = ({
                         <button
                           type="button"
                           aria-label={t('common.close', 'Close comments')}
-                          className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+                          className="absolute inset-0 bg-black/60 dark:bg-black/70 backdrop-blur-sm"
                           onClick={() => setShowComments((prev) => ({ ...prev, [post.id]: false }))}
                         />
                         <motion.section
@@ -1224,10 +1237,10 @@ const Community = ({
                           animate={{ y: 0 }}
                           exit={{ y: '100%' }}
                           transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-                          className="relative z-10 w-full h-[75dvh] max-h-[820px] rounded-t-[28px] border-t border-white/10 bg-[#0a1207] text-white flex flex-col shadow-2xl"
+                          className="relative z-10 w-full h-[75dvh] max-h-[820px] rounded-t-[28px] border-t border-black/10 dark:border-white/10 bg-white dark:bg-[#0a1207] text-[#020b00] dark:text-white flex flex-col shadow-2xl"
                         >
-                          <div className="shrink-0 px-5 pt-3 pb-4 border-b border-white/10">
-                            <div className="mx-auto mb-3 h-1 w-12 rounded-full bg-white/20" />
+                          <div className="shrink-0 px-5 pt-3 pb-4 border-b border-black/10 dark:border-white/10">
+                            <div className="mx-auto mb-3 h-1 w-12 rounded-full bg-black/15 dark:bg-white/20" />
                             <div className="flex items-center justify-between">
                               <span className="w-9" />
                               <h2 className="text-base font-bold">
@@ -1236,7 +1249,7 @@ const Community = ({
                               <button
                                 type="button"
                                 onClick={() => setShowComments((prev) => ({ ...prev, [post.id]: false }))}
-                                className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white"
+                                className="w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-[#020b00] dark:text-white hover:bg-black/10 dark:hover:bg-white/15"
                                 aria-label={t('common.close', 'Close comments')}
                               >
                                 <X className="w-4 h-4" />
@@ -1247,12 +1260,12 @@ const Community = ({
                             {post.comments.length ? (
                               post.comments.map((comment) => renderComment(comment, post.id))
                             ) : (
-                              <p className="py-12 text-center text-gray-400 text-sm">
+                              <p className="py-12 text-center text-gray-500 dark:text-gray-400 text-sm">
                                 {t('community.noComments', 'Be the first to comment.')}
                               </p>
                             )}
                           </div>
-                          <div className="shrink-0 border-t border-white/10 bg-[#0a1207] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                          <div className="shrink-0 border-t border-black/10 dark:border-white/10 bg-white dark:bg-[#0a1207] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
                             {!isAuthenticated && !getGuestName() && (
                               <Input
                                 type="text"
@@ -1261,7 +1274,7 @@ const Community = ({
                                   setCommentGuestNames((prev) => ({ ...prev, [post.id]: e.target.value }))
                                 }
                                 placeholder={t('community.yourName') || 'Your Name'}
-                                className="mb-2 bg-[#0d140a] border border-white/10 text-white rounded-full px-4 h-10"
+                                className="mb-2 bg-neutral-100 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-full px-4 h-10"
                               />
                             )}
                             <div className="flex items-center gap-3">
@@ -1271,7 +1284,7 @@ const Community = ({
                                   {getInitials(profile?.first_name, profile?.last_name)}
                                 </AvatarFallback>
                               </Avatar>
-                              <div className="flex min-w-0 flex-1 items-center rounded-full border border-white/10 bg-[#0d140a] px-4">
+                              <div className="flex min-w-0 flex-1 items-center rounded-full border border-black/10 dark:border-white/10 bg-neutral-100 dark:bg-[#0d140a] px-4">
                                 <input
                                   type="text"
                                   value={commentInputs[post.id] || ''}
@@ -1280,13 +1293,13 @@ const Community = ({
                                   }
                                   onKeyDown={(e) => e.key === 'Enter' && handleAddComment(post.id)}
                                   placeholder={t('community.writeComment', 'Add a comment...')}
-                                  className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-white placeholder:text-gray-500 outline-none"
+                                  className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-[#020b00] dark:text-white placeholder:text-gray-500 outline-none"
                                 />
                                 <button
                                   type="button"
                                   onClick={() => handleAddComment(post.id)}
                                   disabled={!commentInputs[post.id]?.trim()}
-                                  className="ml-2 text-[#d3da0c] disabled:text-gray-600"
+                                  className="ml-2 text-[#233818] dark:text-[#d3da0c] disabled:text-gray-400 dark:disabled:text-gray-600"
                                   aria-label={t('community.send', 'Send comment')}
                                 >
                                   <Send className="w-4 h-4" />
@@ -1307,7 +1320,7 @@ const Community = ({
         {/* Loading State */}
         {isLoading && (
           <div className="flex justify-center py-8">
-            <Loader2 className="w-8 h-8 animate-spin text-[#d3da0c]" />
+            <Loader2 className="w-8 h-8 animate-spin text-[#233818] dark:text-[#d3da0c]" />
           </div>
         )}
 
@@ -1345,37 +1358,37 @@ const Community = ({
       {/* Share Modal */}
       {isShareModalOpen && (
         <div
-          className="fixed inset-0 bg-black/80 backdrop-blur-xs z-[80] flex items-center justify-center p-4"
+          className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-xs z-[80] flex items-center justify-center p-4"
           onClick={() => setIsShareModalOpen(false)}
         >
           <motion.div
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className="bg-[#0d140a] border border-white/10 rounded-2xl p-6 max-w-sm w-full text-white shadow-2xl"
+            className="bg-white dark:bg-[#0d140a] border border-black/10 dark:border-white/10 rounded-2xl p-6 max-w-sm w-full text-[#020b00] dark:text-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-bold text-white mb-4">{t('community.sharePost')}</h3>
+            <h3 className="text-lg font-bold text-[#020b00] dark:text-white mb-4">{t('community.sharePost')}</h3>
             <div className="space-y-2">
               <Button
                 variant="ghost"
-                className="w-full justify-start text-white hover:bg-white/10"
+                className="w-full justify-start text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
                 onClick={() => handleShare(sharePostId!, 'native')}
               >
-                <Share2 className="w-5 h-5 mr-3 text-[#d3da0c]" />
+                <Share2 className="w-5 h-5 mr-3 text-[#233818] dark:text-[#d3da0c]" />
                 {t('community.shareVia')}
               </Button>
               <Button
                 variant="ghost"
-                className="w-full justify-start text-white hover:bg-white/10"
+                className="w-full justify-start text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
                 onClick={() => handleShare(sharePostId!, 'copy')}
               >
-                <MessageCircle className="w-5 h-5 mr-3 text-[#d3da0c]" />
+                <MessageCircle className="w-5 h-5 mr-3 text-[#233818] dark:text-[#d3da0c]" />
                 {t('community.copyLink')}
               </Button>
             </div>
             <Button
               variant="ghost"
-              className="w-full mt-4 text-gray-400 hover:text-white"
+              className="w-full mt-4 text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
               onClick={() => setIsShareModalOpen(false)}
             >
               {t('community.cancel')}

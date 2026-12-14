@@ -115,10 +115,10 @@ export default function InlineNotificationAlert({ onEnabled, compact = false }: 
   }
 
   return (
-    <div className={`rounded-2xl border border-[#d3da0c]/30 bg-[#d3da0c]/10 ${compact ? 'p-3' : 'p-4'} flex flex-col sm:flex-row sm:items-center justify-between gap-3`}>
+    <div className={`rounded-2xl border border-[#233818]/25 dark:border-[#D4E600]/30 bg-[#d3da0c]/10 ${compact ? 'p-3' : 'p-4'} flex flex-col sm:flex-row sm:items-center justify-between gap-3`}>
       <div className="flex items-start gap-3 min-w-0">
         <div className="w-9 h-9 rounded-xl bg-[#d3da0c]/20 border border-[#d3da0c]/40 flex items-center justify-center shrink-0">
-          <BellRing className="w-4 h-4 text-[#8a8f04] dark:text-[#d3da0c]" />
+          <BellRing className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
         </div>
         <div className="min-w-0">
           <p className="text-xs font-bold text-[#020b00] dark:text-white">

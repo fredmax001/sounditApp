@@ -199,7 +199,7 @@ const Favorites = () => {
   const showEmpty = !isLoading && !loadError && visibleItems.length === 0;
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pb-28 transition-colors">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pb-28 transition-colors">
       {/* Header */}
       <MobilePageHeader
         wide
@@ -372,7 +372,7 @@ const Favorites = () => {
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(index * 0.05, 0.3) }}
-                  className="group relative bg-white dark:bg-[#111111] rounded-2xl overflow-hidden border border-black/8 dark:border-white/5 hover:border-black/20 dark:hover:border-[#d3da0c]/30 shadow-xs dark:shadow-none transition-all"
+                  className="group relative bg-white dark:bg-[#111111] rounded-2xl overflow-hidden border border-black/8 dark:border-white/5 hover:border-black/20 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none transition-all"
                 >
                   <Link to={itemLink(item)} className="block">
                     <div className="aspect-[4/5] overflow-hidden relative bg-black/5 dark:bg-white/5">
@@ -389,7 +389,7 @@ const Favorites = () => {
                         </div>
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[0.625rem] font-bold bg-black/60 backdrop-blur-sm text-[#d3da0c] border border-[#d3da0c]/30">
+                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[0.625rem] font-bold bg-black/60 backdrop-blur-sm text-[#d3da0c] border border-[#233818]/25 dark:border-[#D4E600]/30">
                         {item.type === 'event' ? t('kit.favorites.event') : t('kit.favorites.artist')}
                       </span>
                     </div>

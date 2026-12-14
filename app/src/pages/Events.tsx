@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -22,6 +23,7 @@ import { useDebouncedValue } from '@/hooks/useDebounce';
 import { toast } from 'sonner';
 
 export default function Events() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { events, fetchEvents, fetchPastEvents, savedEvents, fetchSavedEvents, saveEvent, unsaveEvent } = useEventStore();
   const { selectedCity, setSelectedCity, isAuthenticated } = useAuthStore();
@@ -166,20 +168,20 @@ export default function Events() {
   const moreEvents = filteredEvents.slice(1);
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pb-8 transition-colors duration-200">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#060D06] dark:text-white pb-[calc(env(safe-area-inset-bottom,0px)+96px)] md:pb-8 transition-colors duration-200">
       {/* Top Filter Pills & Search Controls */}
-      <section className="sticky top-0 z-30 bg-white/95 dark:bg-[#020b00]/95 backdrop-blur-md border-b border-black/5 dark:border-white/5">
+      <section className="sticky top-0 z-30 bg-[#F4F6F0]/95 dark:bg-[#060D06]/95 backdrop-blur-md border-b border-[rgba(6,13,6,0.08)] dark:border-[#D4E600]/[0.14]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 md:py-4">
           {/* Collapsible Search Input */}
           {(showSearchBar || searchQuery) && (
             <div className="flex items-center gap-2 mb-2.5">
-              <div className="flex-1 flex items-center gap-2.5 h-10 px-3.5 bg-neutral-100 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 rounded-xl">
+              <div className="flex-1 flex items-center gap-2.5 h-10 px-3.5 bg-neutral-100 dark:bg-[#0d140a] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl">
                 <Search className="w-4 h-4 text-gray-500 dark:text-gray-400 flex-shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search events, artists, venues..."
+                  placeholder={t('events.searchPlaceholder', 'Search events, artists, venues...')}
                   className="flex-1 bg-transparent text-[#020b00] dark:text-white placeholder-gray-500 text-sm focus:outline-none"
                   inputMode="search"
                   autoCorrect="off"
@@ -197,10 +199,10 @@ export default function Events() {
           <div className="flex items-center gap-2 w-full min-w-0">
             <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
               {[
-                { id: 'all', label: 'All Events' },
-                { id: 'current', label: 'Current' },
-                { id: 'upcoming', label: 'Upcoming' },
-                { id: 'past', label: 'Past' },
+                { id: 'all', label: t('events.allEvents', 'All Events') },
+                { id: 'current', label: t('events.current', 'Current') },
+                { id: 'upcoming', label: t('events.upcoming', 'Upcoming') },
+                { id: 'past', label: t('events.past', 'Past') },
               ].map((pill) => {
                 const active = dateFilter === pill.id;
                 return (
@@ -211,7 +213,7 @@ export default function Events() {
                     className={`px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                       active
                         ? 'bg-[#d3da0c] text-black shadow-sm'
-                        : 'bg-neutral-100 dark:bg-[#0d140a] text-gray-700 dark:text-gray-300 border border-black/10 dark:border-white/10 hover:text-black dark:hover:text-white'
+                        : 'bg-neutral-100 dark:bg-[#0d140a] text-gray-700 dark:text-gray-300 border border-black/10 dark:border-[#D4E600]/[0.14] hover:text-black dark:hover:text-white'
                     }`}
                   >
                     {pill.label}
@@ -228,7 +230,7 @@ export default function Events() {
                 className={`w-8 h-8 rounded-full flex items-center justify-center border transition-all ${
                   showSearchBar || searchQuery
                     ? 'bg-[#d3da0c] text-black border-[#d3da0c]'
-                    : 'bg-neutral-100 dark:bg-[#0d140a] text-gray-700 dark:text-gray-300 border-black/10 dark:border-white/10'
+                    : 'bg-neutral-100 dark:bg-[#0d140a] text-gray-700 dark:text-gray-300 border-black/10 dark:border-[#D4E600]/[0.14]'
                 }`}
               >
                 <Search className="w-3.5 h-3.5" />
@@ -247,7 +249,7 @@ export default function Events() {
                 className={`w-8 h-8 rounded-full flex items-center justify-center border transition-all ${
                   selectedCategory || freeOnly || (selectedCity && selectedCity !== 'all')
                     ? 'bg-[#d3da0c] text-black border-[#d3da0c]'
-                    : 'bg-neutral-100 dark:bg-[#0d140a] text-gray-700 dark:text-gray-300 border-black/10 dark:border-white/10'
+                    : 'bg-neutral-100 dark:bg-[#0d140a] text-gray-700 dark:text-gray-300 border-black/10 dark:border-[#D4E600]/[0.14]'
                 }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -267,7 +269,7 @@ export default function Events() {
                 </span>
               )}
               {selectedCategory && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#d3da0c]/20 text-[#d3da0c] border border-[#d3da0c]/30 text-xs font-bold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#d3da0c]/20 text-[#233818] dark:text-[#d3da0c] border border-[#d3da0c]/40 dark:border-[#233818]/25 dark:border-[#D4E600]/30 text-xs font-bold">
                   {selectedCategory}
                   <button onClick={() => setSelectedCategory('')} className="hover:opacity-75">
                     <X className="w-3 h-3" />
@@ -275,8 +277,8 @@ export default function Events() {
                 </span>
               )}
               {freeOnly && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold">
-                  Free
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold">
+                  {t('events.free', 'Free')}
                   <button onClick={() => setFreeOnly(false)} className="hover:opacity-75">
                     <X className="w-3 h-3" />
                   </button>
@@ -292,33 +294,33 @@ export default function Events() {
         {dateFilter === 'past' && (
           <Link
             to="/recaps"
-            className="flex items-center justify-between p-3.5 mb-4 rounded-2xl bg-[#0d140a] border border-[#d3da0c]/30 hover:border-[#d3da0c] transition-all group"
+            className="flex items-center justify-between p-3.5 mb-4 rounded-2xl bg-neutral-50 dark:bg-[#0d140a] border border-black/10 dark:border-[#233818]/25 dark:border-[#D4E600]/30 hover:border-[#233818] dark:hover:border-[#d3da0c] transition-all group"
           >
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#d3da0c] text-black flex items-center justify-center font-bold">
                 <Camera className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-white font-bold text-sm">Event Photos & Videos</div>
-                <p className="text-gray-400 text-xs">Browse highlights and recaps from past events</p>
+                <div className="text-[#020b00] dark:text-white font-bold text-sm">{t('events.photosAndVideos', 'Event Photos & Videos')}</div>
+                <p className="text-gray-600 dark:text-gray-400 text-xs">{t('events.photosAndVideosDesc', 'Browse highlights and recaps from past events')}</p>
               </div>
             </div>
-            <ArrowRight className="w-4 h-4 text-[#d3da0c]" />
+            <ArrowRight className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
           </Link>
         )}
 
         {filteredEvents.length === 0 ? (
           <div className="text-center py-16">
-            <div className="w-14 h-14 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-3">
-              <Calendar className="w-6 h-6 text-gray-500" />
+            <div className="w-14 h-14 bg-black/5 dark:bg-[#142014] rounded-full flex items-center justify-center mx-auto mb-3">
+              <Calendar className="w-6 h-6 text-gray-400 dark:text-gray-500" />
             </div>
-            <p className="text-white font-semibold text-base mb-1">
-              {dateFilter === 'past' ? 'No past events found' : 'No events found'}
+            <p className="text-[#020b00] dark:text-white font-semibold text-base mb-1">
+              {dateFilter === 'past' ? t('events.noPastEvents', 'No past events found') : t('events.noEvents', 'No events found')}
             </p>
-            <p className="text-gray-400 text-xs mb-4">
+            <p className="text-gray-600 dark:text-gray-400 text-xs mb-4">
               {dateFilter === 'past'
-                ? 'Check out our Recaps gallery for photos and highlights'
-                : 'Try changing your date or category filters'}
+                ? t('events.noPastEventsDesc', 'Check out our Recaps gallery for photos and highlights')
+                : t('events.noEventsDesc', 'Try changing your date or category filters')}
             </p>
             <div className="flex gap-2 justify-center">
               <button
@@ -330,15 +332,15 @@ export default function Events() {
                 }}
                 className="px-5 py-2 bg-[#d3da0c] text-black text-xs font-bold rounded-full"
               >
-                Reset filters
+                {t('events.resetFilters', 'Reset filters')}
               </button>
               {dateFilter === 'past' && (
                 <Link
                   to="/recaps"
-                  className="px-5 py-2 bg-white/10 text-white text-xs font-bold rounded-full flex items-center gap-1.5"
+                  className="px-5 py-2 bg-neutral-100 dark:bg-[#142014] text-[#020b00] dark:text-white text-xs font-bold rounded-full flex items-center gap-1.5 hover:bg-neutral-200 dark:hover:bg-white/15 transition-colors"
                 >
                   <Camera className="w-3.5 h-3.5" />
-                  View Recaps
+                  {t('events.viewRecaps', 'View Recaps')}
                 </Link>
               )}
             </div>
@@ -349,7 +351,7 @@ export default function Events() {
             {featuredEvent && (
               <div
                 onClick={() => navigate(`/events/${getEntitySlug(featuredEvent)}`)}
-                className="relative rounded-2xl overflow-hidden border border-white/10 bg-[#0d140a] mb-5 cursor-pointer group shadow-xl active:scale-[0.99] transition-transform"
+                className="relative rounded-2xl overflow-hidden border border-black/10 dark:border-[#D4E600]/[0.14] bg-neutral-900 dark:bg-[#0d140a] mb-5 cursor-pointer group shadow-xl active:scale-[0.99] transition-transform"
               >
                 <div className="relative h-56 sm:h-72 overflow-hidden">
                   <img
@@ -373,7 +375,7 @@ export default function Events() {
 
                   {/* Top Left Featured Badge */}
                   <span className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-[#d3da0c] text-black font-extrabold text-xs shadow-md">
-                    {dateFilter === 'past' ? 'Past Event' : 'Featured'}
+                    {dateFilter === 'past' ? t('events.pastEvent', 'Past Event') : t('eventCard.featured', 'Featured')}
                   </span>
 
                   {/* Top Right Heart / Favorite Button */}
@@ -419,7 +421,7 @@ export default function Events() {
             {moreEvents.length > 0 && (
               <div>
                 <h3 className="text-[#020b00] dark:text-white font-bold text-base tracking-tight mb-3">
-                  More Events
+                  {t('events.moreEvents', 'More Events')}
                 </h3>
                 <div className="flex flex-col md:grid md:grid-cols-2 gap-3">
                   {moreEvents.map((event) => {
@@ -434,7 +436,7 @@ export default function Events() {
                       <div
                         key={event.id}
                         onClick={() => navigate(`/events/${slug}`)}
-                        className="flex items-center gap-3.5 p-2.5 rounded-2xl bg-neutral-50 dark:bg-[#0d140a] border border-black/10 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20 cursor-pointer active:scale-[0.99] transition-all"
+                        className="flex items-center gap-3.5 p-2.5 rounded-2xl bg-neutral-50 dark:bg-[#0d140a] border border-black/10 dark:border-[#D4E600]/[0.14] hover:border-black/20 dark:hover:border-white/20 cursor-pointer active:scale-[0.99] transition-all"
                       >
                         <div className="w-24 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-neutral-200 dark:bg-[#151c12]">
                           <img
@@ -461,11 +463,11 @@ export default function Events() {
                             {event.title}
                           </h4>
                           <div className="flex items-center gap-1.5 text-gray-600 dark:text-gray-300 text-[0.6875rem] mb-1">
-                            <Calendar className="w-3 h-3 text-[#9fa505] dark:text-[#d3da0c] flex-shrink-0" />
+                            <Calendar className="w-3 h-3 text-[#233818] dark:text-[#d3da0c] flex-shrink-0" />
                             <span className="truncate">{formatEventDateTime(event.start_date)}</span>
                           </div>
                           <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-[0.6875rem]">
-                            <MapPin className="w-3 h-3 text-[#9fa505] dark:text-[#d3da0c] flex-shrink-0" />
+                            <MapPin className="w-3 h-3 text-[#233818] dark:text-[#d3da0c] flex-shrink-0" />
                             <span className="truncate">{venueLabel}</span>
                           </div>
                         </div>
@@ -473,11 +475,11 @@ export default function Events() {
                           type="button"
                           onClick={(e) => toggleSaveEvent(e, event.id)}
                           aria-label="Save event to favorites"
-                          className="w-9 h-9 rounded-full flex items-center justify-center text-[#9fa505] dark:text-[#d3da0c] hover:bg-black/5 dark:hover:bg-white/5 flex-shrink-0 active:scale-90 transition-transform"
+                          className="w-9 h-9 rounded-full flex items-center justify-center text-[#233818] dark:text-[#d3da0c] hover:bg-black/5 dark:hover:bg-white/5 flex-shrink-0 active:scale-90 transition-transform"
                         >
                           <Heart
                             className={`w-4 h-4 ${
-                              saved ? 'fill-[#9fa505] dark:fill-[#d3da0c] text-[#9fa505] dark:text-[#d3da0c]' : 'text-[#9fa505] dark:text-[#d3da0c]'
+                              saved ? 'fill-[#9fa505] dark:fill-[#d3da0c] text-[#233818] dark:text-[#d3da0c]' : 'text-[#233818] dark:text-[#d3da0c]'
                             }`}
                           />
                         </button>
@@ -508,14 +510,14 @@ export default function Events() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-md bg-white dark:bg-[#161616] text-[#020b00] dark:text-white rounded-t-2xl sm:rounded-2xl border border-black/10 dark:border-white/10 z-10 max-h-[85dvh] flex flex-col shadow-2xl overflow-hidden"
+              className="relative w-full max-w-md bg-white dark:bg-[#161616] text-[#020b00] dark:text-white rounded-t-2xl sm:rounded-2xl border border-black/10 dark:border-[#D4E600]/[0.14] z-10 max-h-[85dvh] flex flex-col shadow-2xl overflow-hidden"
             >
               {/* Header */}
               <div className="flex items-center justify-between p-5 pb-3 border-b border-black/8 dark:border-white/8">
-                <h3 className="text-[#020b00] dark:text-white font-bold text-lg">Filters</h3>
+                <h3 className="text-[#020b00] dark:text-white font-bold text-lg">{t('events.filters', 'Filters')}</h3>
                 <button
                   onClick={() => setShowFilterModal(false)}
-                  className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-white/5 flex items-center justify-center text-gray-500 dark:text-gray-400"
+                  className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-[#142014] flex items-center justify-center text-gray-500 dark:text-gray-400"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -526,22 +528,22 @@ export default function Events() {
                 {/* TIMELINE section */}
                 <div>
                   <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">
-                    Timeline
+                    {t('events.timeline', 'Timeline')}
                   </label>
                   <div className="flex flex-wrap gap-2">
                     {[
-                      { id: 'all', label: 'All Events' },
-                      { id: 'current', label: 'Current Events' },
-                      { id: 'upcoming', label: 'Upcoming Events' },
-                      { id: 'past', label: 'Past Events' },
+                      { id: 'all', label: t('events.allEvents', 'All Events') },
+                      { id: 'current', label: t('events.currentEvents', 'Current Events') },
+                      { id: 'upcoming', label: t('events.upcomingEvents', 'Upcoming Events') },
+                      { id: 'past', label: t('events.pastEvents', 'Past Events') },
                     ].map((pill) => (
                       <button
                         key={pill.id}
                         onClick={() => setDraftDateFilter(pill.id as DateFilter)}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                           draftDateFilter === pill.id
-                            ? 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black font-bold shadow-xs'
-                            : 'bg-neutral-100 dark:bg-white/5 text-gray-700 dark:text-gray-400 border border-black/8 dark:border-white/8'
+                            ? 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] font-bold shadow-xs whitespace-nowrap'
+                            : 'bg-neutral-100 dark:bg-[#142014] text-gray-700 dark:text-gray-400 border border-black/8 dark:border-white/8 whitespace-nowrap'
                         }`}
                       >
                         {pill.label}
@@ -554,10 +556,10 @@ export default function Events() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      City
+                      {t('events.city', 'City')}
                     </label>
                     <span className="text-xs font-semibold text-[#020b00] dark:text-[#d3da0c]">
-                      {chinaCities.find(c => c.id === draftCity)?.name || 'All Cities'}
+                      {chinaCities.find(c => c.id === draftCity)?.name || t('events.allCities', 'All Cities')}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto pr-1">
@@ -565,10 +567,10 @@ export default function Events() {
                       <button
                         key={c.id}
                         onClick={() => setDraftCity(c.id)}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                           draftCity === c.id
                             ? 'bg-[#d3da0c] text-black font-bold shadow-xs'
-                            : 'bg-neutral-100 dark:bg-white/5 text-gray-700 dark:text-gray-400 border border-black/8 dark:border-white/8'
+                            : 'bg-neutral-100 dark:bg-[#142014] text-gray-700 dark:text-gray-400 border border-black/8 dark:border-white/8'
                         }`}
                       >
                         {c.name}
@@ -580,20 +582,20 @@ export default function Events() {
                 {/* CATEGORY section */}
                 <div>
                   <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">
-                    Category
+                    {t('events.category', 'Category')}
                   </label>
                   <div className="flex flex-wrap gap-2">
                     {['Music', 'Nightlife', 'Sports', 'Art', 'Food', 'Film', 'Business', 'Culture'].map((cat) => (
                       <button
                         key={cat}
                         onClick={() => setDraftCategory(draftCategory === cat ? '' : cat)}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                           draftCategory === cat
                             ? 'bg-[#FF2D8F] text-white font-bold shadow-xs'
-                            : 'bg-neutral-100 dark:bg-white/5 text-gray-700 dark:text-gray-400 border border-black/8 dark:border-white/8'
+                            : 'bg-neutral-100 dark:bg-[#142014] text-gray-700 dark:text-gray-400 border border-black/8 dark:border-white/8'
                         }`}
                       >
-                        {cat}
+                        {t(`events.cat_${cat.toLowerCase()}`, cat)}
                       </button>
                     ))}
                   </div>
@@ -602,10 +604,10 @@ export default function Events() {
                 {/* PRICE section */}
                 <div>
                   <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">
-                    Price
+                    {t('events.price', 'Price')}
                   </label>
-                  <div className="flex items-center justify-between p-3 rounded-2xl bg-neutral-50 dark:bg-white/5 border border-black/8 dark:border-white/8">
-                    <span className="text-sm font-medium text-[#020b00] dark:text-white">Free events only</span>
+                  <div className="flex items-center justify-between p-3 rounded-2xl bg-neutral-50 dark:bg-[#142014] border border-black/8 dark:border-white/8">
+                    <span className="text-sm font-medium text-[#020b00] dark:text-white">{t('events.freeOnly', 'Free events only')}</span>
                     <button
                       type="button"
                       onClick={() => setDraftFreeOnly(!draftFreeOnly)}
@@ -625,7 +627,7 @@ export default function Events() {
                 {/* SORT BY */}
                 <div>
                   <label className="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">
-                    Sort By
+                    {t('events.sortBy', 'Sort By')}
                   </label>
                   <div className="flex gap-4">
                     <button
@@ -635,9 +637,9 @@ export default function Events() {
                       <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
                         draftSortBy === 'relevance' ? 'border-[#020b00] bg-[#020b00] dark:border-[#d3da0c] dark:bg-[#d3da0c]' : 'border-gray-400 dark:border-gray-500'
                       }`}>
-                        {sortBy === 'relevance' && <Check className="w-3 h-3 text-[#d3da0c] dark:text-black" />}
+                        {sortBy === 'relevance' && <Check className="w-3 h-3 text-[#d3da0c] dark:text-[#060D06]" />}
                       </div>
-                      Relevance
+                      {t('events.sortRelevance', 'Relevance')}
                     </button>
                     <button
                       onClick={() => setDraftSortBy('date')}
@@ -646,16 +648,16 @@ export default function Events() {
                       <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
                         draftSortBy === 'date' ? 'border-[#020b00] bg-[#020b00] dark:border-[#d3da0c] dark:bg-[#d3da0c]' : 'border-gray-400 dark:border-gray-500'
                       }`}>
-                        {sortBy === 'date' && <Check className="w-3 h-3 text-[#d3da0c] dark:text-black" />}
+                        {sortBy === 'date' && <Check className="w-3 h-3 text-[#d3da0c] dark:text-[#060D06]" />}
                       </div>
-                      Date
+                      {t('events.sortDate', 'Date')}
                     </button>
                   </div>
                 </div>
               </div>
 
               {/* Sticky Action buttons at bottom */}
-              <div className="p-4 bg-white/95 dark:bg-[#161616]/95 backdrop-blur-md border-t border-black/8 dark:border-white/10 flex gap-3 safe-area-pb">
+              <div className="p-4 bg-white/95 dark:bg-[#161616]/95 backdrop-blur-md border-t border-black/8 dark:border-[#D4E600]/[0.14] flex gap-3 safe-area-pb">
                 <button
                   onClick={() => {
                     setDraftCity('all');
@@ -665,9 +667,9 @@ export default function Events() {
                     setDraftFreeOnly(false);
                     setDraftSortBy('relevance');
                   }}
-                  className="flex-1 py-3.5 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white font-semibold text-sm rounded-2xl active:scale-95 transition-transform"
+                  className="flex-1 py-3.5 bg-neutral-100 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-[#020b00] dark:text-white font-semibold text-sm rounded-2xl active:scale-95 transition-transform"
                 >
-                  Reset
+                  {t('common.reset', 'Reset')}
                 </button>
                 <button
                   onClick={() => {
@@ -678,9 +680,9 @@ export default function Events() {
                     setSortBy(draftSortBy);
                     setShowFilterModal(false);
                   }}
-                  className="flex-1 py-3.5 bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black font-bold text-sm rounded-2xl active:scale-95 transition-transform shadow-md"
+                  className="flex-1 py-3.5 bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] font-bold text-sm rounded-2xl active:scale-95 transition-transform shadow-md"
                 >
-                  Apply Filters
+                  {t('events.applyFilters', 'Apply Filters')}
                 </button>
               </div>
             </motion.div>

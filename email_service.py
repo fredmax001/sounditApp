@@ -16,7 +16,7 @@ from email import encoders
 from email.mime.base import MIMEBase
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from typing import Optional, List
+from typing import Any, Dict, List, Optional
 from config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -629,106 +629,207 @@ def _email_wrapper(title: str, content_html: str) -> str:
 
 # ─── Welcome Email ───
 
+def _welcome_bullet_rows(items: List[str]) -> str:
+    rows = []
+    for item in items:
+        rows.append(
+            f"""<tr>
+                <td valign="top" width="18" style="padding:4px 0; color:#D4E600; font-size:16px; font-weight:800; line-height:1.4;">&#8226;</td>
+                <td valign="top" style="padding:4px 0; color:#D4DDD4; font-size:14px; line-height:1.55;">{item}</td>
+            </tr>"""
+        )
+    return "\n".join(rows)
+
+
+def _welcome_dark_email_shell(title: str, content_tables_html: str) -> str:
+    """Strict dark-mode resilient HTML email shell (#060D06 canvas, #0D160D cards, #D4E600 accents)."""
+    logo_url = "https://sounditent.com/brand-logo-dark.png"
+    favicon_url = "https://sounditent.com/apple-touch-icon.png"
+    return f"""<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="supported-color-schemes" content="dark">
+    <title>{title}</title>
+    <link rel="icon" type="image/png" href="{favicon_url}" />
+    <link rel="apple-touch-icon" href="{favicon_url}" />
+    <style>
+        :root {{
+            color-scheme: dark;
+            supported-color-schemes: dark;
+        }}
+        body, table, td, div, p, li, h1, h2, h3 {{
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+        }}
+        body {{
+            margin: 0 !important;
+            padding: 0 !important;
+            background-color: #060D06 !important;
+            color: #D4DDD4 !important;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }}
+    </style>
+</head>
+<body bgcolor="#060D06" style="margin:0; padding:0; background-color:#060D06; color:#D4DDD4; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#060D06" style="background-color:#060D06; width:100%; margin:0; padding:28px 12px;">
+        <tr>
+            <td align="center" bgcolor="#060D06" style="background-color:#060D06;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:580px; width:100%; margin:0 auto;">
+                    <!-- Top Brand Header -->
+                    <tr>
+                        <td align="center" bgcolor="#0D160D" style="background-color:#0D160D; border:1px solid #1E2E1E; border-radius:16px; padding:24px 20px; text-align:center;">
+                            <a href="https://sounditent.com" target="_blank" style="text-decoration:none; display:inline-block;">
+                                <img src="{logo_url}" alt="Sound It" width="150" style="display:block; width:150px; max-width:150px; height:auto; margin:0 auto; border:0;" />
+                            </a>
+                            <div style="color:#D4E600; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:2px; margin-top:10px;">
+                                Your Gateway to Entertainment in China
+                            </div>
+                        </td>
+                    </tr>
+                    <tr><td height="14" style="font-size:0; line-height:0;">&nbsp;</td></tr>
+                    {content_tables_html}
+                    <!-- Footer -->
+                    <tr>
+                        <td align="center" bgcolor="#060D06" style="background-color:#060D06; padding:22px 16px 8px; text-align:center; color:#9AA89A; font-size:12px; line-height:1.6;">
+                            <p style="margin:0 0 6px; font-weight:700; color:#D4DDD4;">Sound It Entertainment &mdash; China's Nightlife &amp; Event Platform</p>
+                            <p style="margin:0 0 6px; color:#9AA89A;">Need assistance? Contact <a href="mailto:support@sounditent.com" style="color:#D4E600; text-decoration:underline;">support@sounditent.com</a></p>
+                            <p style="margin:8px 0 0; color:#9AA89A;">&copy; 2026 Sound It. All rights reserved.</p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>"""
+
+
+def _welcome_pwa_install_card_html() -> str:
+    return """<tr><td height="14" style="font-size:0; line-height:0;">&nbsp;</td></tr>
+    <tr>
+        <td bgcolor="#0D160D" style="background-color:#0D160D; border:1px solid #1E2E1E; border-radius:16px; padding:24px;">
+            <h3 style="margin:0 0 8px; color:#FFFFFF; font-size:16px; font-weight:700;">Get the full app experience on your phone</h3>
+            <p style="margin:0 0 16px; color:#D4DDD4; font-size:14px; line-height:1.55;">Add <a href="https://app.sounditent.com" style="color:#D4E600; text-decoration:underline; font-weight:600;">app.sounditent.com</a> directly to your home screen for instant QR tickets, live recaps, and notifications:</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                <tr>
+                    <td bgcolor="#060D06" style="background-color:#060D06; border:1px solid #1E2E1E; border-radius:12px; padding:14px 16px;">
+                        <p style="margin:0 0 6px; color:#FFFFFF; font-size:14px; font-weight:700;">On iPhone (Safari):</p>
+                        <p style="margin:0; color:#D4DDD4; font-size:13.5px; line-height:1.6;">
+                            1. Open <span style="color:#D4E600;">app.sounditent.com</span> in Safari<br>
+                            2. Tap the Share button<br>
+                            3. Select &ldquo;Add to Home Screen&rdquo;
+                        </p>
+                    </td>
+                </tr>
+                <tr><td height="10" style="font-size:0; line-height:0;">&nbsp;</td></tr>
+                <tr>
+                    <td bgcolor="#060D06" style="background-color:#060D06; border:1px solid #1E2E1E; border-radius:12px; padding:14px 16px;">
+                        <p style="margin:0 0 6px; color:#FFFFFF; font-size:14px; font-weight:700;">On Android (Chrome):</p>
+                        <p style="margin:0; color:#D4DDD4; font-size:13.5px; line-height:1.6;">
+                            1. Open <span style="color:#D4E600;">app.sounditent.com</span> in Chrome<br>
+                            2. Tap the 3-dot menu<br>
+                            3. Select &ldquo;Add to Home Screen&rdquo;
+                        </p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>"""
+
+
 def send_welcome_email(to_email: str, first_name: str = "") -> bool:
     """Welcome email for regular users (sent immediately on registration)."""
-    name = first_name or "there"
+    import html as _html
+    raw_name = (first_name or "there").strip() or "there"
+    safe_name = _html.escape(raw_name)
     subject = "Welcome to Sound It 🎉"
-    body = f"""Hi {name},
+    body = f"""Hi {raw_name},
 
 Welcome to Sound It 🎉
 
 We're excited to have you on the platform.
 
-Sound It is designed for different types of users, and here's how to get the best experience depending on your role:
-
-👤 USERS
-The mobile version is best for regular users. You can:
-• Discover events
-• Buy tickets
+You can:
+• Discover events across China
+• Buy tickets seamlessly
 • View your QR tickets
-• Access event information
+• Access event information & lineups
 • Receive updates and notifications
 • Scan into events quickly
 
-For a better mobile experience, you can also add Sound It to your home screen like an app:
+Get the full app experience on your phone at app.sounditent.com:
 
-📱 On iPhone (Safari):
-1. Open the website
+On iPhone (Safari):
+1. Open app.sounditent.com in Safari
 2. Tap the Share button
 3. Select "Add to Home Screen"
 
-📱 On Android (Chrome):
-1. Open the website
+On Android (Chrome):
+1. Open app.sounditent.com in Chrome
 2. Tap the 3-dot menu
 3. Select "Add to Home Screen"
 
+Explore Upcoming Events: https://sounditent.com/events
+
 Thank you for joining Sound It.
-We're building a smarter event and entertainment experience for everyone.
+- Sound It Team"""
 
-, Sound It Team"""
-
-    html = _email_wrapper(
-        subject,
-        f"""<p>Hi {name},</p>
-        <p>Welcome to <strong>Sound It</strong> 🎉</p>
-        <p>We're excited to have you on the platform.</p>
-        <p>Sound It is designed for different types of users, and here's how to get the best experience depending on your role:</p>
-        <div style="background:#f9fafb; padding:20px; border-radius:12px; margin:16px 0;">
-            <h3 style="color:#8a9000; margin:0 0 12px;">👤 USERS</h3>
-            <p style="margin:0 0 12px;">The mobile version is best for regular users. You can:</p>
-            <ul style="margin:0; padding-left:20px; color:#ccc;">
-                <li>Discover events</li>
-                <li>Buy tickets</li>
-                <li>View your QR tickets</li>
-                <li>Access event information</li>
-                <li>Receive updates and notifications</li>
-                <li>Scan into events quickly</li>
-            </ul>
-        </div>
-        <p>For a better mobile experience, you can also add Sound It to your home screen like an app:</p>
-        <div style="background:#f9fafb; padding:16px; border-radius:12px; margin:12px 0;">
-            <p style="margin:0 0 8px; font-weight:600;">📱 On iPhone (Safari):</p>
-            <ol style="margin:0; padding-left:20px; color:#ccc;">
-                <li>Open the website</li>
-                <li>Tap the Share button</li>
-                <li>Select "Add to Home Screen"</li>
-            </ol>
-        </div>
-        <div style="background:#f9fafb; padding:16px; border-radius:12px; margin:12px 0;">
-            <p style="margin:0 0 8px; font-weight:600;">📱 On Android (Chrome):</p>
-            <ol style="margin:0; padding-left:20px; color:#ccc;">
-                <li>Open the website</li>
-                <li>Tap the 3-dot menu</li>
-                <li>Select "Add to Home Screen"</li>
-            </ol>
-        </div>
-        <a href="https://sounditent.com" class="cta">Start Exploring</a>
-        <p style="margin-top:24px; color:#888;">Thank you for joining Sound It.<br>We're building a smarter event and entertainment experience for everyone.</p>
-        <p style="color:#888;">- Sound It Team</p>"""
-    )
+    bullets = _welcome_bullet_rows([
+        "Discover curated events, parties, and festivals across China",
+        "Buy tickets and manage bookings effortlessly",
+        "Access instant QR tickets &amp; venue directions",
+        "Watch event recaps, reels, and connect with artists",
+        "Receive live updates, drops, and VIP invitations",
+    ])
+    content_html = f"""
+    <tr>
+        <td bgcolor="#0D160D" style="background-color:#0D160D; border:1px solid #1E2E1E; border-radius:16px; padding:28px 24px;">
+            <p style="margin:0 0 8px; color:#D4E600; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1.2px;">Member Access</p>
+            <h1 style="margin:0 0 14px; color:#FFFFFF; font-size:24px; font-weight:800; line-height:1.25;">Welcome to Sound It, {safe_name} 🎉</h1>
+            <p style="margin:0 0 18px; color:#D4DDD4; font-size:15px; line-height:1.6;">
+                We're excited to have you on China's premier nightlife, music, and event discovery platform. Here's what's waiting for you:
+            </p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 22px;">
+                {bullets}
+            </table>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                    <td align="center" bgcolor="#D4E600" style="background-color:#D4E600; border-radius:999px;">
+                        <a href="https://sounditent.com/events" target="_blank" style="display:inline-block; padding:14px 28px; color:#060D06; font-size:15px; font-weight:800; text-decoration:none; border-radius:999px;">Explore Upcoming Events &rarr;</a>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+    {_welcome_pwa_install_card_html()}
+    """
+    html = _welcome_dark_email_shell(subject, content_html)
     return send_email(to_email, subject, body, html)
 
 
 def send_business_welcome_email(to_email: str, first_name: str = "") -> bool:
     """Welcome email for business/organizer accounts (sent after admin approval)."""
-    name = first_name or "there"
+    import html as _html
+    raw_name = (first_name or "there").strip() or "there"
+    safe_name = _html.escape(raw_name)
     subject = "Your Organizer Account is Approved, Welcome to Sound It!"
-    body = f"""Hi {name},
+    body = f"""Hi {raw_name},
 
 Welcome to Sound It 🎉
 
 We're excited to have you on the platform.
 
-Sound It is designed for different types of users, and here's how to get the best experience depending on your role:
-
-🎟️ ORGANIZERS
+ORGANIZERS
 For organizers, we highly recommend using a laptop or desktop during setup and event creation.
 
 Desktop gives you full access to:
 • Event creation tools
 • Ticket management
 • Analytics & reports
-• Team & vendor management
+• Team & promoter management
 • Revenue tracking
 • Full dashboard controls
 
@@ -737,105 +838,116 @@ Mobile is mainly optimized for:
 • Event scanning/check-ins
 • Managing quick tasks on the go
 
-Thank you for joining Sound It. We're building a smarter event and entertainment experience for everyone.
+Get the full app experience on your phone at app.sounditent.com.
 
-, Sound It Team"""
+- Sound It Team"""
 
-    html = _email_wrapper(
-        subject,
-        f"""<p>Hi {name},</p>
-        <p>Welcome to <strong>Sound It</strong> 🎉</p>
-        <p>We're excited to have you on the platform.</p>
-        <p>Sound It is designed for different types of users, and here's how to get the best experience depending on your role:</p>
-        <div style="background:#f9fafb; padding:20px; border-radius:12px; margin:16px 0;">
-            <h3 style="color:#8a9000; margin:0 0 12px;">🎟️ ORGANIZERS</h3>
-            <p style="margin:0 0 12px;">For organizers, we highly recommend using a <strong>laptop or desktop</strong> during setup and event creation.</p>
-            <p style="margin:0 0 8px; font-weight:600;">Desktop gives you full access to:</p>
-            <ul style="margin:0 0 16px; padding-left:20px; color:#ccc;">
-                <li>Event creation tools</li>
-                <li>Ticket management</li>
-                <li>Analytics & reports</li>
-                <li>Team & vendor management</li>
-                <li>Revenue tracking</li>
-                <li>Full dashboard controls</li>
-            </ul>
-            <p style="margin:0 0 8px; font-weight:600;">Mobile is mainly optimized for:</p>
-            <ul style="margin:0; padding-left:20px; color:#ccc;">
-                <li>Viewing metrics</li>
-                <li>Event scanning/check-ins</li>
-                <li>Managing quick tasks on the go</li>
-            </ul>
-        </div>
-        <a href="https://sounditent.com/login" class="cta">Go to Dashboard</a>
-        <p style="margin-top:24px; color:#888;">Thank you for joining Sound It.<br>We're building a smarter event and entertainment experience for everyone.</p>
-        <p style="color:#888;">- Sound It Team</p>"""
-    )
+    desktop_bullets = _welcome_bullet_rows([
+        "Event creation tools &amp; ticketing tiers",
+        "Real-time ticket approval &amp; guest management",
+        "Analytics, revenue tracking &amp; payouts",
+        "Staff scanner permissions &amp; promoter codes",
+    ])
+    mobile_bullets = _welcome_bullet_rows([
+        "Live check-in QR scanning at the door",
+        "Monitoring sales metrics &amp; notifications on the go",
+    ])
+    content_html = f"""
+    <tr>
+        <td bgcolor="#0D160D" style="background-color:#0D160D; border:1px solid #1E2E1E; border-radius:16px; padding:28px 24px;">
+            <p style="margin:0 0 8px; color:#D4E600; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1.2px;">Organizer Approved</p>
+            <h1 style="margin:0 0 14px; color:#FFFFFF; font-size:24px; font-weight:800; line-height:1.25;">Welcome to Sound It, {safe_name} 🎉</h1>
+            <p style="margin:0 0 18px; color:#D4DDD4; font-size:15px; line-height:1.6;">
+                Your organizer workspace is live. For full event setup and analytics, we recommend opening your dashboard on a laptop or desktop.
+            </p>
+            <h3 style="margin:0 0 8px; color:#FFFFFF; font-size:15px; font-weight:700;">Desktop gives you full access to:</h3>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 16px;">
+                {desktop_bullets}
+            </table>
+            <h3 style="margin:0 0 8px; color:#FFFFFF; font-size:15px; font-weight:700;">Mobile is optimized for:</h3>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 22px;">
+                {mobile_bullets}
+            </table>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                    <td align="center" bgcolor="#D4E600" style="background-color:#D4E600; border-radius:999px;">
+                        <a href="https://sounditent.com/login" target="_blank" style="display:inline-block; padding:14px 28px; color:#060D06; font-size:15px; font-weight:800; text-decoration:none; border-radius:999px;">Go to Organizer Dashboard &rarr;</a>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+    {_welcome_pwa_install_card_html()}
+    """
+    html = _welcome_dark_email_shell(subject, content_html)
     return send_email(to_email, subject, body, html)
 
 
 def send_artist_welcome_email(to_email: str, first_name: str = "") -> bool:
     """Welcome email for artist accounts (sent after admin approval)."""
-    name = first_name or "there"
+    import html as _html
+    raw_name = (first_name or "there").strip() or "there"
+    safe_name = _html.escape(raw_name)
     subject = "Your Artist Account is Approved, Welcome to Sound It!"
-    body = f"""Hi {name},
+    body = f"""Hi {raw_name},
 
 Welcome to Sound It 🎉
 
 We're excited to have you on the platform.
 
-Sound It is designed for different types of users, and here's how to get the best experience depending on your role:
-
-🎤 ARTISTS & DJs
-Artists and DJs are encouraged to use a laptop or desktop for the best experience while setting up profiles and managing bookings.
-
+ARTISTS & DJs
 Desktop access is best for:
 • Uploading media & press kits
 • Managing artist profiles
 • Viewing booking requests
-• Event collaborations
-• Analytics & audience insights
-• Full dashboard access
+• Event collaborations & audience insights
 
 Mobile is mainly useful for:
-• Checking notifications
-• Viewing bookings
-• Messaging & updates
-• Quick account management
+• Checking notifications & booking updates
+• Messaging & quick account management
 
-Thank you for joining Sound It. We're building a smarter event and entertainment experience for everyone.
+Get the full app experience on your phone at app.sounditent.com.
 
-, Sound It Team"""
+- Sound It Team"""
 
-    html = _email_wrapper(
-        subject,
-        f"""<p>Hi {name},</p>
-        <p>Welcome to <strong>Sound It</strong> 🎉</p>
-        <p>We're excited to have you on the platform.</p>
-        <p>Sound It is designed for different types of users, and here's how to get the best experience depending on your role:</p>
-        <div style="background:#f9fafb; padding:20px; border-radius:12px; margin:16px 0;">
-            <h3 style="color:#8a9000; margin:0 0 12px;">🎤 ARTISTS & DJs</h3>
-            <p style="margin:0 0 12px;">Artists and DJs are encouraged to use a <strong>laptop or desktop</strong> for the best experience while setting up profiles and managing bookings.</p>
-            <p style="margin:0 0 8px; font-weight:600;">Desktop access is best for:</p>
-            <ul style="margin:0 0 16px; padding-left:20px; color:#ccc;">
-                <li>Uploading media & press kits</li>
-                <li>Managing artist profiles</li>
-                <li>Viewing booking requests</li>
-                <li>Event collaborations</li>
-                <li>Analytics & audience insights</li>
-                <li>Full dashboard access</li>
-            </ul>
-            <p style="margin:0 0 8px; font-weight:600;">Mobile is mainly useful for:</p>
-            <ul style="margin:0; padding-left:20px; color:#ccc;">
-                <li>Checking notifications</li>
-                <li>Viewing bookings</li>
-                <li>Messaging & updates</li>
-                <li>Quick account management</li>
-            </ul>
-        </div>
-        <a href="https://sounditent.com/login" class="cta">Go to Dashboard</a>
-        <p style="margin-top:24px; color:#888;">Thank you for joining Sound It.<br>We're building a smarter event and entertainment experience for everyone.</p>
-        <p style="color:#888;">- Sound It Team</p>"""
-    )
+    desktop_bullets = _welcome_bullet_rows([
+        "Uploading DJ mixes, press kits &amp; media",
+        "Managing artist profiles &amp; stage rates",
+        "Accepting booking requests &amp; event collaborations",
+        "Tracking analytics &amp; audience insights",
+    ])
+    mobile_bullets = _welcome_bullet_rows([
+        "Checking booking alerts &amp; direct messages",
+        "Posting event recaps &amp; reels on the go",
+    ])
+    content_html = f"""
+    <tr>
+        <td bgcolor="#0D160D" style="background-color:#0D160D; border:1px solid #1E2E1E; border-radius:16px; padding:28px 24px;">
+            <p style="margin:0 0 8px; color:#D4E600; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1.2px;">Artist &amp; DJ Approved</p>
+            <h1 style="margin:0 0 14px; color:#FFFFFF; font-size:24px; font-weight:800; line-height:1.25;">Welcome to Sound It, {safe_name} 🎉</h1>
+            <p style="margin:0 0 18px; color:#D4DDD4; font-size:15px; line-height:1.6;">
+                Your artist profile is approved and visible to event organizers across China.
+            </p>
+            <h3 style="margin:0 0 8px; color:#FFFFFF; font-size:15px; font-weight:700;">Desktop access is best for:</h3>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 16px;">
+                {desktop_bullets}
+            </table>
+            <h3 style="margin:0 0 8px; color:#FFFFFF; font-size:15px; font-weight:700;">Mobile is great for:</h3>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 22px;">
+                {mobile_bullets}
+            </table>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                    <td align="center" bgcolor="#D4E600" style="background-color:#D4E600; border-radius:999px;">
+                        <a href="https://sounditent.com/login" target="_blank" style="display:inline-block; padding:14px 28px; color:#060D06; font-size:15px; font-weight:800; text-decoration:none; border-radius:999px;">Explore Your Artist Studio &rarr;</a>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+    {_welcome_pwa_install_card_html()}
+    """
+    html = _welcome_dark_email_shell(subject, content_html)
     return send_email(to_email, subject, body, html)
 
 
@@ -1457,5 +1569,298 @@ If you have any questions, please contact your administrator.
 
     full_html = _email_wrapper(subject, html_content)
     return send_email(to_email, subject, plain_body, full_html)
+
+
+def send_staff_invitation_email(
+    to_email: str,
+    staff_name: str,
+    business_name: str,
+    role_name: str,
+    action_url: str,
+    has_pin: bool = True,
+    is_existing_user: bool = True,
+) -> bool:
+    """Send a staff role invitation email with instructions to accept and enter the organizer-assigned PIN/password."""
+    if not is_deliverable_email(to_email):
+        return False
+
+    clean_biz = (business_name or "An Organizer").strip()
+    clean_name = (staff_name or to_email.split("@")[0]).strip()
+    clean_role = (role_name or "Staff").strip()
+    subject = f"You have been invited as {clean_role} for {clean_biz} | Sound It"
+
+    step_text = (
+        "1. Open the Sound It app or click the button below and sign in to your account.\n"
+        "2. Open Notifications (or the Team Invitation prompt) and click Accept.\n"
+        "3. Enter your email and the Access PIN / Password given to you by the event organizer."
+        if is_existing_user
+        else "1. Open the Sound It login page using the button below.\n"
+             "2. Sign in with your email and the Access PIN / Password given to you by the event organizer."
+    )
+
+    plain_body = f"""Hello {clean_name},
+
+{clean_biz} has added you as {clean_role} staff on Sound It.
+
+How to access your {clean_role} workspace:
+{step_text}
+
+Access link:
+{action_url}
+
+For your security, please ask your event organizer directly for the Access PIN / Password if you have not received it yet.
+
+— Sound It Platform Team
+"""
+
+    pin_note = (
+        "You will be asked to enter your <strong>email address</strong> and the <strong>Access PIN / Password</strong> assigned by the event organizer before accessing the workspace."
+        if has_pin
+        else "Click the button below to accept the invitation and open your workspace."
+    )
+
+    cta_label = f"Accept {clean_role} Invitation →" if is_existing_user else f"Sign In to {clean_role} Dashboard →"
+
+    html_content = f"""
+    <div style="text-align: center; margin-bottom: 24px;">
+        <span style="background-color: rgba(211, 218, 12, 0.15); color: #6f7400; border: 1px solid rgba(211, 218, 12, 0.45); padding: 6px 16px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; display: inline-block;">
+            TEAM ACCESS INVITATION
+        </span>
+    </div>
+    <h2 style="color: #18181b; font-size: 22px; font-weight: 800; margin: 0 0 8px 0; text-align: center;">
+        Hello {clean_name}, you've been invited as {clean_role}
+    </h2>
+    <p style="text-align: center; color: #52525b; font-size: 14px; margin-bottom: 24px;">
+        <strong>{clean_biz}</strong> has granted you <strong>{clean_role}</strong> access on Sound It.
+    </p>
+
+    <div style="background-color: #f9fafb; border: 1px solid #e4e4e7; border-radius: 12px; padding: 20px; margin: 20px 0;">
+        <p style="font-size: 14px; color: #18181b; margin: 0 0 10px 0;">
+            <strong>Account Email:</strong> {to_email}<br/>
+            <strong>Assigned Role:</strong> {clean_role}
+        </p>
+        <p style="font-size: 13px; color: #3f3f46; margin: 0; line-height: 1.6;">
+            {pin_note}
+        </p>
+    </div>
+
+    <div style="text-align: center; margin: 28px 0 16px 0;">
+        <a href="{action_url}" class="cta">{cta_label}</a>
+    </div>
+    <p style="text-align: center; color: #71717a; font-size: 12px; margin-top: 14px; word-break: break-all;">
+        Direct link: <a href="{action_url}" style="color: #6f7400;">{action_url}</a>
+    </p>
+    """
+
+    full_html = _email_wrapper(subject, html_content)
+    return send_email(to_email, subject, plain_body, full_html)
+
+
+def _abs_soundit_image_url(raw_url: Optional[str]) -> str:
+    if not raw_url:
+        return ""
+    u = str(raw_url).strip()
+    if not u:
+        return ""
+    if u.startswith("/var/www/soundit-uploads/"):
+        u = u.replace("/var/www/soundit-uploads/", "/static/uploads/")
+    if u.startswith("http://sounditent.com") or u.startswith("http://sounditent.cn"):
+        u = u.replace("http://", "https://", 1)
+    if u.startswith("/"):
+        return f"https://sounditent.com{u}"
+    if u.startswith("https://") or u.startswith("http://"):
+        return u
+    return ""
+
+
+def render_weekly_digest_email_html(
+    to_email: str,
+    recipient_name: str,
+    city_display: str,
+    top_genres: Optional[List[str]],
+    digest_items: Dict[str, List[Dict[str, Any]]],
+    draft_id: Optional[int] = None,
+    summary_intro: Optional[str] = None,
+) -> str:
+    """
+    Renders a dark-mode responsive Weekly Personalized City Digest email:
+    - Forest-Black canvas (#060D06), Olive-Obsidian cards (#0D160D), White headings (#FFFFFF),
+      body copy (#D4DDD4), Electric Lime CTAs (#D4E600), <meta name="color-scheme" content="dark">,
+      and one-click Notification Preferences / Unsubscribe links in footer.
+    """
+    import html as _html
+    import urllib.parse
+
+    safe_name = _html.escape(recipient_name or "there")
+    safe_city = _html.escape(city_display or "Your City")
+    safe_intro = _html.escape(
+        summary_intro
+        or f"Curated nightlife highlights in {city_display or 'your city'} tailored to what you explore on Sound It."
+    )
+
+    def _track_link(dest_path: str) -> str:
+        clean_path = dest_path if dest_path and dest_path.startswith("/") else "/"
+        if draft_id:
+            qs = urllib.parse.urlencode({"next": clean_path})
+            return f"https://sounditent.com/api/v1/agents/track-click/{draft_id}?{qs}"
+        return f"https://sounditent.com{clean_path}"
+
+    def _render_cards(section_title: str, items: List[Dict[str, Any]], cta_label: str) -> str:
+        if not items:
+            return ""
+        cards_html = []
+        for item in items:
+            title_txt = _html.escape(str(item.get("title") or "Featured on Sound It"))
+            subtitle_txt = _html.escape(str(item.get("subtitle") or ""))
+            meta_txt = _html.escape(str(item.get("meta") or ""))
+            href = _html.escape(_track_link(str(item.get("action_url") or "/")))
+            img_url = _abs_soundit_image_url(item.get("image_url"))
+            img_block = (
+                f'<a href="{href}" target="_blank" style="display:block; margin-bottom:12px;">'
+                f'<img src="{_html.escape(img_url)}" alt="{title_txt}" width="500" '
+                f'style="display:block; width:100%; max-width:500px; height:156px; object-fit:cover; border-radius:10px; border:1px solid #1E2E1E;" />'
+                f"</a>"
+                if img_url
+                else ""
+            )
+            meta_block = (
+                f'<p style="margin:0 0 12px; color:#9AA89A; font-size:12.5px; line-height:1.45;">{meta_txt}</p>'
+                if meta_txt
+                else ""
+            )
+            sub_block = (
+                f'<p style="margin:0 0 6px; color:#D4DDD4; font-size:13.5px; line-height:1.5;">{subtitle_txt}</p>'
+                if subtitle_txt
+                else ""
+            )
+            cards_html.append(
+                f"""
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:12px;">
+                    <tr>
+                        <td bgcolor="#060D06" style="background-color:#060D06; border:1px solid #1E2E1E; border-radius:12px; padding:16px;">
+                            {img_block}
+                            <h3 style="margin:0 0 6px; color:#FFFFFF; font-size:16px; font-weight:700; line-height:1.35;">{title_txt}</h3>
+                            {sub_block}
+                            {meta_block}
+                            <a href="{href}" target="_blank" style="display:inline-block; background-color:#D4E600; color:#060D06; padding:10px 18px; border-radius:9999px; font-weight:700; font-size:13px; text-decoration:none;">
+                                {_html.escape(cta_label)} &rarr;
+                            </a>
+                        </td>
+                    </tr>
+                </table>
+                """
+            )
+        return f"""
+        <tr><td height="14" style="font-size:0; line-height:0;">&nbsp;</td></tr>
+        <tr>
+            <td bgcolor="#0D160D" style="background-color:#0D160D; border:1px solid #1E2E1E; border-radius:16px; padding:20px 20px 10px;">
+                <div style="color:#D4E600; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1.6px; margin-bottom:12px;">
+                    {_html.escape(section_title)}
+                </div>
+                {''.join(cards_html)}
+            </td>
+        </tr>
+        """
+
+    genre_pills = ""
+    if top_genres:
+        pills = [
+            f'<span style="display:inline-block; background-color:#142014; border:1px solid #1E2E1E; color:#D4E600; font-size:11px; font-weight:600; padding:4px 10px; border-radius:9999px; margin:4px 4px 0 0;">{_html.escape(str(g))}</span>'
+            for g in top_genres[:4]
+        ]
+        genre_pills = f'<div style="margin-top:12px;">{"".join(pills)}</div>'
+
+    events_html = _render_cards(
+        f"Upcoming Events in {safe_city}",
+        digest_items.get("events") or [],
+        "View Event & Tickets",
+    )
+    artists_html = _render_cards(
+        "DJs & Artists Spotlight",
+        digest_items.get("artists") or [],
+        "Explore Artist",
+    )
+    venues_html = _render_cards(
+        "Featured Venue",
+        digest_items.get("venues") or [],
+        "View Venue",
+    )
+
+    unsub_url = _html.escape(build_unsubscribe_url(to_email, scope="digest"))
+    prefs_url = _html.escape(_track_link("/settings/notifications"))
+    discover_url = _html.escape(_track_link("/discovery"))
+
+    content_tables = f"""
+    <tr>
+        <td bgcolor="#0D160D" style="background-color:#0D160D; border:1px solid #1E2E1E; border-radius:16px; padding:24px;">
+            <div style="color:#D4E600; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1.6px; margin-bottom:8px;">
+                Thursday Weekly City Digest &bull; {safe_city}
+            </div>
+            <h1 style="margin:0 0 10px; color:#FFFFFF; font-size:22px; font-weight:800; line-height:1.25;">
+                Hey {safe_name}, your week in {safe_city}
+            </h1>
+            <p style="margin:0; color:#D4DDD4; font-size:14.5px; line-height:1.6;">
+                {safe_intro}
+            </p>
+            {genre_pills}
+            <div style="margin-top:18px;">
+                <a href="{discover_url}" target="_blank" style="display:inline-block; background-color:#D4E600; color:#060D06; padding:12px 22px; border-radius:9999px; font-weight:700; font-size:13.5px; text-decoration:none;">
+                    Explore Full {safe_city} Guide &rarr;
+                </a>
+            </div>
+        </td>
+    </tr>
+    {events_html}
+    {artists_html}
+    {venues_html}
+    <tr><td height="14" style="font-size:0; line-height:0;">&nbsp;</td></tr>
+    <tr>
+        <td align="center" bgcolor="#0D160D" style="background-color:#0D160D; border:1px solid #1E2E1E; border-radius:16px; padding:18px 20px; text-align:center;">
+            <p style="margin:0 0 8px; color:#D4DDD4; font-size:12.5px; line-height:1.5;">
+                Receiving your Thursday digest based on your Sound It preferences &amp; city activity.
+            </p>
+            <p style="margin:0; font-size:12px; line-height:1.6;">
+                <a href="{prefs_url}" target="_blank" style="color:#D4E600; font-weight:700; text-decoration:underline;">Notification Preferences</a>
+                &nbsp;&nbsp;&bull;&nbsp;&nbsp;
+                <a href="{unsub_url}" target="_blank" style="color:#9AA89A; text-decoration:underline;">One-Click Unsubscribe</a>
+            </p>
+        </td>
+    </tr>
+    """
+
+    return _welcome_dark_email_shell(f"Your Weekly Sound It Digest — {city_display}", content_tables)
+
+
+def send_weekly_digest_email(
+    to_email: str,
+    subject: str,
+    plain_body: str,
+    recipient_name: str,
+    city_display: str,
+    top_genres: Optional[List[str]],
+    digest_items: Dict[str, List[Dict[str, Any]]],
+    draft_id: Optional[int] = None,
+    summary_intro: Optional[str] = None,
+) -> bool:
+    html_body = render_weekly_digest_email_html(
+        to_email=to_email,
+        recipient_name=recipient_name,
+        city_display=city_display,
+        top_genres=top_genres,
+        digest_items=digest_items,
+        draft_id=draft_id,
+        summary_intro=summary_intro,
+    )
+    return send_email(
+        to_email=to_email,
+        subject=subject,
+        body=plain_body,
+        html_body=html_body,
+        is_marketing=True,
+        include_unsubscribe=True,
+        unsubscribe_scope="digest",
+    )
+
+
 
 

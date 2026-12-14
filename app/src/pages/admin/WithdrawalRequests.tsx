@@ -94,16 +94,16 @@ const WithdrawalRequests = () => {
         headers: { 'Authorization': `Bearer ${session?.access_token}` }
       });
       if (res.ok) {
-        toast.success(t('admin.withdrawalRequests.withdrawalApproved') || 'Withdrawal approved successfully');
+        toast.success(t('admin.withdrawalRequests.withdrawalApproved', 'Withdrawal approved successfully'));
         await loadWithdrawals();
       } else {
-        const err = await res.json().catch(() => ({ detail: 'Failed to approve withdrawal' }));
-        const msg = extractApiError(err, 'Failed to approve withdrawal');
+        const err = await res.json().catch(() => ({ detail: t('admin.withdrawalRequests.failedToApproveWithdrawal', 'Failed to approve withdrawal') }));
+        const msg = extractApiError(err, t('admin.withdrawalRequests.failedToApproveWithdrawal', 'Failed to approve withdrawal'));
         setActionErrorBanner(msg);
         toast.error(msg);
       }
     } catch {
-      toast.error(t('admin.withdrawalRequests.failedToApproveWithdrawal') || 'Network error approving withdrawal');
+      toast.error(t('admin.withdrawalRequests.failedToApproveWithdrawal', 'Network error approving withdrawal'));
     } finally {
       setActionLoading(null);
     }
@@ -112,7 +112,7 @@ const WithdrawalRequests = () => {
   const handleRejectConfirm = async () => {
     if (!rejectingItem) return;
     if (!rejectReason.trim()) {
-      toast.error('Please provide a reason for rejection');
+      toast.error(t('admin.withdrawalRequests.rejectionReasonPrompt', 'Please provide a reason for rejection'));
       return;
     }
 
@@ -128,16 +128,16 @@ const WithdrawalRequests = () => {
         body: JSON.stringify({ reason: rejectReason.trim() })
       });
       if (res.ok) {
-        toast.success(t('admin.withdrawalRequests.withdrawalRejected') || 'Withdrawal rejected successfully');
+        toast.success(t('admin.withdrawalRequests.withdrawalRejected', 'Withdrawal rejected successfully'));
         setRejectingItem(null);
         setRejectReason('');
         await loadWithdrawals();
       } else {
-        const err = await res.json().catch(() => ({ detail: 'Failed to reject' }));
-        toast.error(err.detail || 'Failed to reject withdrawal');
+        const err = await res.json().catch(() => ({ detail: t('admin.withdrawalRequests.failedToRejectWithdrawal', 'Failed to reject withdrawal') }));
+        toast.error(err.detail || t('admin.withdrawalRequests.failedToRejectWithdrawal', 'Failed to reject withdrawal'));
       }
     } catch {
-      toast.error(t('admin.withdrawalRequests.failedToRejectWithdrawal') || 'Network error rejecting withdrawal');
+      toast.error(t('admin.withdrawalRequests.failedToRejectWithdrawal', 'Network error rejecting withdrawal'));
     } finally {
       setActionLoading(null);
     }
@@ -157,23 +157,27 @@ const WithdrawalRequests = () => {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader chip="Finance" title={t('admin.withdrawalRequests.title') || 'Withdrawal Requests'} subtitle={t('admin.withdrawalRequests.subtitle') || 'Review, approve, or reject business organizer payout requests.'} />
+      <AdminPageHeader
+        chip={t('admin.withdrawalRequests.chipFinance', 'Finance')}
+        title={t('admin.withdrawalRequests.title', 'Withdrawal Requests')}
+        subtitle={t('admin.withdrawalRequests.subtitle', 'Review, approve, or reject business organizer payout requests.')}
+      />
 
       {actionErrorBanner && (
         <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <p className="text-sm text-amber-300">{actionErrorBanner}</p>
-              <p className="text-xs text-gray-400 mt-1">
-                Only settled Sound It (Yoopay) funds can be approved for payout. Direct QR ticket sales are collected directly by organizers and should be rejected here or reconciled in Financial Control.
+              <p className="text-sm text-amber-800 dark:text-amber-300">{actionErrorBanner}</p>
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                {t('admin.withdrawalRequests.yoopaySettlementHint', 'Only settled Sound It (Yoopay) funds can be approved for payout. Direct QR ticket sales are collected directly by organizers and should be rejected here or reconciled in Financial Control.')}
               </p>
             </div>
           </div>
           <button
             onClick={() => setActionErrorBanner(null)}
-            className="text-gray-400 hover:text-white shrink-0"
-            aria-label="Dismiss alert"
+            className="text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white shrink-0"
+            aria-label={t('admin.withdrawalRequests.dismissAlertAria', 'Dismiss alert')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -184,11 +188,11 @@ const WithdrawalRequests = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <div className="bg-white dark:bg-[#0F140D] border border-black/8 dark:border-[#1F261E] rounded-2xl p-4 shadow-xs dark:shadow-none">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-[#d3da0c]/15 text-[#8a8f04] dark:text-[#d3da0c] rounded-xl">
+            <div className="p-2.5 bg-[#d3da0c]/15 text-[#233818] dark:text-[#d3da0c] rounded-xl">
               <Wallet className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-gray-500 dark:text-[#9CA3AF] text-xs font-medium">{t('admin.withdrawalRequests.pendingRequests') || 'Pending Requests'}</p>
+              <p className="text-gray-500 dark:text-[#9AA89A] text-xs font-medium">{t('admin.withdrawalRequests.pendingRequests') || 'Pending Requests'}</p>
               <p className="text-[#020b00] dark:text-white font-bold text-xl">{stats.pending_count || 0}</p>
             </div>
           </div>
@@ -199,7 +203,7 @@ const WithdrawalRequests = () => {
               <Clock className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-gray-500 dark:text-[#9CA3AF] text-xs font-medium">{t('admin.withdrawalRequests.pendingAmount') || 'Pending Amount'}</p>
+              <p className="text-gray-500 dark:text-[#9AA89A] text-xs font-medium">{t('admin.withdrawalRequests.pendingAmount') || 'Pending Amount'}</p>
               <p className="text-[#020b00] dark:text-white font-bold text-xl">
                 ¥{(stats.pending_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
@@ -212,7 +216,7 @@ const WithdrawalRequests = () => {
               <Check className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-gray-500 dark:text-[#9CA3AF] text-xs font-medium">{t('admin.withdrawalRequests.processedToday') || 'Processed Today'}</p>
+              <p className="text-gray-500 dark:text-[#9AA89A] text-xs font-medium">{t('admin.withdrawalRequests.processedToday') || 'Processed Today'}</p>
               <p className="text-[#020b00] dark:text-white font-bold text-xl">{stats.processed_today || 0}</p>
             </div>
           </div>
@@ -223,7 +227,7 @@ const WithdrawalRequests = () => {
               <Banknote className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-gray-500 dark:text-[#9CA3AF] text-xs font-medium">{t('admin.withdrawalRequests.totalProcessed30d') || 'Total 30d Processed'}</p>
+              <p className="text-gray-500 dark:text-[#9AA89A] text-xs font-medium">{t('admin.withdrawalRequests.totalProcessed30d') || 'Total 30d Processed'}</p>
               <p className="text-[#020b00] dark:text-white font-bold text-xl">
                 ¥{(stats.total_processed_30d || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
@@ -241,31 +245,31 @@ const WithdrawalRequests = () => {
             placeholder={t('admin.withdrawalRequests.searchPlaceholder') || 'Search by business, user name, email, or account...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
+            className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-[#111111] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#d3da0c] focus:outline-none text-sm"
           />
         </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="w-full sm:w-auto px-4 py-2.5 bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white text-sm focus:border-[#d3da0c] focus:outline-none"
+          className="w-full sm:w-auto px-4 py-2.5 bg-white dark:bg-[#111111] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl text-[#020b00] dark:text-white text-sm focus:border-[#d3da0c] focus:outline-none"
         >
-          <option value="" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">All Statuses</option>
-          <option value="pending" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Pending</option>
-          <option value="approved" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Approved</option>
-          <option value="completed" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Completed</option>
-          <option value="rejected" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">Rejected</option>
+          <option value="" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.withdrawalRequests.allStatus', 'All Statuses')}</option>
+          <option value="pending" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.withdrawalRequests.statusPending', 'Pending')}</option>
+          <option value="approved" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.withdrawalRequests.statusApproved', 'Approved')}</option>
+          <option value="completed" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.withdrawalRequests.statusCompleted', 'Completed')}</option>
+          <option value="rejected" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('admin.withdrawalRequests.statusRejected', 'Rejected')}</option>
         </select>
       </div>
 
       {/* Withdrawals Table / Mobile Cards */}
-      <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs dark:shadow-none">
+      <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-[#D4E600]/[0.14] rounded-2xl overflow-hidden shadow-xs dark:shadow-none">
         {loading ? (
           <div className="flex justify-center py-12">
             <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
           </div>
         ) : filteredWithdrawals.length === 0 ? (
           <div className="text-center py-12 text-gray-500">
-            <p className="text-sm">No payout requests found.</p>
+            <p className="text-sm">{t('admin.withdrawalRequests.noPayoutRequestsFound', 'No payout requests found.')}</p>
           </div>
         ) : (
           <>
@@ -318,7 +322,7 @@ const WithdrawalRequests = () => {
                 </div>
 
                 {w.rejection_reason && (
-                  <p className="text-red-400 text-xs italic">Reason: {w.rejection_reason}</p>
+                  <p className="text-red-400 text-xs italic">{t('admin.withdrawalRequests.reasonPrefix', 'Reason: {{reason}}', { reason: w.rejection_reason })}</p>
                 )}
 
                 {w.status === 'pending' && (
@@ -329,7 +333,7 @@ const WithdrawalRequests = () => {
                       className="py-2.5 px-3 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all"
                     >
                       {actionLoading === `approve-${w.id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                      Approve
+                      {t('admin.withdrawalRequests.approveButton', 'Approve')}
                     </button>
                     <button
                       onClick={() => setRejectingItem(w)}
@@ -337,7 +341,7 @@ const WithdrawalRequests = () => {
                       className="py-2.5 px-3 bg-red-500/15 text-red-600 dark:text-red-400 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all"
                     >
                       <X className="w-3.5 h-3.5" />
-                      Reject
+                      {t('admin.withdrawalRequests.rejectButton', 'Reject')}
                     </button>
                   </div>
                 )}
@@ -348,15 +352,15 @@ const WithdrawalRequests = () => {
           {/* Desktop Table */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-neutral-50 dark:bg-white/5 border-b border-black/8 dark:border-white/10">
+              <thead className="bg-neutral-50 dark:bg-white/5 border-b border-black/8 dark:border-[#D4E600]/[0.14]">
                 <tr>
-                  <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">ID</th>
-                  <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">Business & User</th>
-                  <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">Amount</th>
-                  <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">Method & Account</th>
-                  <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">Status</th>
-                  <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">Requested Date</th>
-                  <th className="text-right text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">Actions</th>
+                  <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">{t('admin.withdrawalRequests.colId', 'ID')}</th>
+                  <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">{t('admin.withdrawalRequests.colBusinessUser', 'Business & User')}</th>
+                  <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">{t('admin.withdrawalRequests.amountHeader', 'Amount')}</th>
+                  <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">{t('admin.withdrawalRequests.colMethodAccount', 'Method & Account')}</th>
+                  <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">{t('admin.withdrawalRequests.statusHeader', 'Status')}</th>
+                  <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">{t('admin.withdrawalRequests.colRequestedDate', 'Requested Date')}</th>
+                  <th className="text-right text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">{t('admin.withdrawalRequests.actionsHeader', 'Actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/5 dark:divide-white/5">
@@ -377,7 +381,7 @@ const WithdrawalRequests = () => {
                             {w.business_name || w.user_name}
                           </p>
                           {w.business_name && w.user_name && w.business_name !== w.user_name && (
-                            <p className="text-gray-500 text-[0.6875rem]">Requested by: {w.user_name}</p>
+                            <p className="text-gray-500 text-[0.6875rem]">{t('admin.withdrawalRequests.requestedBy', 'Requested by: {{name}}', { name: w.user_name })}</p>
                           )}
                           {w.user_email && (
                             <p className="text-gray-400 text-[0.6875rem] truncate max-w-[12.5rem]">{w.user_email}</p>
@@ -426,39 +430,39 @@ const WithdrawalRequests = () => {
                               onClick={() => handleApprove(w.id)}
                               disabled={actionLoading === `approve-${w.id}`}
                               className="px-3 py-1.5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 rounded-xl font-medium text-xs flex items-center gap-1 transition-colors"
-                              title="Approve Withdrawal"
+                              title={t('admin.withdrawalRequests.approveWithdrawalTitle', 'Approve Withdrawal')}
                             >
                               {actionLoading === `approve-${w.id}` ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                               ) : (
                                 <Check className="w-3.5 h-3.5" />
                               )}
-                              Approve
+                              {t('admin.withdrawalRequests.approveButton', 'Approve')}
                             </button>
                             <button
                               onClick={() => setRejectingItem(w)}
                               disabled={actionLoading === `reject-${w.id}`}
                               className="px-3 py-1.5 bg-red-500/15 text-red-600 dark:text-red-400 hover:bg-red-500/25 rounded-xl font-medium text-xs flex items-center gap-1 transition-colors"
-                              title="Reject Withdrawal"
+                              title={t('admin.withdrawalRequests.rejectWithdrawalTitle', 'Reject Withdrawal')}
                             >
                               <X className="w-3.5 h-3.5" />
-                              Reject
+                              {t('admin.withdrawalRequests.rejectButton', 'Reject')}
                             </button>
                           </>
                         )}
                         {w.status === 'approved' && (
                           <span className="text-xs text-blue-400 font-medium flex items-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Approved
+                            <CheckCircle2 className="w-3.5 h-3.5" /> {t('admin.withdrawalRequests.statusApproved', 'Approved')}
                           </span>
                         )}
                         {w.status === 'completed' && (
                           <span className="text-xs text-emerald-400 font-medium flex items-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Settled
+                            <CheckCircle2 className="w-3.5 h-3.5" /> {t('admin.withdrawalRequests.statusSettled', 'Settled')}
                           </span>
                         )}
                         {w.status === 'rejected' && (
                           <span className="text-xs text-red-400 font-medium flex items-center gap-1">
-                            <XCircle className="w-3.5 h-3.5" /> Rejected
+                            <XCircle className="w-3.5 h-3.5" /> {t('admin.withdrawalRequests.statusRejected', 'Rejected')}
                           </span>
                         )}
                       </div>
@@ -475,9 +479,9 @@ const WithdrawalRequests = () => {
       {/* Reject Reason Modal */}
       {rejectingItem && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[80] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#111111] rounded-2xl border border-black/10 dark:border-white/10 shadow-2xl p-6 w-full max-w-md text-[#020b00] dark:text-white">
+          <div className="bg-white dark:bg-[#111111] rounded-2xl border border-black/10 dark:border-[#D4E600]/[0.14] shadow-2xl p-6 w-full max-w-md text-[#020b00] dark:text-white">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold">Reject Payout Request #{rejectingItem.id}</h3>
+              <h3 className="text-lg font-bold">{t('admin.withdrawalRequests.rejectModalTitle', 'Reject Payout Request #{{id}}', { id: rejectingItem.id })}</h3>
               <button
                 onClick={() => {
                   setRejectingItem(null);
@@ -490,15 +494,18 @@ const WithdrawalRequests = () => {
             </div>
 
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-              Rejecting withdrawal of <span className="font-bold text-[#020b00] dark:text-white">¥{rejectingItem.amount?.toLocaleString()}</span> for <span className="font-semibold">{rejectingItem.business_name || rejectingItem.user_name}</span>. Please specify the reason.
+              {t('admin.withdrawalRequests.rejectModalDesc', 'Rejecting withdrawal of ¥{{amount}} for {{name}}. Please specify the reason.', {
+                amount: rejectingItem.amount?.toLocaleString(),
+                name: rejectingItem.business_name || rejectingItem.user_name,
+              })}
             </p>
 
             <textarea
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="e.g. Invalid WeChat ID, account name mismatch, or requires banking verification..."
+              placeholder={t('admin.withdrawalRequests.rejectReasonPlaceholder', 'e.g. Invalid WeChat ID, account name mismatch, or requires banking verification...')}
               rows={3}
-              className="w-full bg-neutral-50 dark:bg-black/40 border border-black/10 dark:border-white/10 rounded-xl p-3 text-xs text-[#020b00] dark:text-white placeholder-gray-400 focus:outline-none focus:border-red-500 mb-4"
+              className="w-full bg-neutral-50 dark:bg-black/40 border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl p-3 text-xs text-[#020b00] dark:text-white placeholder-gray-400 focus:outline-none focus:border-red-500 mb-4"
             />
 
             <div className="flex items-center justify-end gap-2.5">
@@ -509,7 +516,7 @@ const WithdrawalRequests = () => {
                 }}
                 className="px-4 py-2 bg-neutral-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 rounded-xl text-xs font-semibold"
               >
-                Cancel
+                {t('admin.withdrawalRequests.cancelButton', 'Cancel')}
               </button>
               <button
                 onClick={handleRejectConfirm}
@@ -517,7 +524,7 @@ const WithdrawalRequests = () => {
                 className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 disabled:opacity-50"
               >
                 {actionLoading === `reject-${rejectingItem.id}` && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                Confirm Rejection
+                {t('admin.withdrawalRequests.confirmRejectionButton', 'Confirm Rejection')}
               </button>
             </div>
           </div>

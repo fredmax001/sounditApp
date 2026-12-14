@@ -4,7 +4,9 @@ import { useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Loader2, Package, MapPin, Phone, User, MessageSquare } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import OrderStatusTracker from '@/components/OrderStatusTracker';
+import { useAuthStore } from '@/store/authStore';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://sounditent.com/api/v1';
 
@@ -28,25 +30,32 @@ interface TrackOrder {
 }
 
 export default function OrderTracking() {
+    const { t, i18n } = useTranslation();
     const { orderId } = useParams<{ orderId: string }>();
+    const { session } = useAuthStore();
     const [order, setOrder] = useState<TrackOrder | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!orderId) return;
+        const token = session?.access_token || localStorage.getItem('auth-token') || localStorage.getItem('token');
         const fetchOrder = async () => {
             setIsLoading(true);
             try {
-                const res = await fetch(`${API_BASE_URL}/vendor-orders/${orderId}/track`);
+                const res = await fetch(`${API_BASE_URL}/vendor-orders/${orderId}/track`, {
+                    headers: token ? { Authorization: `Bearer ${token}` } : {},
+                });
                 if (res.ok) {
                     const data = await res.json();
                     setOrder(data);
+                } else if (res.status === 401 || res.status === 403) {
+                    setError(t('user.orderTracking.signInRequired', 'Please sign in with the account that placed this order'));
                 } else {
-                    setError('Order not found');
+                    setError(t('user.orderTracking.notFound', 'Order not found'));
                 }
             } catch {
-                setError('Failed to load order');
+                setError(t('user.orderTracking.loadFailed', 'Failed to load order'));
             } finally {
                 setIsLoading(false);
             }
@@ -55,32 +64,32 @@ export default function OrderTracking() {
         // Poll every 10 seconds for updates
         const interval = setInterval(fetchOrder, 10000);
         return () => clearInterval(interval);
-    }, [orderId]);
+    }, [orderId, session?.access_token, t]);
 
     if (isLoading) {
         return (
-            <div className="min-h-dvh pt-20 flex items-center justify-center">
-                <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
+            <div className="min-h-dvh pt-20 flex items-center justify-center bg-[#F4F6F0] dark:bg-[#060D06]">
+                <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
             </div>
         );
     }
 
     if (error || !order) {
         return (
-            <div className="min-h-dvh pt-20 flex items-center justify-center">
+            <div className="min-h-dvh pt-20 flex items-center justify-center bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white">
                 <div className="text-center">
-                    <Package className="w-12 h-12 text-gray-600 mx-auto mb-3" />
-                    <p className="text-white">{error || 'Order not found'}</p>
-                    <Link to="/" className="text-[#d3da0c] text-sm mt-2 inline-block">Go Home</Link>
+                    <Package className="w-12 h-12 text-gray-400 dark:text-gray-600 mx-auto mb-3" />
+                    <p className="text-[#020b00] dark:text-white">{error || t('user.orderTracking.notFound', 'Order not found')}</p>
+                    <Link to="/" className="text-[#233818] dark:text-[#d3da0c] text-sm mt-2 inline-block">{t('user.orderTracking.goHome', 'Go Home')}</Link>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="min-h-dvh pb-24 bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white transition-colors">
+        <div className="min-h-dvh pb-24 bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white transition-colors">
             {/* Header */}
-      <MobilePageHeader title={`Order #${order.id}`} />
+      <MobilePageHeader title={t('user.orderTracking.orderNumber', 'Order #{{id}}', { id: order.id })} />
 
             <div className="max-w-lg mx-auto px-4 pt-6">
 
@@ -91,7 +100,7 @@ export default function OrderTracking() {
 
                 {/* Order Details */}
                 <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-5 mb-6 shadow-xs dark:shadow-none">
-                    <h2 className="text-[#020b00] dark:text-white font-bold text-lg mb-3">Order Details</h2>
+                    <h2 className="text-[#020b00] dark:text-white font-bold text-lg mb-3">{t('user.orderTracking.orderDetails', 'Order Details')}</h2>
                     <div className="space-y-3">
                         {order.items.map((item) => (
                             <div key={item.id} className="flex items-center justify-between">
@@ -103,7 +112,7 @@ export default function OrderTracking() {
                             </div>
                         ))}
                         <div className="border-t border-black/8 dark:border-white/10 pt-3 flex items-center justify-between">
-                            <span className="text-[#020b00] dark:text-white font-bold">Total</span>
+                            <span className="text-[#020b00] dark:text-white font-bold">{t('user.orderTracking.total', 'Total')}</span>
                             <span className="text-[#020b00] dark:text-[#d3da0c] font-bold text-lg">
                                 ¥{order.total_amount.toFixed(2)}
                             </span>
@@ -113,7 +122,7 @@ export default function OrderTracking() {
 
                 {/* Customer Info */}
                 <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-5 shadow-xs dark:shadow-none">
-                    <h2 className="text-[#020b00] dark:text-white font-bold text-lg mb-3">Customer</h2>
+                    <h2 className="text-[#020b00] dark:text-white font-bold text-lg mb-3">{t('user.orderTracking.customer', 'Customer')}</h2>
                     <div className="space-y-2">
                         <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 text-sm">
                             <User className="w-4 h-4 text-[#020b00] dark:text-[#d3da0c]" />
@@ -121,7 +130,7 @@ export default function OrderTracking() {
                         </div>
                     </div>
                     <p className="text-gray-500 text-xs mt-3">
-                        Ordered on {new Date(order.created_at).toLocaleString()}
+                        {t('user.orderTracking.orderedOn', 'Ordered on {{date}}', { date: new Date(order.created_at).toLocaleString(i18n.language || undefined) })}
                     </p>
                 </div>
             </div>

@@ -87,11 +87,11 @@ const ManageBusinesses = () => {
         headers: { 'Authorization': `Bearer ${session?.access_token}` }
       });
       if (res.ok) {
-        toast.success('Business unverified');
+        toast.success(t('admin.manageBusinesses.businessUnverified', 'Business unverified'));
         loadBusinesses();
       }
     } catch {
-      toast.error('Failed to unverify business');
+      toast.error(t('admin.manageBusinesses.failedToUnverifyBusiness', 'Failed to unverify business'));
     } finally {
       setActionLoading(null);
     }
@@ -105,11 +105,11 @@ const ManageBusinesses = () => {
         headers: { 'Authorization': `Bearer ${session?.access_token}` }
       });
       if (res.ok) {
-        toast.success('Business approved');
+        toast.success(t('admin.manageBusinesses.businessApproved', 'Business approved'));
         loadBusinesses();
       }
     } catch {
-      toast.error('Failed to approve business');
+      toast.error(t('admin.manageBusinesses.failedToApproveBusiness', 'Failed to approve business'));
     } finally {
       setActionLoading(null);
     }
@@ -123,11 +123,11 @@ const ManageBusinesses = () => {
         headers: { 'Authorization': `Bearer ${session?.access_token}` }
       });
       if (res.ok) {
-        toast.success('Business unapproved');
+        toast.success(t('admin.manageBusinesses.businessUnapproved', 'Business unapproved'));
         loadBusinesses();
       }
     } catch {
-      toast.error('Failed to unapprove business');
+      toast.error(t('admin.manageBusinesses.failedToUnapproveBusiness', 'Failed to unapprove business'));
     } finally {
       setActionLoading(null);
     }
@@ -179,11 +179,11 @@ const ManageBusinesses = () => {
         headers: { 'Authorization': `Bearer ${session?.access_token}` }
       });
       if (res.ok) {
-        toast.success('Account activated');
+        toast.success(t('admin.manageBusinesses.accountActivated', 'Account activated'));
         loadBusinesses();
       }
     } catch {
-      toast.error('Failed to activate account');
+      toast.error(t('admin.manageBusinesses.failedToActivateAccount', 'Failed to activate account'));
     } finally {
       setActionLoading(null);
     }
@@ -197,11 +197,11 @@ const ManageBusinesses = () => {
         headers: { 'Authorization': `Bearer ${session?.access_token}` }
       });
       if (res.ok) {
-        toast.success('Account suspended');
+        toast.success(t('admin.manageBusinesses.accountSuspended', 'Account suspended'));
         loadBusinesses();
       }
     } catch {
-      toast.error('Failed to suspend account');
+      toast.error(t('admin.manageBusinesses.failedToSuspendAccount', 'Failed to suspend account'));
     } finally {
       setActionLoading(null);
     }
@@ -216,17 +216,17 @@ const ManageBusinesses = () => {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader chip="Management" title={t('admin.manageBusinesses.title')} subtitle={t('admin.manageBusinesses.subtitle')} />
+      <AdminPageHeader chip={t('admin.manageBusinesses.chipManagement', 'Management')} title={t('admin.manageBusinesses.title')} subtitle={t('admin.manageBusinesses.subtitle')} />
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-4">
         <div className="bg-white dark:bg-[#0F140D] border border-black/8 dark:border-[#1F261E] rounded-2xl p-4 shadow-xs dark:shadow-none">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-[#d3da0c]/15 text-[#8a8f04] dark:text-[#d3da0c] rounded-xl">
+            <div className="p-2.5 bg-[#d3da0c]/15 text-[#233818] dark:text-[#d3da0c] rounded-xl">
               <Building2 className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-gray-500 dark:text-[#9CA3AF] text-xs font-medium">{t('admin.manageBusinesses.totalBusinesses')}</p>
+              <p className="text-gray-500 dark:text-[#9AA89A] text-xs font-medium">{t('admin.manageBusinesses.totalBusinesses')}</p>
               <p className="text-[#020b00] dark:text-white font-bold text-xl">{businesses.length}</p>
             </div>
           </div>
@@ -237,7 +237,7 @@ const ManageBusinesses = () => {
               <Check className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-gray-500 dark:text-[#9CA3AF] text-xs font-medium">{t('admin.manageBusinesses.verified')}</p>
+              <p className="text-gray-500 dark:text-[#9AA89A] text-xs font-medium">{t('admin.manageBusinesses.verified')}</p>
               <p className="text-[#020b00] dark:text-white font-bold text-xl">
                 {businesses.filter(b => b.is_verified).length}
               </p>
@@ -250,7 +250,7 @@ const ManageBusinesses = () => {
               <Calendar className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-gray-500 dark:text-[#9CA3AF] text-xs font-medium">{t('admin.manageBusinesses.totalEvents')}</p>
+              <p className="text-gray-500 dark:text-[#9AA89A] text-xs font-medium">{t('admin.manageBusinesses.totalEvents')}</p>
               <p className="text-[#020b00] dark:text-white font-bold text-xl">
                 {businesses.reduce((acc, b) => acc + (b.events_count || 0), 0)}
               </p>
@@ -263,7 +263,7 @@ const ManageBusinesses = () => {
               <DollarSign className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-gray-500 dark:text-[#9CA3AF] text-xs font-medium">{t('admin.manageBusinesses.totalRevenue')}</p>
+              <p className="text-gray-500 dark:text-[#9AA89A] text-xs font-medium">{t('admin.manageBusinesses.totalRevenue')}</p>
               <p className="text-[#020b00] dark:text-white font-bold text-xl">
                 ¥{businesses.reduce((acc, b) => acc + (b.total_revenue || 0), 0).toLocaleString()}
               </p>
@@ -276,7 +276,7 @@ const ManageBusinesses = () => {
               <Check className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-gray-500 dark:text-[#9CA3AF] text-xs font-medium">Approved</p>
+              <p className="text-gray-500 dark:text-[#9AA89A] text-xs font-medium">{t('admin.manageBusinesses.approvedCountLabel', 'Approved')}</p>
               <p className="text-[#020b00] dark:text-white font-bold text-xl">
                 {businesses.filter(b => b.is_approved).length}
               </p>
@@ -286,7 +286,7 @@ const ManageBusinesses = () => {
         <div className="bg-white dark:bg-[#0F140D] border border-black/8 dark:border-[#1F261E] rounded-2xl p-4 shadow-xs dark:shadow-none">
           <div className="flex items-center gap-3">
             <div>
-              <p className="text-gray-500 dark:text-[#9CA3AF] text-xs font-medium">{t('admin.manageBusinesses.featured')}</p>
+              <p className="text-gray-500 dark:text-[#9AA89A] text-xs font-medium">{t('admin.manageBusinesses.featured')}</p>
               <p className="text-[#020b00] dark:text-white font-bold text-xl">
                 {businesses.filter(b => b.is_featured).length}
               </p>
@@ -326,7 +326,7 @@ const ManageBusinesses = () => {
                     onClick={() => handleViewBusinessCard(business.id)}
                     className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"
                   >
-                    <div className="w-11 h-11 bg-[#d3da0c]/15 text-[#020b00] dark:text-[#d3da0c] border border-[#d3da0c]/30 rounded-full flex items-center justify-center font-bold shrink-0">
+                    <div className="w-11 h-11 bg-[#d3da0c]/15 text-[#020b00] dark:text-[#d3da0c] border border-[#233818]/25 dark:border-[#D4E600]/30 rounded-full flex items-center justify-center font-bold shrink-0">
                       {business.organization_name?.[0] || 'B'}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -338,11 +338,11 @@ const ManageBusinesses = () => {
                     <span className={`px-2 py-0.5 rounded-full text-[0.625rem] font-semibold ${
                       business.is_verified || business.verification_badge ? 'bg-green-500/15 text-green-700 dark:text-green-400' : 'bg-black/5 dark:bg-white/10 text-gray-500 dark:text-gray-400'
                     }`}>
-                      {business.is_verified || business.verification_badge ? 'Verified' : 'Unverified'}
+                      {business.is_verified || business.verification_badge ? t('admin.manageBusinesses.verifiedStatus', 'Verified') : t('admin.manageBusinesses.unverifiedStatus', 'Unverified')}
                     </span>
                     {business.is_approved && (
                       <span className="px-2 py-0.5 rounded-full text-[0.625rem] font-semibold bg-blue-500/15 text-blue-700 dark:text-blue-400">
-                        Approved
+                        {t('admin.manageBusinesses.approvedStatus', 'Approved')}
                       </span>
                     )}
                   </div>
@@ -352,14 +352,14 @@ const ManageBusinesses = () => {
                   <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">{business.description}</p>
                 )}
 
-                <div className="flex items-center justify-between text-xs text-gray-500 dark:text-[#9CA3AF] bg-neutral-50 dark:bg-white/[0.03] rounded-xl px-3 py-2">
+                <div className="flex items-center justify-between text-xs text-gray-500 dark:text-[#9AA89A] bg-neutral-50 dark:bg-white/[0.03] rounded-xl px-3 py-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-[#020b00] dark:text-white">{business.events_count || 0} events</span>
+                    <span className="font-semibold text-[#020b00] dark:text-white">{t('admin.manageBusinesses.eventsCount', '{{count}} events', { count: business.events_count || 0 })}</span>
                     <span>•</span>
-                    <span className="text-emerald-600 dark:text-[#22C55E] font-bold">¥{(business.total_revenue || 0).toLocaleString()} revenue</span>
+                    <span className="text-emerald-600 dark:text-[#22C55E] font-bold">{t('admin.manageBusinesses.revenueAmount', '¥{{amount}} revenue', { amount: (business.total_revenue || 0).toLocaleString() })}</span>
                   </div>
                   {business.is_featured && (
-                    <span className="text-yellow-600 dark:text-[#d3da0c] font-bold">Featured</span>
+                    <span className="text-yellow-600 dark:text-[#d3da0c] font-bold">{t('admin.manageBusinesses.featuredBadge', 'Featured')}</span>
                   )}
                 </div>
 
@@ -369,7 +369,7 @@ const ManageBusinesses = () => {
                     className="flex-1 min-w-[5rem] flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-neutral-100 dark:bg-white/[0.06] text-xs font-semibold text-[#020b00] dark:text-white active:scale-95 transition-all"
                   >
                     <Eye className="w-3.5 h-3.5 text-[#d3da0c]" />
-                    Details
+                    {t('admin.manageBusinesses.detailsButton', 'Details')}
                   </button>
                   {!business.is_verified ? (
                     <button
@@ -377,7 +377,7 @@ const ManageBusinesses = () => {
                       disabled={actionLoading === `verify-${business.id}`}
                       className="px-3 py-2 rounded-xl bg-green-500/15 text-green-700 dark:text-green-400 text-xs font-semibold"
                     >
-                      Verify
+                      {t('admin.manageBusinesses.verify', 'Verify')}
                     </button>
                   ) : (
                     <button
@@ -385,7 +385,7 @@ const ManageBusinesses = () => {
                       disabled={actionLoading === `unverify-${business.id}`}
                       className="px-3 py-2 rounded-xl bg-orange-500/15 text-orange-600 dark:text-orange-400 text-xs font-semibold"
                     >
-                      Unverify
+                      {t('admin.manageBusinesses.unverifyButton', 'Unverify')}
                     </button>
                   )}
                   <button
@@ -393,13 +393,13 @@ const ManageBusinesses = () => {
                     disabled={actionLoading === `feature-${business.id}`}
                     className={`px-3 py-2 rounded-xl text-xs font-semibold ${business.is_featured ? 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-400' : 'bg-neutral-100 dark:bg-white/[0.06] text-gray-500'}`}
                   >
-                    {business.is_featured ? 'Featured' : 'Feature'}
+                    {business.is_featured ? t('admin.manageBusinesses.featuredBadge', 'Featured') : t('admin.manageBusinesses.featureButton', 'Feature')}
                   </button>
                   <button
                     onClick={() => handleDelete(business.id)}
                     disabled={actionLoading === `delete-${business.id}`}
                     className="p-2 rounded-xl bg-red-500/10 text-red-500"
-                    aria-label="Delete business"
+                    aria-label={t('admin.manageBusinesses.deleteBusinessAria', 'Delete business')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -411,7 +411,7 @@ const ManageBusinesses = () => {
           {/* Desktop Table */}
           <div className="hidden md:block overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-neutral-50 dark:bg-white/5 border-b border-black/8 dark:border-white/10">
+            <thead className="bg-neutral-50 dark:bg-white/5 border-b border-black/8 dark:border-[#D4E600]/[0.14]">
               <tr>
                 <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">{t('admin.manageBusinesses.business')}</th>
                 <th className="text-left text-gray-600 dark:text-gray-400 text-xs uppercase tracking-wider font-semibold p-4">{t('admin.manageBusinesses.description') || 'Description'}</th>
@@ -427,9 +427,9 @@ const ManageBusinesses = () => {
                     <div 
                       onClick={() => handleViewBusinessCard(business.id)}
                       className="flex items-center gap-3 cursor-pointer group"
-                      title="Click to view business card"
+                      title={t('admin.manageBusinesses.viewBusinessCardTitle', 'Click to view business card')}
                     >
-                      <div className="w-10 h-10 bg-[#d3da0c]/15 text-[#020b00] dark:text-[#d3da0c] border border-[#d3da0c]/30 rounded-full flex items-center justify-center font-bold group-hover:ring-2 group-hover:ring-[#d3da0c] transition-all">
+                      <div className="w-10 h-10 bg-[#d3da0c]/15 text-[#020b00] dark:text-[#d3da0c] border border-[#233818]/25 dark:border-[#D4E600]/30 rounded-full flex items-center justify-center font-bold group-hover:ring-2 group-hover:ring-[#d3da0c] transition-all">
                         {business.organization_name?.[0] || 'B'}
                       </div>
                       <div>
@@ -452,7 +452,7 @@ const ManageBusinesses = () => {
                       </span>
                       {business.is_approved && (
                         <span className="px-2.5 py-1 rounded-full text-xs font-semibold w-fit bg-blue-500/15 text-blue-700 dark:text-blue-400">
-                          Approved
+                          {t('admin.manageBusinesses.approvedStatus', 'Approved')}
                         </span>
                       )}
                       {business.is_featured && (
@@ -462,7 +462,7 @@ const ManageBusinesses = () => {
                       )}
                       {business.status === 'suspended' && (
                         <span className="px-2.5 py-1 rounded-full text-xs font-semibold w-fit bg-red-500/15 text-red-600 dark:text-red-400">
-                          Suspended
+                          {t('admin.manageBusinesses.suspendedStatus', 'Suspended')}
                         </span>
                       )}
                     </div>
@@ -472,7 +472,7 @@ const ManageBusinesses = () => {
                       <button
                         onClick={() => handleViewBusinessCard(business.id)}
                         className="p-2 hover:bg-neutral-100 dark:hover:bg-white/10 rounded-lg text-gray-700 dark:text-gray-300 hover:text-[#d3da0c] transition-colors"
-                        title="View Business Card & Performance"
+                        title={t('admin.manageBusinesses.viewCardPerformanceTitle', 'View Business Card & Performance')}
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -490,7 +490,7 @@ const ManageBusinesses = () => {
                           onClick={() => handleUnverify(business.id)}
                           disabled={actionLoading === `unverify-${business.id}`}
                           className="p-2 hover:bg-neutral-100 dark:hover:bg-white/10 rounded-lg text-orange-600 dark:text-orange-400 transition-colors"
-                          title="Unverify"
+                          title={t('admin.manageBusinesses.unverifyButton', 'Unverify')}
                         >
                           {actionLoading === `unverify-${business.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
                         </button>
@@ -500,7 +500,7 @@ const ManageBusinesses = () => {
                           onClick={() => handleApprove(business.id)}
                           disabled={actionLoading === `approve-${business.id}`}
                           className="p-2 hover:bg-neutral-100 dark:hover:bg-white/10 rounded-lg text-blue-600 dark:text-blue-400 transition-colors"
-                          title="Approve account"
+                          title={t('admin.manageBusinesses.approveAccountTitle', 'Approve account')}
                         >
                           {actionLoading === `approve-${business.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
                         </button>
@@ -509,7 +509,7 @@ const ManageBusinesses = () => {
                           onClick={() => handleUnapprove(business.id)}
                           disabled={actionLoading === `unapprove-${business.id}`}
                           className="p-2 hover:bg-neutral-100 dark:hover:bg-white/10 rounded-lg text-gray-500 dark:text-gray-400 transition-colors"
-                          title="Unapprove account"
+                          title={t('admin.manageBusinesses.unapproveAccountTitle', 'Unapprove account')}
                         >
                           {actionLoading === `unapprove-${business.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
                         </button>
@@ -520,14 +520,14 @@ const ManageBusinesses = () => {
                         className={`px-2 py-1 text-xs font-medium hover:bg-neutral-100 dark:hover:bg-white/10 rounded-lg transition-colors ${business.is_featured ? 'text-yellow-600 dark:text-yellow-400' : 'text-gray-400'}`}
                         title={business.is_featured ? t('admin.manageBusinesses.unfeature') : t('admin.manageBusinesses.feature')}
                       >
-                        {actionLoading === `feature-${business.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : (business.is_featured ? 'Featured' : 'Feature')}
+                        {actionLoading === `feature-${business.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : (business.is_featured ? t('admin.manageBusinesses.featuredBadge', 'Featured') : t('admin.manageBusinesses.featureButton', 'Feature'))}
                       </button>
                       {business.status === 'suspended' ? (
                         <button
                           onClick={() => business.user_id && handleActivate(business.user_id)}
                           disabled={actionLoading === `activate-${business.user_id}` || !business.user_id}
                           className="p-2 hover:bg-neutral-100 dark:hover:bg-white/10 rounded-lg text-green-600 dark:text-green-400 transition-colors"
-                          title="Activate account"
+                          title={t('admin.manageBusinesses.activateAccountTitle', 'Activate account')}
                         >
                           {actionLoading === `activate-${business.user_id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
                         </button>
@@ -536,7 +536,7 @@ const ManageBusinesses = () => {
                           onClick={() => business.user_id && handleSuspend(business.user_id)}
                           disabled={actionLoading === `suspend-${business.user_id}` || !business.user_id}
                           className="p-2 hover:bg-neutral-100 dark:hover:bg-white/10 rounded-lg text-red-600 dark:text-red-400 transition-colors"
-                          title="Suspend account"
+                          title={t('admin.manageBusinesses.suspendAccountTitle', 'Suspend account')}
                         >
                           {actionLoading === `suspend-${business.user_id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
                         </button>

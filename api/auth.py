@@ -5,7 +5,7 @@ NO verification codes required.
 Simplified signup flow with role selection.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Response, status, Request
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta, timezone
 from pydantic import BaseModel
@@ -38,7 +38,7 @@ from config import get_settings
 from models import (
     User, UserRole, UserStatus, ArtistProfile, OrganizerProfile, 
     BusinessProfile, VendorProfile, City,
-    ArtistFollow, EventFollow, OrganizerFollow, VendorFollow
+    ArtistFollow, EventFollow, OrganizerFollow, VendorFollow, UserFollow
 )
 # Security logging (imported locally in functions to avoid circular deps at module load)
 def _get_client_ip(request: Request) -> str:
@@ -88,6 +88,11 @@ from auth import (
     verify_REDACTED_PLACEHOLDER as verify_password, 
     REDACTED_PLACEHOLDER as create_access_token, 
     get_current_user,
+    get_optional_user,
+    issue_user_access_token,
+    set_auth_cookies,
+    clear_auth_cookies,
+    REFRESH_COOKIE_NAME,
     validate_password_strength
 )
 from api.notifications import create_notification
@@ -154,53 +159,60 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 def _compute_user_counts(user: User, db: Session) -> dict:
-    """Compute followers_count and following_count for a user in a single query."""
-    from sqlalchemy import func, select
+    """Compute followers_count and following_count for a user accurately across follow tables."""
     try:
-        following_subq = (
-            select(func.count(ArtistFollow.id)).where(ArtistFollow.user_id == user.id).scalar_subquery()
-            + select(func.count(EventFollow.id)).where(EventFollow.user_id == user.id).scalar_subquery()
-            + select(func.count(OrganizerFollow.id)).where(OrganizerFollow.user_id == user.id).scalar_subquery()
-            + select(func.count(VendorFollow.id)).where(VendorFollow.user_id == user.id).scalar_subquery()
+        following_ids = set(
+            r[0] for r in db.query(UserFollow.following_id).filter(
+                UserFollow.follower_id == user.id,
+                UserFollow.status == "accepted",
+            ).all()
         )
-        if user.role == UserRole.ARTIST:
-            followers_subq = (
-                select(func.count(ArtistFollow.id))
-                .join(ArtistProfile, ArtistProfile.id == ArtistFollow.artist_id)
-                .where(ArtistProfile.user_id == user.id)
-                .scalar_subquery()
-            )
-        elif user.role == UserRole.VENDOR:
-            followers_subq = (
-                select(func.count(VendorFollow.id))
-                .join(VendorProfile, VendorProfile.id == VendorFollow.vendor_id)
-                .where(VendorProfile.user_id == user.id)
-                .scalar_subquery()
+        following_count = max(
+            len(following_ids),
+            db.query(ArtistFollow).filter(ArtistFollow.user_id == user.id).count()
+            + db.query(OrganizerFollow).filter(OrganizerFollow.user_id == user.id).count()
+            + db.query(EventFollow).filter(EventFollow.user_id == user.id).count(),
+        )
+
+        follower_ids = set(
+            r[0] for r in db.query(UserFollow.follower_id).join(User, User.id == UserFollow.follower_id).filter(
+                UserFollow.following_id == user.id,
+                UserFollow.status == "accepted",
+                UserFollow.follower_id != user.id,
+                User.role.notin_([UserRole.ADMIN, UserRole.SUPER_ADMIN]),
+            ).all()
+        )
+        if user.role == UserRole.ARTIST and user.artist_profile:
+            follower_ids.update(
+                r[0] for r in db.query(ArtistFollow.user_id).join(User, User.id == ArtistFollow.user_id).filter(
+                    ArtistFollow.artist_id == user.artist_profile.id,
+                    ArtistFollow.user_id != user.id,
+                    User.role.notin_([UserRole.ADMIN, UserRole.SUPER_ADMIN]),
+                ).all()
             )
         elif user.role in (UserRole.BUSINESS, UserRole.ORGANIZER):
-            followers_subq = (
-                select(func.count(OrganizerFollow.id))
-                .join(OrganizerProfile, OrganizerProfile.id == OrganizerFollow.organizer_id)
-                .where(OrganizerProfile.user_id == user.id)
-                .scalar_subquery()
-            )
-        else:
-            followers_subq = select(func.count(ArtistFollow.id)).where(ArtistFollow.id == -1).scalar_subquery()
+            org_ids: list[int] = []
+            if user.organizer_profile:
+                org_ids.append(user.organizer_profile.id)
+            if user.business_profile and user.business_profile.organizer_profiles:
+                for op in user.business_profile.organizer_profiles:
+                    if op.id not in org_ids:
+                        org_ids.append(op.id)
+            if org_ids:
+                follower_ids.update(
+                    r[0] for r in db.query(OrganizerFollow.user_id).join(User, User.id == OrganizerFollow.user_id).filter(
+                        OrganizerFollow.organizer_id.in_(org_ids),
+                        OrganizerFollow.user_id != user.id,
+                        User.role.notin_([UserRole.ADMIN, UserRole.SUPER_ADMIN]),
+                    ).all()
+                )
 
-        row = db.execute(
-            select(
-                following_subq.label("following_count"),
-                followers_subq.label("followers_count"),
-            )
-        ).first()
-        if row:
-            return {
-                "followers_count": int(row.followers_count or 0),
-                "following_count": int(row.following_count or 0),
-            }
+        return {
+            "followers_count": len(follower_ids),
+            "following_count": int(following_count),
+        }
     except Exception:
-        pass
-    return {"followers_count": 0, "following_count": 0}
+        return {"followers_count": 0, "following_count": 0}
 
 
 # ==================== ROLE CONFIGURATION ====================
@@ -229,14 +241,6 @@ ROLE_CONFIGS = {
         icon="artist",
         required_fields=["email", "password", "first_name", "last_name", "business_name", "artist_type", "bio"],
         optional_fields=["city", "avatar_url", "instagram", "twitter", "weibo", "website"]
-    ),
-    UserRole.VENDOR: RoleSignupConfig(
-        role=UserRole.VENDOR,
-        title="Vendor",
-        description="Food, Clothing, Merchandise Sellers - Sell at events",
-        icon="vendor",
-        required_fields=["email", "password", "first_name", "last_name", "business_name", "vendor_type"],
-        optional_fields=["city", "avatar_url", "website", "bio", "instagram"]
     )
 }
 
@@ -247,7 +251,7 @@ def get_dashboard_redirect_url(role: UserRole) -> str:
         UserRole.USER: "/",
         UserRole.BUSINESS: "/dashboard/business",
         UserRole.ARTIST: "/dashboard/artist",
-        UserRole.VENDOR: "/dashboard/vendor",
+        UserRole.VENDOR: "/",
         UserRole.ADMIN: "/admin",
         UserRole.SUPER_ADMIN: "/admin"
     }
@@ -292,10 +296,50 @@ def get_role_config(role: UserRole):
 
 # ==================== AUTHENTICATION ENDPOINTS ====================
 
+def _resolve_model_city(city_value: Optional[str]) -> Optional[City]:
+    """Safely map any frontend city ID or display name onto models.City enum (or None)."""
+    raw = (city_value or "").strip()
+    if not raw or raw.lower() == "all":
+        return None
+    for member in City:
+        if member.value.lower() == raw.lower() or member.name.lower() == raw.lower():
+            return member
+    return None
+
+
+USERNAME_RE = re.compile(r"^[a-zA-Z0-9._]{3,30}$")
+RESERVED_USERNAMES = {
+    "admin", "administrator", "soundit", "sounditent", "support",
+    "system", "root", "moderator", "official", "help", "staff", "api",
+}
+
+
+@router.get("/check-username")
+@limiter.limit("60/minute") if limiter else lambda f: f
+def check_username_availability(
+    request: Request,
+    username: str = "",
+    db: Session = Depends(get_db),
+):
+    """Live username availability check for Sign Up step 2."""
+    clean = (username or "").strip().lstrip("@")
+    if len(clean) < 3:
+        return {"available": False, "username": clean, "reason": "too_short"}
+    if not USERNAME_RE.match(clean):
+        return {"available": False, "username": clean, "reason": "invalid_format"}
+    if clean.lower() in RESERVED_USERNAMES:
+        return {"available": False, "username": clean, "reason": "reserved"}
+    existing = db.query(User.id).filter(User.username.ilike(clean)).first()
+    if existing:
+        return {"available": False, "username": clean, "reason": "taken"}
+    return {"available": True, "username": clean, "reason": "ok"}
+
+
 @router.post("/register", response_model=SignupRedirectResponse)
 @limiter.limit("10/minute") if limiter else lambda f: f
 def register(
     request: Request,
+    response: Response,
     data: UserRegistration,
     db: Session = Depends(get_db)
 ):
@@ -337,7 +381,12 @@ def register(
                 detail="Phone already registered"
             )
     
-    # Validate role
+    # Validate role (Vendor signup disabled)
+    if str(getattr(data.role, "value", data.role)).lower() == "vendor":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Vendor registration is disabled. Please sign up as a User, Artist, or Event Organizer."
+        )
     if data.role not in ROLE_CONFIGS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -359,6 +408,20 @@ def register(
 
     full_name = f"{(data.first_name or '').strip()} {(data.last_name or '').strip()}".strip()
     resolved_entity_name = (data.business_name or full_name or clean_username or data.email.split('@')[0]).strip()
+    raw_city = (data.city or "").strip().lower() or None
+    if raw_city == "all":
+        raw_city = None
+    model_city = _resolve_model_city(raw_city)
+    initial_profile_data = {
+        "onboarding": {
+            "version": 2,
+            "role": signup_role.value,
+            "preferred_city": model_city.value if model_city else raw_city,
+            "step_1_completed": True,
+        }
+    }
+    if raw_city:
+        initial_profile_data["selected_city"] = raw_city
     
     # Create user
     user = User(
@@ -371,7 +434,8 @@ def register(
         role=signup_role,
         status=UserStatus.ACTIVE,
         is_verified=False,
-        preferred_city=data.city,
+        preferred_city=model_city,
+        profile_data=initial_profile_data,
         avatar_url=data.avatar_url,
         bio=data.bio,
         instagram=data.instagram,
@@ -405,9 +469,9 @@ def register(
             artist_profile = ArtistProfile(
                 user_id=user.id,
                 stage_name=resolved_entity_name,
-                artist_type=data.artist_type or "Artist",
+                artist_type=(data.artist_type or "DJ").strip(),
                 bio=data.bio,
-                city=data.city,
+                city=model_city.value if model_city else raw_city,
                 spotify_url=data.website if data.website and "spotify" in data.website else None,
                 soundcloud_url=data.website if data.website and "soundcloud" in data.website else None,
                 is_approved=True,
@@ -419,9 +483,9 @@ def register(
             business_profile = BusinessProfile(
                 user_id=user.id,
                 business_name=resolved_entity_name,
-                business_type=[data.business_type] if data.business_type else ["organizer"],
+                business_type=[(data.business_type or "organizer").strip().lower()],
                 description=data.bio,
-                city=data.city,
+                city=model_city.value if model_city else raw_city,
                 website=data.website,
                 is_verified=False,
                 is_approved=True
@@ -435,7 +499,7 @@ def register(
                 business_profile_id=business_profile.id,
                 organization_name=resolved_entity_name,
                 description=data.bio,
-                city=data.city,
+                city=model_city.value if model_city else raw_city,
                 website=data.website,
                 is_verified=False,
                 is_approved=True
@@ -506,8 +570,9 @@ def register(
         pass
     
     # Generate tokens
-    access_token = create_access_token(data={"sub": str(user.id)})
+    access_token = issue_user_access_token(user)
     refresh_token = _set_refresh_token(user, db)
+    set_auth_cookies(response, access_token, refresh_token)
     
     # Get redirect URL
     redirect_url = get_dashboard_redirect_url(signup_role)
@@ -527,7 +592,7 @@ def register(
         "instagram": user.instagram,
         "twitter": user.twitter,
         "website": user.website,
-        "preferred_city": user.preferred_city.value if user.preferred_city else None,
+        "preferred_city": user.preferred_city.value if user.preferred_city else (user.profile_data.get("selected_city") if isinstance(user.profile_data, dict) else None),
         "preferred_language": user.preferred_language,
         "foreigner_mode": user.foreigner_mode,
         "role": user.role.value,
@@ -546,10 +611,75 @@ def register(
     }
 
 
+def build_staff_session_payload(staff_obj, db: Session, response: Optional[Response] = None) -> dict:
+    """Build a scoped StaffMember authentication response & optionally set HttpOnly cookies."""
+    from models import BusinessProfile, OrganizerProfile
+    from auth import normalize_staff_permissions, set_auth_cookies
+
+    biz_user = db.query(User).filter(User.id == staff_obj.business_id).first()
+    if not biz_user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Business owner account not found")
+    biz_name = biz_user.first_name or biz_user.username or biz_user.email
+    if biz_user.organizer_profile and biz_user.organizer_profile.organization_name:
+        biz_name = biz_user.organizer_profile.organization_name
+    elif biz_user.business_profile and biz_user.business_profile.business_name:
+        biz_name = biz_user.business_profile.business_name
+
+    staff_obj.last_login = datetime.now(timezone.utc)
+    db.commit()
+
+    access_token = create_access_token(data={
+        "sub": f"staff:{staff_obj.id}",
+        "staff_id": staff_obj.id,
+        "business_id": staff_obj.business_id,
+    })
+    if response is not None:
+        set_auth_cookies(response, access_token)
+
+    role_lower = (staff_obj.role or "").strip().lower()
+    perms = normalize_staff_permissions(staff_obj.role, staff_obj.permissions)
+    redirect_url = "/dashboard/business/finance" if (role_lower == "finance" or perms.get("financials")) else "/dashboard/business"
+    counts = _compute_user_counts(biz_user, db)
+    user_dict = {
+        "id": biz_user.id,
+        "email": staff_obj.email or biz_user.email,
+        "phone": staff_obj.phone or biz_user.phone,
+        "first_name": staff_obj.full_name or biz_user.first_name,
+        "last_name": "",
+        "username": staff_obj.login or biz_user.username,
+        "avatar_url": biz_user.avatar_url,
+        "background_url": biz_user.background_url,
+        "bio": biz_user.bio,
+        "instagram": biz_user.instagram,
+        "twitter": biz_user.twitter,
+        "website": biz_user.website,
+        "preferred_city": biz_user.preferred_city.value if biz_user.preferred_city else None,
+        "preferred_language": biz_user.preferred_language,
+        "foreigner_mode": biz_user.foreigner_mode,
+        "role": UserRole.BUSINESS.value,
+        "status": biz_user.status.value,
+        "is_verified": biz_user.is_verified,
+        "created_at": biz_user.created_at.isoformat() if biz_user.created_at else None,
+        "staff_id": staff_obj.id,
+        "staff_role": staff_obj.role,
+        "staff_permissions": perms,
+        "business_name": biz_name,
+        **counts,
+    }
+    return {
+        "access_token": access_token,
+        "refresh_token": None,
+        "token_type": "bearer",
+        "user": user_dict,
+        "redirect_url": redirect_url,
+    }
+
+
 @router.post("/login")
 @limiter.limit("20/minute") if limiter else lambda f: f
 def login(
     request: Request,
+    response: Response,
     credentials: UserLogin, 
     db: Session = Depends(get_db)
 ):
@@ -569,65 +699,7 @@ def login(
 
     # Helper to build a StaffMember login response
     def _login_as_staff_member(staff_obj):
-        from models import BusinessProfile, OrganizerProfile
-        biz_user = db.query(User).filter(User.id == staff_obj.business_id).first()
-        if not biz_user:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Business owner account not found")
-        biz_name = biz_user.first_name or biz_user.username or biz_user.email
-        if biz_user.organizer_profile and biz_user.organizer_profile.organization_name:
-            biz_name = biz_user.organizer_profile.organization_name
-        elif biz_user.business_profile and biz_user.business_profile.business_name:
-            biz_name = biz_user.business_profile.business_name
-
-        staff_obj.last_login = datetime.now(timezone.utc)
-        db.commit()
-
-        access_token = create_access_token(data={
-            "sub": f"staff:{staff_obj.id}",
-            "staff_id": staff_obj.id,
-            "business_id": staff_obj.business_id,
-        })
-        role_lower = (staff_obj.role or "").strip().lower()
-        perms = dict(staff_obj.permissions or {})
-        if role_lower == "finance":
-            perms.setdefault("financials", True)
-            perms.setdefault("ordersApproval", True)
-            perms.setdefault("payouts", True)
-        redirect_url = "/dashboard/business/finance" if (role_lower == "finance" or perms.get("financials")) else "/dashboard/business"
-        counts = _compute_user_counts(biz_user, db)
-        user_dict = {
-            "id": biz_user.id,
-            "email": staff_obj.email or biz_user.email,
-            "phone": staff_obj.phone or biz_user.phone,
-            "first_name": staff_obj.full_name or biz_user.first_name,
-            "last_name": "",
-            "username": staff_obj.login or biz_user.username,
-            "avatar_url": biz_user.avatar_url,
-            "background_url": biz_user.background_url,
-            "bio": biz_user.bio,
-            "instagram": biz_user.instagram,
-            "twitter": biz_user.twitter,
-            "website": biz_user.website,
-            "preferred_city": biz_user.preferred_city.value if biz_user.preferred_city else None,
-            "preferred_language": biz_user.preferred_language,
-            "foreigner_mode": biz_user.foreigner_mode,
-            "role": UserRole.BUSINESS.value,
-            "status": biz_user.status.value,
-            "is_verified": biz_user.is_verified,
-            "created_at": biz_user.created_at.isoformat() if biz_user.created_at else None,
-            "staff_id": staff_obj.id,
-            "staff_role": staff_obj.role,
-            "staff_permissions": perms,
-            "business_name": biz_name,
-            **counts,
-        }
-        return {
-            "access_token": access_token,
-            "refresh_token": None,
-            "token_type": "bearer",
-            "user": user_dict,
-            "redirect_url": redirect_url,
-        }
+        return build_staff_session_payload(staff_obj, db, response=response)
 
     # Check if login matches an active StaffMember when user is not found or password fails on User
     def _find_matching_staff():
@@ -747,10 +819,18 @@ def login(
         user.password_reset_token = None
         user.password_reset_expires_at = None
 
+    # Convert any legacy VENDOR account automatically to standard USER
+    if user.role == UserRole.VENDOR:
+        user.role = UserRole.USER
+        db.commit()
+        db.refresh(user)
+        user.password_reset_expires_at = None
+
     # Update last login and refresh token in a single transaction
     user.last_login = datetime.now(timezone.utc)
-    access_token = create_access_token(data={"sub": str(user.id)})
+    access_token = issue_user_access_token(user)
     refresh_token = _set_refresh_token(user, db, commit=False)
+    set_auth_cookies(response, access_token, refresh_token)
     _log_security(db, "login", "info",
                   user_id=user.id, user_email=user.email,
                   ip_address=client_ip, user_agent=user_agent,
@@ -825,6 +905,7 @@ def login(
 @limiter.limit("5/minute") if limiter else lambda f: f
 def admin_login(
     request: Request,
+    response: Response,
     credentials: UserLogin,
     db: Session = Depends(get_db)
 ):
@@ -897,8 +978,9 @@ def admin_login(
         }
 
     user.last_login = datetime.now(timezone.utc)
-    access_token = create_access_token(data={"sub": str(user.id)})
+    access_token = issue_user_access_token(user)
     refresh_token = _set_refresh_token(user, db, commit=False)
+    set_auth_cookies(response, access_token, refresh_token)
     _log_security(
         db, "admin_login", "info",
         user_id=user.id, user_email=user.email,
@@ -933,30 +1015,61 @@ def admin_login(
 
 
 class RefreshTokenRequest(BaseModel):
-    refresh_token: str
+    refresh_token: Optional[str] = None
 
 @router.post("/refresh")
 @limiter.limit("10/minute") if limiter else lambda f: f
 def refresh_access_token(
     request: Request,
-    data: RefreshTokenRequest,
+    response: Response,
+    data: Optional[RefreshTokenRequest] = Body(default=None),
     db: Session = Depends(get_db)
 ):
-    """Refresh access token using a refresh token."""
-    hashed = _hash_refresh_token(data.refresh_token)
+    """Refresh access token using a refresh token or HttpOnly refresh cookie."""
+    raw_refresh_token = (data.refresh_token if data else None) or request.cookies.get(REFRESH_COOKIE_NAME)
+    if not raw_refresh_token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token required")
+
+    hashed = _hash_refresh_token(raw_refresh_token)
     user = db.query(User).filter(User.refresh_token == hashed).first()
-    if not user or not _verify_refresh_token(user, data.refresh_token):
+    if not user or not _verify_refresh_token(user, raw_refresh_token):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired refresh token")
 
     # Issue new access token + rotate refresh token
-    access_token = create_access_token(data={"sub": str(user.id)})
+    access_token = issue_user_access_token(user)
     new_refresh_token = _set_refresh_token(user, db)
+    set_auth_cookies(response, access_token, new_refresh_token)
 
     return {
         "access_token": access_token,
         "refresh_token": new_refresh_token,
         "token_type": "bearer",
     }
+
+
+@router.post("/logout")
+def logout(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    """Revoke active tokens (increment token_version, clear refresh token) and clear auth cookies."""
+    target_user = current_user
+    if target_user is None:
+        raw_refresh = request.cookies.get(REFRESH_COOKIE_NAME)
+        if raw_refresh:
+            hashed = _hash_refresh_token(raw_refresh)
+            target_user = db.query(User).filter(User.refresh_token == hashed).first()
+
+    if target_user is not None:
+        target_user.refresh_token = None
+        target_user.refresh_token_expires_at = None
+        target_user.token_version = int(getattr(target_user, "token_version", 0) or 0) + 1
+        db.commit()
+
+    clear_auth_cookies(response)
+    return {"message": "Logged out"}
 
 
 @router.get("/me", response_model=UserResponse)
@@ -1212,6 +1325,9 @@ auth_settings = get_settings()
 class GoogleAuthRequest(BaseModel):
     token: str  # Google ID token or access token from frontend
     role: Optional[str] = "user"
+    city: Optional[str] = None
+    preferred_city: Optional[str] = None
+    username: Optional[str] = None
     business_name: Optional[str] = None
     artist_type: Optional[str] = None
     vendor_type: Optional[str] = None
@@ -1222,6 +1338,7 @@ class GoogleAuthRequest(BaseModel):
 @limiter.limit("30/minute") if limiter else lambda f: f
 def google_login(
     request: Request,
+    response: Response,
     data: GoogleAuthRequest, db: Session = Depends(get_db)
 ):
     """
@@ -1333,16 +1450,21 @@ def google_login(
                               endpoint="/auth/google/login", method="POST",
                               details={"reason": "google_account_linked"})
             else:
-                # Create new user — normalize role string safely
+                # Create new user — normalize role string safely (vendor role disabled)
                 raw_role = (data.role or "user").strip().lower()
+                if raw_role == "vendor":
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Vendor registration is disabled. Please sign up as a User, Artist, or Event Organizer."
+                    )
                 role_map = {
                     "user": UserRole.USER,
+                    "fan": UserRole.USER,
                     "business": UserRole.BUSINESS,
                     "organizer": UserRole.BUSINESS,
                     "artist": UserRole.ARTIST,
                     "artist_dj": UserRole.ARTIST,
                     "dj": UserRole.ARTIST,
-                    "vendor": UserRole.VENDOR,
                 }
                 signup_role = role_map.get(raw_role, UserRole.USER)
                 google_full_name = f"{first_name} {last_name}".strip()
@@ -1351,6 +1473,24 @@ def google_login(
                     or google_full_name
                     or email.split("@")[0]
                 )
+                raw_google_city = (data.preferred_city or data.city or "").strip().lower() or None
+                if raw_google_city == "all":
+                    raw_google_city = None
+                model_google_city = _resolve_model_city(raw_google_city)
+                resolved_business_type = (
+                    data.business_type
+                    or ("organizer" if raw_role == "organizer" else "venue" if raw_role == "business" else "organizer")
+                ).strip().lower()
+                google_profile_data = {
+                    "onboarding": {
+                        "version": 2,
+                        "role": signup_role.value,
+                        "preferred_city": model_google_city.value if model_google_city else raw_google_city,
+                        "step_1_completed": True,
+                    }
+                }
+                if raw_google_city:
+                    google_profile_data["selected_city"] = raw_google_city
                 user = User(
                     email=email,
                     first_name=first_name or resolved_google_entity,
@@ -1358,6 +1498,8 @@ def google_login(
                     google_id=google_id,
                     avatar_url=picture,
                     role=signup_role,
+                    preferred_city=model_google_city,
+                    profile_data=google_profile_data,
                     status=UserStatus.ACTIVE,
                     is_verified=False
                 )
@@ -1374,6 +1516,7 @@ def google_login(
                         user_id=user.id,
                         stage_name=resolved_google_entity,
                         artist_type=(data.artist_type or "DJ").strip(),
+                        city=model_google_city.value if model_google_city else raw_google_city,
                         is_approved=True,
                         is_verified=False
                     )
@@ -1382,7 +1525,8 @@ def google_login(
                     business_profile = BusinessProfile(
                         user_id=user.id,
                         business_name=resolved_google_entity,
-                        business_type=[(data.business_type or "organizer").strip().lower()],
+                        business_type=[resolved_business_type],
+                        city=model_google_city.value if model_google_city else raw_google_city,
                         is_verified=False,
                         is_approved=True
                     )
@@ -1392,6 +1536,7 @@ def google_login(
                         user_id=user.id,
                         business_profile_id=business_profile.id,
                         organization_name=resolved_google_entity,
+                        city=model_google_city.value if model_google_city else raw_google_city,
                         is_verified=False,
                         is_approved=True
                     )
@@ -1443,8 +1588,9 @@ def google_login(
                       details={"role": user.role.value, "source": "google"})
         
         # Generate tokens
-        access_token = create_access_token(data={"sub": str(user.id)})
+        access_token = issue_user_access_token(user)
         refresh_token = _set_refresh_token(user, db)
+        set_auth_cookies(response, access_token, refresh_token)
         
         # Get redirect URL
         redirect_url = get_dashboard_redirect_url(user.role)
@@ -1464,7 +1610,7 @@ def google_login(
             "instagram": user.instagram,
             "twitter": user.twitter,
             "website": user.website,
-            "preferred_city": user.preferred_city.value if user.preferred_city else None,
+            "preferred_city": user.preferred_city.value if user.preferred_city else (user.profile_data.get("selected_city") if isinstance(user.profile_data, dict) else None),
             "preferred_language": user.preferred_language,
             "foreigner_mode": user.foreigner_mode,
             "role": user.role.value,

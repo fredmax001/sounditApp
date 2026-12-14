@@ -1,13 +1,136 @@
 import UIKit
+import WebKit
+import Photos
 import Capacitor
+
+@objc(SoundItMediaPlugin)
+public class SoundItMediaPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "SoundItMediaPlugin"
+    public let jsName = "SoundItMedia"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "saveToPhotos", returnType: CAPPluginReturnPromise)
+    ]
+
+    private func resolveImage(from call: CAPPluginCall, completion: @escaping (UIImage?) -> Void) {
+        if let rawBase64 = call.getString("base64Data"), !rawBase64.isEmpty {
+            let cleaned = rawBase64.replacingOccurrences(
+                of: "^data:image/[^;]+;base64,",
+                with: "",
+                options: .regularExpression
+            )
+            if let data = Data(base64Encoded: cleaned, options: .ignoreUnknownCharacters),
+               let image = UIImage(data: data) {
+                completion(image)
+                return
+            }
+        }
+        if let urlStr = call.getString("imageUrl"), let url = URL(string: urlStr) {
+            URLSession.shared.dataTask(with: url) { data, _, _ in
+                guard let data = data, let rawImg = UIImage(data: data) else {
+                    completion(nil)
+                    return
+                }
+                let pad: CGFloat = 24
+                let size = CGSize(width: rawImg.size.width + pad * 2, height: rawImg.size.height + pad * 2)
+                let renderer = UIGraphicsImageRenderer(size: size)
+                let padded = renderer.image { ctx in
+                    UIColor.white.setFill()
+                    ctx.fill(CGRect(origin: .zero, size: size))
+                    rawImg.draw(at: CGPoint(x: pad, y: pad))
+                }
+                completion(padded)
+            }.resume()
+            return
+        }
+        completion(nil)
+    }
+
+    @objc func saveToPhotos(_ call: CAPPluginCall) {
+        resolveImage(from: call) { image in
+            guard let image = image else {
+                DispatchQueue.main.async { call.reject("INVALID_IMAGE") }
+                return
+            }
+            let saveBlock = {
+                PHPhotoLibrary.shared().performChanges({
+                    PHAssetChangeRequest.creationRequestForAsset(from: image)
+                }) { success, error in
+                    DispatchQueue.main.async {
+                        if success {
+                            call.resolve(["saved": true])
+                        } else {
+                            call.reject(error?.localizedDescription ?? "SAVE_FAILED")
+                        }
+                    }
+                }
+            }
+            if #available(iOS 14, *) {
+                PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+                    if status == .authorized || status == .limited {
+                        saveBlock()
+                    } else {
+                        DispatchQueue.main.async { call.reject("PERMISSION_DENIED") }
+                    }
+                }
+            } else {
+                PHPhotoLibrary.requestAuthorization { status in
+                    if status == .authorized {
+                        saveBlock()
+                    } else {
+                        DispatchQueue.main.async { call.reject("PERMISSION_DENIED") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@objc(SoundItBridgeViewController)
+class SoundItBridgeViewController: CAPBridgeViewController {
+    override open func capacitorDidLoad() {
+        super.capacitorDidLoad()
+        bridge?.registerPluginInstance(SoundItMediaPlugin())
+    }
+}
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate, UIWindowSceneDelegate {
 
     var window: UIWindow?
 
+    private func purgeStaleWebCachesIfBuildChanged() {
+        let info = Bundle.main.infoDictionary
+        let bundleId = Bundle.main.bundleIdentifier ?? "app.sounditent.com"
+        let shortVersion = info?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let buildNumber = info?["CFBundleVersion"] as? String ?? "1"
+        let currentSignature = "\(bundleId)|\(shortVersion)|\(buildNumber)"
+        let signatureKey = "SoundItLastWebCacheBuildSignature"
+
+        let defaults = UserDefaults.standard
+        guard defaults.string(forKey: signatureKey) != currentSignature else {
+            return
+        }
+
+        URLCache.shared.removeAllCachedResponses()
+
+        var cacheTypes: Set<String> = [
+            WKWebsiteDataTypeDiskCache,
+            WKWebsiteDataTypeMemoryCache,
+            WKWebsiteDataTypeOfflineWebApplicationCache,
+            WKWebsiteDataTypeFetchCache,
+        ]
+        if #available(iOS 11.3, *) {
+            cacheTypes.insert(WKWebsiteDataTypeServiceWorkerRegistrations)
+        }
+
+        WKWebsiteDataStore.default().removeData(ofTypes: cacheTypes, modifiedSince: .distantPast) {
+            defaults.set(currentSignature, forKey: signatureKey)
+        }
+    }
+
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Ensure a previous build or conflicting bundle ID cannot leave stale HTML/splash/SW caches behind.
+        purgeStaleWebCachesIfBuildChanged()
         return true
     }
 

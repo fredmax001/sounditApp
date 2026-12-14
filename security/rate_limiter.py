@@ -386,7 +386,11 @@ def setup_rate_limiting(app):
             logger.warning(
                 f"Global rate limit exceeded for {identifier} on {path}"
             )
-            raise RateLimitExceeded(retry_after=reset_time)
+            return JSONResponse(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                content={"error": {"code": "rate_limit_exceeded", "message": "Rate limit exceeded"}},
+                headers={"Retry-After": str(reset_time)},
+            )
         
         request.state.rate_limit_remaining = remaining
         response = await call_next(request)

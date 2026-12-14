@@ -123,7 +123,7 @@ const InviteFriends = () => {
   ];
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pb-12 transition-colors">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pb-12 transition-colors">
       <MobilePageHeader
         title={t('kit.invite.title')}
         onBack={() => navigate('/settings')}
@@ -132,7 +132,7 @@ const InviteFriends = () => {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Hero */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center text-center py-6">
-          <div className="w-24 h-24 rounded-full bg-black/5 dark:bg-[#d3da0c]/10 border border-black/10 dark:border-[#d3da0c]/30 flex items-center justify-center mb-5">
+          <div className="w-24 h-24 rounded-full bg-black/5 dark:bg-[#d3da0c]/10 border border-black/10 dark:border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center mb-5">
             <Users className="w-10 h-10 text-[#020b00] dark:text-[#d3da0c]" />
           </div>
           <h2 className="text-xl font-bold text-[#020b00] dark:text-white mb-2">{t('kit.invite.heading')}</h2>

@@ -8,11 +8,11 @@ const ProtectedRoute = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-[#020b00]">
+      <div className="min-h-dvh flex items-center justify-center bg-[#F4F6F0] dark:bg-[#060D06]">
         <motion.div
           animate={{ rotate: 360 }}
           transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-          className="w-12 h-12 border-4 border-[#d3da0c] border-t-transparent rounded-full"
+          className="w-12 h-12 border-4 border-[#233818] dark:border-[#d3da0c] border-t-transparent rounded-full"
         />
       </div>
     );
@@ -28,11 +28,11 @@ const ProtectedRoute = () => {
   if (!profile) {
     // Removed console.log for production
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-[#020b00]">
+      <div className="min-h-dvh flex items-center justify-center bg-[#F4F6F0] dark:bg-[#060D06]">
         <motion.div
           animate={{ rotate: 360 }}
           transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-          className="w-12 h-12 border-4 border-[#d3da0c] border-t-transparent rounded-full"
+          className="w-12 h-12 border-4 border-[#233818] dark:border-[#d3da0c] border-t-transparent rounded-full"
         />
       </div>
     );
@@ -78,15 +78,10 @@ const ProtectedRoute = () => {
     return <Navigate to="/dashboard/artist" replace />;
   }
 
-  // Vendor routes
+  // Vendor routes are disabled (entertainment-only platform)
   const isVendorPath = path.startsWith('/dashboard/vendor');
-  if (isVendorPath && role !== 'vendor' && !isAdminUser) {
+  if (isVendorPath && !isAdminUser) {
     return <Navigate to="/" replace />;
-  }
-
-  // If vendor tries to access user pages, redirect to vendor dashboard
-  if (role === 'vendor' && (path === '/dashboard' || path === '/dashboard/user')) {
-    return <Navigate to="/dashboard/vendor" replace />;
   }
 
   // Removed console.log for production

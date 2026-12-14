@@ -4,6 +4,7 @@
  */
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Heart, Clock, MapPin, Loader2 } from 'lucide-react';
 import type { EventWithDetails } from '@/store/eventStore';
@@ -17,6 +18,7 @@ interface MobileHeroCarouselProps {
 }
 
 const MobileHeroCarousel = ({ events, autoAdvanceMs = 4500 }: MobileHeroCarouselProps) => {
+  const { t } = useTranslation();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [saving, setSaving] = useState<string | null>(null);
   const { savedEvents, saveEvent, unsaveEvent } = useEventStore();
@@ -159,7 +161,7 @@ const MobileHeroCarousel = ({ events, autoAdvanceMs = 4500 }: MobileHeroCarousel
           {/* Featured badge */}
           {event.is_featured && (
             <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10">
-              <span className="px-2.5 py-0.5 bg-[#d3da0c] text-black text-[0.5625rem] font-bold rounded-full uppercase tracking-wide">Featured</span>
+              <span className="px-2.5 py-0.5 bg-[#d3da0c] text-black text-[0.5625rem] font-bold rounded-full uppercase tracking-wide">{t('eventCard.featured', 'Featured')}</span>
             </div>
           )}
 
@@ -188,7 +190,7 @@ const MobileHeroCarousel = ({ events, autoAdvanceMs = 4500 }: MobileHeroCarousel
                     </span>
                   )}
                   <span className={`ml-auto shrink-0 whitespace-nowrap font-bold text-[0.6875rem] ${price > 0 ? 'text-[#d3da0c]' : 'text-emerald-400'}`}>
-                    {price > 0 ? `${currency === 'CNY' ? '¥' : '$'}${price}` : 'Free'}
+                    {price > 0 ? `${currency === 'CNY' ? '¥' : '$'}${price}` : t('events.free', 'Free')}
                   </span>
                 </div>
               </motion.div>
@@ -209,8 +211,8 @@ const MobileHeroCarousel = ({ events, autoAdvanceMs = 4500 }: MobileHeroCarousel
               }}
               className={`transition-all duration-300 rounded-full ${
                 i === currentIndex
-                  ? 'w-5 h-1.5 bg-[#d3da0c]'
-                  : 'w-1.5 h-1.5 bg-white/25'
+                  ? 'w-5 h-1.5 bg-[#233818] dark:bg-[#d3da0c]'
+                  : 'w-1.5 h-1.5 bg-black/20 dark:bg-white/25'
               }`}
             />
           ))}

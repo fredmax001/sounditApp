@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { API_BASE_URL } from '@/config/api';
 import { X } from 'lucide-react';
 
@@ -17,6 +18,7 @@ interface AdBannerProps {
 }
 
 const AdBanner = ({ position, className = '' }: AdBannerProps) => {
+  const { t } = useTranslation();
   const [ad, setAd] = useState<Ad | null>(null);
   const [loading, setLoading] = useState(true);
   const [dismissed, setDismissed] = useState(false);
@@ -82,7 +84,7 @@ const AdBanner = ({ position, className = '' }: AdBannerProps) => {
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-4 md:p-6">
               <span className="inline-block px-2 py-0.5 bg-[#d3da0c] text-black text-[0.625rem] font-bold uppercase tracking-wider rounded mb-2">
-                Sponsored
+                {t('ads.sponsored', 'Sponsored')}
               </span>
               <h3 className="text-lg md:text-2xl font-bold text-white">{ad.title}</h3>
               {ad.description && (
@@ -93,7 +95,7 @@ const AdBanner = ({ position, className = '' }: AdBannerProps) => {
         ) : (
           <div className="bg-[#d3da0c] p-4 md:p-6 rounded-2xl">
             <span className="inline-block px-2 py-0.5 bg-black text-[#d3da0c] text-[0.625rem] font-bold uppercase tracking-wider rounded mb-2">
-              Sponsored
+              {t('ads.sponsored', 'Sponsored')}
             </span>
             <h3 className="text-lg md:text-xl font-bold text-black">{ad.title}</h3>
             {ad.description && <p className="text-sm text-black/70 mt-1">{ad.description}</p>}
@@ -102,7 +104,7 @@ const AdBanner = ({ position, className = '' }: AdBannerProps) => {
         <button
           onClick={handleDismiss}
           className="absolute top-2 right-2 p-1.5 bg-black/50 hover:bg-black/80 rounded-full text-white/70 hover:text-white transition-colors"
-          aria-label="Dismiss ad"
+          aria-label={t('ads.dismissAd', 'Dismiss ad')}
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -128,24 +130,24 @@ const AdBanner = ({ position, className = '' }: AdBannerProps) => {
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-3">
               <span className="inline-block px-1.5 py-0.5 bg-[#d3da0c] text-black text-[0.5625rem] font-bold uppercase tracking-wider rounded">
-                Ad
+                {t('ads.adLabel', 'Ad')}
               </span>
               <h3 className="text-sm font-semibold text-white mt-1">{ad.title}</h3>
             </div>
           </div>
         ) : (
-          <div className="bg-white/5 border border-white/10 p-4 rounded-xl hover:bg-white/10 transition-colors">
+          <div className="bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 p-4 rounded-xl hover:bg-neutral-50 dark:hover:bg-white/10 transition-colors shadow-sm dark:shadow-none">
             <span className="inline-block px-1.5 py-0.5 bg-[#d3da0c] text-black text-[0.5625rem] font-bold uppercase tracking-wider rounded mb-2">
-              Ad
+              {t('ads.adLabel', 'Ad')}
             </span>
-            <h3 className="text-sm font-semibold text-white">{ad.title}</h3>
-            {ad.description && <p className="text-xs text-gray-400 mt-1">{ad.description}</p>}
+            <h3 className="text-sm font-semibold text-[#020b00] dark:text-white">{ad.title}</h3>
+            {ad.description && <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{ad.description}</p>}
           </div>
         )}
         <button
           onClick={handleDismiss}
           className="absolute top-1.5 right-1.5 p-1 bg-black/50 hover:bg-black/80 rounded-full text-white/70 hover:text-white transition-colors"
-          aria-label="Dismiss ad"
+          aria-label={t('ads.dismissAd', 'Dismiss ad')}
         >
           <X className="w-3 h-3" />
         </button>
@@ -172,24 +174,24 @@ const AdBanner = ({ position, className = '' }: AdBannerProps) => {
             <div className="absolute inset-0 flex items-center p-3">
               <div>
                 <span className="inline-block px-1.5 py-0.5 bg-[#d3da0c] text-black text-[0.5625rem] font-bold uppercase tracking-wider rounded mb-1">
-                  Ad
+                  {t('ads.adLabel', 'Ad')}
                 </span>
                 <h3 className="text-sm font-bold text-white">{ad.title}</h3>
               </div>
             </div>
           </div>
         ) : (
-          <div className="bg-[#d3da0c]/10 border border-[#d3da0c]/20 p-3 rounded-xl flex items-center gap-3">
+          <div className="bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 border border-[#233818]/25 dark:border-[#D4E600]/30 dark:border-[#d3da0c]/20 p-3 rounded-xl flex items-center gap-3">
             <span className="px-1.5 py-0.5 bg-[#d3da0c] text-black text-[0.5625rem] font-bold uppercase tracking-wider rounded shrink-0">
-              Ad
+              {t('ads.adLabel', 'Ad')}
             </span>
-            <h3 className="text-sm font-semibold text-white">{ad.title}</h3>
+            <h3 className="text-sm font-semibold text-[#020b00] dark:text-white">{ad.title}</h3>
           </div>
         )}
         <button
           onClick={handleDismiss}
           className="absolute top-1 right-1 p-1 bg-black/50 hover:bg-black/80 rounded-full text-white/70 hover:text-white transition-colors"
-          aria-label="Dismiss ad"
+          aria-label={t('ads.dismissAd', 'Dismiss ad')}
         >
           <X className="w-3 h-3" />
         </button>
@@ -214,17 +216,17 @@ const AdBanner = ({ position, className = '' }: AdBannerProps) => {
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
           <div className="absolute bottom-0 left-0 right-0 p-3">
             <span className="inline-block px-1.5 py-0.5 bg-[#d3da0c] text-black text-[0.5625rem] font-bold uppercase tracking-wider rounded mb-1">
-              Sponsored
+              {t('ads.sponsored', 'Sponsored')}
             </span>
             <h3 className="text-sm font-bold text-white">{ad.title}</h3>
           </div>
         </div>
       ) : (
-        <div className="bg-white/5 border border-white/10 p-3 rounded-xl">
+        <div className="bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 p-3 rounded-xl shadow-sm dark:shadow-none">
           <span className="inline-block px-1.5 py-0.5 bg-[#d3da0c] text-black text-[0.5625rem] font-bold uppercase tracking-wider rounded mb-1">
-            Sponsored
+            {t('ads.sponsored', 'Sponsored')}
           </span>
-          <h3 className="text-sm font-semibold text-white">{ad.title}</h3>
+          <h3 className="text-sm font-semibold text-[#020b00] dark:text-white">{ad.title}</h3>
         </div>
       )}
     </div>

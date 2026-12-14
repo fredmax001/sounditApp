@@ -5,14 +5,13 @@
  */
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '@/store/authStore';
-import NotificationBell from '@/components/NotificationBell';
 import { toast } from 'sonner';
 import VerificationBadge from '@/components/VerificationBadge';
 import {
   ArrowLeft,
-  Search,
   Heart,
   MessageCircle,
   Share2,
@@ -21,7 +20,6 @@ import {
   Music2,
   MapPin,
   Ticket,
-  BadgeCheck,
   Volume2,
   VolumeX,
   Send,
@@ -33,12 +31,10 @@ import {
   Users,
   Calendar,
   ChevronRight,
-  ChevronDown,
-  Check,
   Image as ImageIcon,
 } from 'lucide-react';
 import { useEventStore } from '@/store/eventStore';
-import RecapsSegmentNav, { type RecapsTab } from '@/components/recaps/RecapsSegmentNav';
+import type { RecapsTab } from '@/components/recaps/RecapsSegmentNav';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://sounditent.com/api/v1';
 
@@ -107,18 +103,19 @@ interface ReelItem {
 }
 
 const Reels = ({
-  activeTab,
-  onTabChange,
+  activeTab: _activeTab,
+  onTabChange: _onTabChange,
 }: {
   activeTab?: RecapsTab;
   onTabChange?: (tab: RecapsTab) => void;
 } = {}) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const filterParam = searchParams.get('filter') || 'for_you';
   const targetReelId = searchParams.get('id');
 
-  const { isAuthenticated, session, profile } = useAuthStore();
+  const { isAuthenticated, session } = useAuthStore();
   const [reels, setReels] = useState<ReelItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -136,7 +133,6 @@ const Reels = ({
   const { events, fetchEvents } = useEventStore();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [newVideoUrl, setNewVideoUrl] = useState('');
   const [newThumbUrl, setNewThumbUrl] = useState('');
   const [newCaption, setNewCaption] = useState('');
@@ -146,7 +142,7 @@ const Reels = ({
   const [newTaggedEventId, setNewTaggedEventId] = useState('');
   const [newAudience, setNewAudience] = useState<'For You' | 'Following' | 'Public'>('For You');
   const [shareToCommunity, setShareToCommunity] = useState(true);
-  const [videoDuration, setVideoDuration] = useState('0:45');
+  const [videoDuration] = useState('0:45');
   const [showLocationPicker, setShowLocationPicker] = useState(false);
   const [showEventPicker, setShowEventPicker] = useState(false);
   const [showAudioPicker, setShowAudioPicker] = useState(false);
@@ -220,7 +216,7 @@ const Reels = ({
 
   const handleLike = async (reel: ReelItem) => {
     if (!isAuthenticated || !session?.access_token) {
-      toast.info('Please sign in to like reels');
+      toast.info(t('reels.signInToLike', 'Please sign in to like reels'));
       navigate('/login');
       return;
     }
@@ -257,7 +253,7 @@ const Reels = ({
 
   const handleSave = async (reel: ReelItem) => {
     if (!isAuthenticated || !session?.access_token) {
-      toast.info('Please sign in to save reels');
+      toast.info(t('reels.signInToSave', 'Please sign in to save reels'));
       navigate('/login');
       return;
     }
@@ -273,7 +269,7 @@ const Reels = ({
           : r
       )
     );
-    toast.success(optimisticSaved ? 'Saved to your Reels' : 'Removed from saved');
+    toast.success(optimisticSaved ? t('reels.savedToast', 'Saved to your Reels') : t('reels.removedToast', 'Removed from saved'));
 
     try {
       await fetch(`${API_BASE_URL}/reels/${reel.id}/save`, {
@@ -304,13 +300,13 @@ const Reels = ({
       const shareUrl = `${window.location.origin}/reels?id=${reel.id}`;
       if (navigator.share) {
         await navigator.share({
-          title: `${reel.author.name} on Sound It Reels`,
+          title: t('reels.shareTitle', '{{name}} on Sound It Reels', { name: reel.author.name }),
           text: reel.caption,
           url: shareUrl,
         });
       } else {
         await navigator.clipboard.writeText(shareUrl);
-        toast.success('Reel link copied to clipboard');
+        toast.success(t('reels.linkCopied', 'Reel link copied to clipboard'));
       }
     } catch {
       // user cancelled share sheet
@@ -337,7 +333,7 @@ const Reels = ({
     e.preventDefault();
     if (!commentReel || !commentText.trim()) return;
     if (!isAuthenticated || !session?.access_token) {
-      toast.info('Please sign in to comment');
+      toast.info(t('reels.signInToComment', 'Please sign in to comment'));
       navigate('/login');
       return;
     }
@@ -364,7 +360,7 @@ const Reels = ({
         );
       }
     } catch {
-      toast.error('Failed to post comment');
+      toast.error(t('reels.commentFailed', 'Failed to post comment'));
     } finally {
       setSubmittingComment(false);
     }
@@ -391,9 +387,9 @@ const Reels = ({
       } else {
         setNewThumbUrl(data.url || data.file_url);
       }
-      toast.success('Media uploaded');
+      toast.success(t('reels.mediaUploaded', 'Media uploaded'));
     } catch {
-      toast.error('Failed to upload media');
+      toast.error(t('reels.mediaUploadFailed', 'Failed to upload media'));
     } finally {
       setUploadingVideo(false);
     }
@@ -406,7 +402,7 @@ const Reels = ({
       return;
     }
     if (!newVideoUrl && !newThumbUrl) {
-      toast.error('Please upload a video or cover image for your Reel');
+      toast.error(t('reels.uploadRequired', 'Please upload a video or cover image for your Reel'));
       return;
     }
     setCreatingReel(true);
@@ -435,12 +431,12 @@ const Reels = ({
         setNewCaption('');
         setNewVenue('');
         setNewMusic('');
-        toast.success('Reel published!');
+        toast.success(t('reels.published', 'Reel published!'));
       } else {
-        toast.error('Failed to publish Reel');
+        toast.error(t('reels.publishFailed', 'Failed to publish Reel'));
       }
     } catch {
-      toast.error('Failed to publish Reel');
+      toast.error(t('reels.publishFailed', 'Failed to publish Reel'));
     } finally {
       setCreatingReel(false);
     }
@@ -452,7 +448,11 @@ const Reels = ({
       return;
     }
     setFollowedUsers((prev) => ({ ...prev, [author.id]: !prev[author.id] }));
-    toast.success(followedUsers[author.id] ? `Unfollowed @${author.username}` : `Following @${author.username}`);
+    toast.success(
+      followedUsers[author.id]
+        ? t('reels.unfollowed', 'Unfollowed @{{username}}', { username: author.username })
+        : t('reels.followingUser', 'Following @{{username}}', { username: author.username })
+    );
     if (author.artist_id) {
       fetch(`${API_BASE_URL}/social/artists/${author.artist_id}/follow`, {
         method: 'POST',
@@ -461,44 +461,50 @@ const Reels = ({
     }
   };
 
+  const isEmptyOrLoading = loading || reels.length === 0;
+
   return (
-    <div className="relative h-[100dvh] w-full bg-black text-white overflow-hidden select-none">
+    <div className="relative h-[100dvh] w-full bg-white dark:bg-black text-[#020b00] dark:text-white overflow-hidden select-none">
       {/* Top-Left Floating Back Button (No tabs, no search, no notification bell, no profile) */}
       <div className="fixed top-0 left-0 z-40 safe-area-pt p-3 sm:p-4 pointer-events-auto">
         <button
           onClick={() => navigate('/')}
-          className="w-10 h-10 rounded-full bg-black/60 backdrop-blur-md border border-white/20 flex items-center justify-center text-white active:scale-90 transition-all shadow-lg hover:border-[#d3da0c]/50"
-          aria-label="Back"
+          className={`w-10 h-10 rounded-full backdrop-blur-md border flex items-center justify-center active:scale-90 transition-all shadow-lg hover:border-[#d3da0c]/50 ${
+            isEmptyOrLoading
+              ? 'bg-black/5 dark:bg-black/60 border-black/10 dark:border-white/20 text-[#020b00] dark:text-white'
+              : 'bg-black/60 border-white/20 text-white'
+          }`}
+          aria-label={t('common.back', 'Back')}
         >
-          <ArrowLeft className="w-5 h-5 text-white" />
+          <ArrowLeft className="w-5 h-5" />
         </button>
       </div>
 
       {/* Vertical Snap Scroll Feed */}
       {loading ? (
-        <div className="h-full w-full flex flex-col items-center justify-center gap-3 bg-[#020B00]">
-          <Loader2 className="w-8 h-8 text-[#d3da0c] animate-spin" />
-          <p className="text-xs text-gray-400">Loading Reels...</p>
+        <div className="h-full w-full flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#020B00]">
+          <Loader2 className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] animate-spin" />
+          <p className="text-xs text-gray-600 dark:text-gray-400">{t('reels.loading', 'Loading Reels...')}</p>
         </div>
       ) : reels.length === 0 ? (
-        <div className="h-full w-full flex flex-col items-center justify-center px-6 text-center bg-[#020B00]">
-          <Play className="w-12 h-12 text-[#d3da0c] mb-3" />
-          <h2 className="text-lg font-extrabold">No Reels Found</h2>
-          <p className="text-xs text-gray-400 mt-1 max-w-xs">
-            Be the first to share an event recap, DJ set, or nightlife highlight!
+        <div className="h-full w-full flex flex-col items-center justify-center px-6 text-center bg-white dark:bg-[#020B00]">
+          <Play className="w-12 h-12 text-[#233818] dark:text-[#d3da0c] mb-3" />
+          <h2 className="text-lg font-extrabold text-[#020b00] dark:text-white">{t('reels.emptyTitle', 'No Reels Found')}</h2>
+          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 max-w-xs">
+            {t('reels.emptyDesc', 'Be the first to share an event recap, DJ set, or nightlife highlight!')}
           </p>
           <button
             onClick={() => setShowCreateModal(true)}
             className="mt-5 px-6 py-3 rounded-full bg-[#d3da0c] text-black font-extrabold text-xs"
           >
-            Create First Reel
+            {t('reels.createFirst', 'Create First Reel')}
           </button>
         </div>
       ) : (
         <div
           ref={containerRef}
           onScroll={handleScroll}
-          className="h-full w-full overflow-y-scroll snap-y snap-mandatory no-scrollbar"
+          className="h-full w-full overflow-y-scroll snap-y snap-mandatory no-scrollbar bg-black"
         >
           {reels.map((reel) => {
             const videoSrc = resolveMediaUrl(reel.video_url);
@@ -514,7 +520,7 @@ const Reels = ({
             return (
               <div
                 key={reel.id}
-                className="relative h-[100dvh] w-full snap-start snap-always flex items-center justify-center bg-[#020B00] overflow-hidden"
+                className="relative h-[100dvh] w-full snap-start snap-always flex items-center justify-center bg-[#020B00] text-white overflow-hidden"
               >
                 {/* Background Video or High-Res Visual */}
                 {isVideoFile ? (
@@ -552,7 +558,7 @@ const Reels = ({
                   <button
                     onClick={() => setIsMuted(!isMuted)}
                     className="absolute top-20 right-4 z-20 w-9 h-9 rounded-full bg-black/50 backdrop-blur-md border border-white/15 flex items-center justify-center text-white"
-                    aria-label={isMuted ? 'Unmute' : 'Mute'}
+                    aria-label={isMuted ? t('reels.unmute', 'Unmute') : t('reels.mute', 'Mute')}
                   >
                     {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#d3da0c]" />}
                   </button>
@@ -627,7 +633,7 @@ const Reels = ({
                       setShowCreateModal(true);
                     }}
                     className="w-11 h-11 rounded-full bg-[#d3da0c] text-black flex items-center justify-center shadow-lg shadow-[#d3da0c]/30 active:scale-90 transition-transform"
-                    title="Upload Reel"
+                    title={t('reels.uploadReel', 'Upload Reel')}
                   >
                     <Plus className="w-6 h-6 stroke-[2.5]" />
                   </button>
@@ -664,7 +670,7 @@ const Reels = ({
                       onClick={() => handleFollowCreator(reel.author)}
                       className="text-sm font-extrabold text-[#d3da0c] hover:underline"
                     >
-                      {isFollowing ? 'Following' : 'Follow'}
+                      {isFollowing ? t('reels.following', 'Following') : t('reels.follow', 'Follow')}
                     </button>
                   </div>
 
@@ -706,7 +712,7 @@ const Reels = ({
                         className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#d3da0c] text-black text-xs font-extrabold shadow-lg shadow-[#d3da0c]/25 active:scale-95 transition-transform"
                       >
                         <Ticket className="w-3.5 h-3.5" />
-                        <span>Get Tickets • {reel.event.title}</span>
+                        <span>{t('reels.getTicketsFor', 'Get Tickets • {{title}}', { title: reel.event.title })}</span>
                       </button>
                     </div>
                   )}
@@ -726,7 +732,7 @@ const Reels = ({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setCommentReel(null)}
-              className="fixed inset-0 z-[75] bg-black/70 backdrop-blur-sm"
+              className="fixed inset-0 z-[75] bg-black/60 dark:bg-black/70 backdrop-blur-sm"
             />
             <motion.div
               data-modal-open="true"
@@ -738,15 +744,15 @@ const Reels = ({
                 bottom: 'var(--keyboard-offset, 0px)',
                 maxHeight: 'min(75dvh, calc(var(--vvh, 100dvh) - 1.5rem))',
               }}
-              className="fixed left-0 right-0 z-[80] bg-[#0a1408] border-t border-white/15 rounded-t-3xl flex flex-col text-white safe-area-pb transition-[bottom] duration-150"
+              className="fixed left-0 right-0 z-[80] bg-white dark:bg-[#0a1408] border-t border-black/10 dark:border-white/15 rounded-t-3xl flex flex-col text-[#020b00] dark:text-white safe-area-pb transition-[bottom] duration-150"
             >
-              <div className="p-4 border-b border-white/10 flex items-center justify-between">
+              <div className="p-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
                 <h3 className="text-sm font-extrabold">
-                  Comments ({commentReel.comments_count})
+                  {t('reels.commentsTitle', 'Comments ({{count}})', { count: commentReel.comments_count })}
                 </h3>
                 <button
                   onClick={() => setCommentReel(null)}
-                  className="p-1.5 text-gray-400 hover:text-white"
+                  className="p-1.5 text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -755,11 +761,11 @@ const Reels = ({
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 {loadingComments ? (
                   <div className="py-10 flex justify-center">
-                    <Loader2 className="w-6 h-6 text-[#d3da0c] animate-spin" />
+                    <Loader2 className="w-6 h-6 text-[#233818] dark:text-[#d3da0c] animate-spin" />
                   </div>
                 ) : comments.length === 0 ? (
-                  <p className="text-center text-xs text-gray-400 py-10">
-                    No comments yet. Start the conversation!
+                  <p className="text-center text-xs text-gray-500 dark:text-gray-400 py-10">
+                    {t('reels.noComments', 'No comments yet. Start the conversation!')}
                   </p>
                 ) : (
                   comments.map((c) => (
@@ -767,18 +773,18 @@ const Reels = ({
                       <img
                         src={resolveMediaUrl(c.author?.avatar_url) || '/default-avatar.png'}
                         alt=""
-                        className="w-8 h-8 rounded-full object-cover border border-white/15 shrink-0"
+                        className="w-8 h-8 rounded-full object-cover border border-black/10 dark:border-white/15 shrink-0"
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-bold text-white">
+                          <span className="text-xs font-bold text-[#020b00] dark:text-white">
                             @{c.author?.username || 'user'}
                           </span>
                           {c.author?.is_verified && (
                             <VerificationBadge size="xs" className="shrink-0" />
                           )}
                         </div>
-                        <p className="text-xs text-gray-200 mt-0.5">{c.content}</p>
+                        <p className="text-xs text-gray-700 dark:text-gray-200 mt-0.5">{c.content}</p>
                       </div>
                     </div>
                   ))
@@ -787,14 +793,14 @@ const Reels = ({
 
               <form
                 onSubmit={handlePostComment}
-                className="p-3 border-t border-white/10 flex items-center gap-2 bg-[#060d04]"
+                className="p-3 border-t border-black/10 dark:border-white/10 flex items-center gap-2 bg-neutral-50 dark:bg-[#060d04]"
               >
                 <input
                   type="text"
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
-                  placeholder="Add a comment..."
-                  className="flex-1 px-4 py-2.5 rounded-full bg-white/5 border border-white/10 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-[#d3da0c]"
+                  placeholder={t('reels.addCommentPlaceholder', 'Add a comment...')}
+                  className="flex-1 px-4 py-2.5 rounded-full bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs text-[#020b00] dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:border-[#d3da0c]"
                 />
                 <button
                   type="submit"
@@ -820,21 +826,23 @@ const Reels = ({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className="fixed inset-0 z-[120] bg-[#020B00] text-white overflow-y-auto overscroll-contain"
+            className="fixed inset-0 z-[120] bg-white dark:bg-[#020B00] text-[#020b00] dark:text-white overflow-y-auto overscroll-contain"
           >
             <div className="min-h-full flex flex-col max-w-xl mx-auto px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] space-y-4">
               {/* Top Bar: Close (X) | Upload Reel | Publish Button */}
-              <div className="flex items-center justify-between h-12 pb-2 border-b border-white/10 shrink-0">
+              <div className="flex items-center justify-between h-12 pb-2 border-b border-black/10 dark:border-white/10 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-white hover:bg-white/10 transition-colors -ml-1"
-                  aria-label="Cancel"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors -ml-1"
+                  aria-label={t('common.cancel', 'Cancel')}
                 >
                   <X className="w-5 h-5" />
                 </button>
 
-                <h2 className="text-[1.0625rem] font-bold text-white tracking-tight">Upload Reel</h2>
+                <h2 className="text-[1.0625rem] font-bold text-[#020b00] dark:text-white tracking-tight">
+                  {t('reels.uploadReel', 'Upload Reel')}
+                </h2>
 
                 <button
                   type="button"
@@ -845,10 +853,10 @@ const Reels = ({
                   {creatingReel ? (
                     <span className="flex items-center gap-1.5">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Publishing...</span>
+                      <span>{t('reels.publishing', 'Publishing...')}</span>
                     </span>
                   ) : (
-                    'Publish'
+                    t('reels.publish', 'Publish')
                   )}
                 </button>
               </div>
@@ -857,18 +865,20 @@ const Reels = ({
               <div className="flex items-center gap-3">
                 <div
                   onClick={() => videoInputRef.current?.click()}
-                  className="relative w-48 h-28 sm:w-56 sm:h-32 rounded-2xl overflow-hidden bg-[#11150E] border border-white/15 cursor-pointer group shrink-0"
+                  className="relative w-48 h-28 sm:w-56 sm:h-32 rounded-2xl overflow-hidden bg-neutral-100 dark:bg-[#11150E] border border-black/10 dark:border-white/15 cursor-pointer group shrink-0"
                 >
                   {newThumbUrl || newVideoUrl ? (
                     <img
                       src={newThumbUrl || '/onboarding/screen3-event.png'}
-                      alt="Reel Cover"
+                      alt={t('reels.reelCoverAlt', 'Reel Cover')}
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center gap-1 p-2 bg-gradient-to-tr from-[#11150E] to-[#1c2417]">
-                      <Upload className="w-6 h-6 text-[#d3da0c]" />
-                      <span className="text-[0.6875rem] font-bold text-gray-300 text-center">Select Video</span>
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-1 p-2 bg-gradient-to-tr from-neutral-100 to-neutral-200 dark:from-[#11150E] dark:to-[#1c2417]">
+                      <Upload className="w-6 h-6 text-[#233818] dark:text-[#d3da0c]" />
+                      <span className="text-[0.6875rem] font-bold text-gray-700 dark:text-gray-300 text-center">
+                        {t('reels.selectVideo', 'Select Video')}
+                      </span>
                     </div>
                   )}
 
@@ -889,45 +899,45 @@ const Reels = ({
                   <button
                     type="button"
                     onClick={() => coverInputRef.current?.click()}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#11150E] border border-white/15 text-xs font-semibold text-gray-200 hover:border-[#d3da0c] transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-neutral-100 dark:bg-[#11150E] border border-black/10 dark:border-white/15 text-xs font-semibold text-gray-800 dark:text-gray-200 hover:border-[#233818] dark:hover:border-[#d3da0c] transition-colors"
                   >
-                    <ImageIcon className="w-4 h-4 text-gray-400" />
-                    <span>Edit Cover</span>
+                    <ImageIcon className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+                    <span>{t('reels.editCover', 'Edit Cover')}</span>
                   </button>
-                  <p className="text-[0.6875rem] text-gray-400 leading-snug">
-                    Select a high-resolution frame or upload a custom visual cover.
+                  <p className="text-[0.6875rem] text-gray-600 dark:text-gray-400 leading-snug">
+                    {t('reels.coverHint', 'Select a high-resolution frame or upload a custom visual cover.')}
                   </p>
                 </div>
               </div>
 
               {/* Upload Progress Bar if active */}
               {uploadingVideo && (
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
+                <div className="p-3 rounded-xl bg-black/[0.04] dark:bg-white/5 border border-black/10 dark:border-white/10 space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#d3da0c] font-semibold flex items-center gap-1.5">
+                    <span className="text-[#233818] dark:text-[#d3da0c] font-semibold flex items-center gap-1.5">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      Uploading Reel Video...
+                      {t('reels.uploadingVideo', 'Uploading Reel Video...')}
                     </span>
-                    <span className="text-gray-400 font-mono">Processing</span>
+                    <span className="text-gray-500 dark:text-gray-400 font-mono">{t('reels.processing', 'Processing')}</span>
                   </div>
-                  <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                  <div className="w-full h-1.5 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
                     <div className="h-full bg-[#d3da0c] animate-pulse w-3/4 rounded-full" />
                   </div>
                 </div>
               )}
 
               {/* Caption Textarea with 0 / 2,200 Counter */}
-              <div className="bg-[#11150E] border border-white/10 rounded-2xl p-3.5 space-y-2">
+              <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl p-3.5 space-y-2">
                 <textarea
                   rows={3}
                   maxLength={2200}
                   value={newCaption}
                   onChange={(e) => setNewCaption(e.target.value)}
-                  placeholder="Add a caption..."
-                  className="w-full bg-transparent text-sm text-white placeholder-gray-500 outline-none resize-none"
+                  placeholder={t('reels.captionPlaceholder', 'Add a caption...')}
+                  className="w-full bg-transparent text-sm text-[#020b00] dark:text-white placeholder-gray-500 outline-none resize-none"
                 />
-                <div className="flex items-center justify-between pt-1 border-t border-white/5 text-[0.6875rem] text-gray-500">
-                  <span>Use hashtags to reach more entertainment fans</span>
+                <div className="flex items-center justify-between pt-1 border-t border-black/5 dark:border-white/5 text-[0.6875rem] text-gray-500">
+                  <span>{t('reels.hashtagHint', 'Use hashtags to reach more entertainment fans')}</span>
                   <span className="font-mono">{newCaption.length} / 2,200</span>
                 </div>
               </div>
@@ -943,7 +953,7 @@ const Reels = ({
                         setNewCaption((prev) => (prev ? `${prev} ${tag}` : tag));
                       }
                     }}
-                    className="px-3.5 py-1.5 rounded-full bg-[#11150E] border border-white/10 text-xs font-semibold text-gray-300 hover:border-[#d3da0c] hover:text-[#d3da0c] transition-colors shrink-0"
+                    className="px-3.5 py-1.5 rounded-full bg-neutral-100 dark:bg-[#11150E] border border-black/10 dark:border-white/10 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:border-[#233818] dark:hover:border-[#d3da0c] hover:text-[#233818] dark:hover:text-[#d3da0c] transition-colors shrink-0"
                   >
                     {tag}
                   </button>
@@ -951,34 +961,34 @@ const Reels = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const customTag = prompt('Enter hashtag (e.g. #Amipiano, #Beijing):');
+                    const customTag = prompt(t('reels.enterHashtagPrompt', 'Enter hashtag (e.g. #Amapiano, #Beijing):'));
                     if (customTag) {
                       const formatted = customTag.startsWith('#') ? customTag : `#${customTag}`;
                       setNewCaption((prev) => (prev ? `${prev} ${formatted}` : formatted));
                     }
                   }}
-                  className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-gray-400 hover:text-white transition-colors shrink-0"
+                  className="px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white transition-colors shrink-0"
                 >
-                  + Add
+                  {t('reels.addHashtag', '+ Add')}
                 </button>
               </div>
 
               {/* 5 Metadata Rows with Yellow Lucide Icons matching Reference Visual */}
               <div className="space-y-1.5 pt-1">
                 {/* 1. Add Location */}
-                <div className="bg-[#11150E] border border-white/10 rounded-2xl overflow-hidden">
+                <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setShowLocationPicker((prev) => !prev)}
-                    className="w-full flex items-center justify-between p-3.5 text-xs text-white hover:bg-white/5 transition-colors"
+                    className="w-full flex items-center justify-between p-3.5 text-xs text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <MapPin className="w-4 h-4 text-[#d3da0c]" />
+                      <MapPin className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                       <span className="font-semibold">
-                        {newVenue ? `Location: ${newVenue}` : 'Add Location'}
+                        {newVenue ? t('reels.locationValue', 'Location: {{venue}}', { venue: newVenue }) : t('reels.addLocation', 'Add Location')}
                       </span>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-gray-400" />
+                    <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                   </button>
                   {showLocationPicker && (
                     <div className="p-3 pt-0 flex gap-2">
@@ -986,16 +996,16 @@ const Reels = ({
                         type="text"
                         value={newVenue}
                         onChange={(e) => setNewVenue(e.target.value)}
-                        placeholder="The Loft Shanghai, Bounce Club, Sanlitun..."
-                        className="flex-1 bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 outline-none focus:border-[#d3da0c]"
+                        placeholder={t('reels.locationPlaceholder', 'The Loft Shanghai, Bounce Club, Sanlitun...')}
+                        className="flex-1 bg-white dark:bg-black/40 border border-black/10 dark:border-white/15 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white placeholder-gray-500 outline-none focus:border-[#d3da0c]"
                       />
                       {newVenue && (
                         <button
                           type="button"
                           onClick={() => setNewVenue('')}
-                          className="px-2.5 text-xs text-gray-400 hover:text-white"
+                          className="px-2.5 text-xs text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
                         >
-                          Clear
+                          {t('common.clear', 'Clear')}
                         </button>
                       )}
                     </div>
@@ -1003,35 +1013,35 @@ const Reels = ({
                 </div>
 
                 {/* 2. Tag Event */}
-                <div className="bg-[#11150E] border border-white/10 rounded-2xl overflow-hidden">
+                <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                   <button
                     type="button"
                     onClick={() => {
                       fetchEvents();
                       setShowEventPicker((prev) => !prev);
                     }}
-                    className="w-full flex items-center justify-between p-3.5 text-xs text-white hover:bg-white/5 transition-colors"
+                    className="w-full flex items-center justify-between p-3.5 text-xs text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <Calendar className="w-4 h-4 text-[#d3da0c]" />
+                      <Calendar className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                       <span className="font-semibold">
                         {newTaggedEventId
-                          ? `Event: ${events.find((e) => String(e.id) === newTaggedEventId)?.title || 'Selected'}`
-                          : 'Tag Event'}
+                          ? t('reels.eventValue', 'Event: {{title}}', { title: events.find((e) => String(e.id) === newTaggedEventId)?.title || t('reels.selected', 'Selected') })
+                          : t('reels.tagEvent', 'Tag Event')}
                       </span>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-gray-400" />
+                    <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                   </button>
                   {showEventPicker && (
                     <div className="p-3 pt-0">
                       <select
                         value={newTaggedEventId}
                         onChange={(e) => setNewTaggedEventId(e.target.value)}
-                        className="w-full bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-[#d3da0c]"
+                        className="w-full bg-white dark:bg-black/40 border border-black/10 dark:border-white/15 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white outline-none focus:border-[#d3da0c]"
                       >
-                        <option value="">No event selected</option>
+                        <option value="" className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">{t('reels.noEventSelected', 'No event selected')}</option>
                         {events.map((evt) => (
-                          <option key={evt.id} value={String(evt.id)}>
+                          <option key={evt.id} value={String(evt.id)} className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">
                             {evt.title} ({evt.city})
                           </option>
                         ))}
@@ -1041,19 +1051,19 @@ const Reels = ({
                 </div>
 
                 {/* 3. Add Audio / Track */}
-                <div className="bg-[#11150E] border border-white/10 rounded-2xl overflow-hidden">
+                <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setShowAudioPicker((prev) => !prev)}
-                    className="w-full flex items-center justify-between p-3.5 text-xs text-white hover:bg-white/5 transition-colors"
+                    className="w-full flex items-center justify-between p-3.5 text-xs text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <Music2 className="w-4 h-4 text-[#d3da0c]" />
+                      <Music2 className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                       <span className="font-semibold">
-                        {newMusic ? `Audio: ${newMusic}` : 'Add Audio / Track'}
+                        {newMusic ? t('reels.audioValue', 'Audio: {{title}}', { title: newMusic }) : t('reels.addAudio', 'Add Audio / Track')}
                       </span>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-gray-400" />
+                    <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                   </button>
                   {showAudioPicker && (
                     <div className="p-3 pt-0 flex gap-2">
@@ -1061,27 +1071,27 @@ const Reels = ({
                         type="text"
                         value={newMusic}
                         onChange={(e) => setNewMusic(e.target.value)}
-                        placeholder="Song Title · Artist Name or Original Sound"
-                        className="flex-1 bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 outline-none focus:border-[#d3da0c]"
+                        placeholder={t('reels.audioPlaceholder', 'Song Title · Artist Name or Original Sound')}
+                        className="flex-1 bg-white dark:bg-black/40 border border-black/10 dark:border-white/15 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white placeholder-gray-500 outline-none focus:border-[#d3da0c]"
                       />
                     </div>
                   )}
                 </div>
 
                 {/* 4. Tag People */}
-                <div className="bg-[#11150E] border border-white/10 rounded-2xl overflow-hidden">
+                <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setShowPeoplePicker((prev) => !prev)}
-                    className="w-full flex items-center justify-between p-3.5 text-xs text-white hover:bg-white/5 transition-colors"
+                    className="w-full flex items-center justify-between p-3.5 text-xs text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <Users className="w-4 h-4 text-[#d3da0c]" />
+                      <Users className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                       <span className="font-semibold">
-                        {newTaggedPeople ? `Tagged: ${newTaggedPeople}` : 'Tag People'}
+                        {newTaggedPeople ? t('reels.taggedValue', 'Tagged: {{people}}', { people: newTaggedPeople }) : t('reels.tagPeople', 'Tag People')}
                       </span>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-gray-400" />
+                    <ChevronRight className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                   </button>
                   {showPeoplePicker && (
                     <div className="p-3 pt-0 flex gap-2">
@@ -1089,25 +1099,25 @@ const Reels = ({
                         type="text"
                         value={newTaggedPeople}
                         onChange={(e) => setNewTaggedPeople(e.target.value)}
-                        placeholder="@username, @djkeno, @afrochina..."
-                        className="flex-1 bg-black/40 border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 outline-none focus:border-[#d3da0c]"
+                        placeholder={t('reels.tagPeoplePlaceholder', '@username, @djkeno, @afrochina...')}
+                        className="flex-1 bg-white dark:bg-black/40 border border-black/10 dark:border-white/15 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white placeholder-gray-500 outline-none focus:border-[#d3da0c]"
                       />
                     </div>
                   )}
                 </div>
 
                 {/* 5. Audience */}
-                <div className="bg-[#11150E] border border-white/10 rounded-2xl overflow-hidden">
+                <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setShowAudiencePicker((prev) => !prev)}
-                    className="w-full flex items-center justify-between p-3.5 text-xs text-white hover:bg-white/5 transition-colors"
+                    className="w-full flex items-center justify-between p-3.5 text-xs text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <User className="w-4 h-4 text-[#d3da0c]" />
-                      <span className="font-semibold">Audience</span>
+                      <User className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
+                      <span className="font-semibold">{t('reels.audience', 'Audience')}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-gray-400 font-semibold">
+                    <div className="flex items-center gap-1.5 text-gray-600 dark:text-gray-400 font-semibold">
                       <span>{newAudience}</span>
                       <ChevronRight className="w-4 h-4" />
                     </div>
@@ -1125,10 +1135,10 @@ const Reels = ({
                           className={`py-2 rounded-xl text-xs font-bold transition-all ${
                             newAudience === aud
                               ? 'bg-[#d3da0c] text-black'
-                              : 'bg-white/5 text-gray-300'
+                              : 'bg-black/5 dark:bg-white/5 text-gray-700 dark:text-gray-300'
                           }`}
                         >
-                          {aud}
+                          {t(`reels.audienceOptions.${aud === 'For You' ? 'forYou' : aud === 'Following' ? 'following' : 'public'}`, aud)}
                         </button>
                       ))}
                     </div>
@@ -1137,20 +1147,22 @@ const Reels = ({
               </div>
 
               {/* Also Share to Community Feed Switch matching Reference Visual */}
-              <div className="bg-[#11150E] border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+              <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-white">Also Share to Community Feed</p>
-                  <p className="text-[0.6875rem] text-gray-400 mt-0.5">
-                    Broaden reach by broadcasting this Reel into the social feed
+                  <p className="text-xs font-bold text-[#020b00] dark:text-white">
+                    {t('reels.shareToCommunityTitle', 'Also Share to Community Feed')}
+                  </p>
+                  <p className="text-[0.6875rem] text-gray-600 dark:text-gray-400 mt-0.5">
+                    {t('reels.shareToCommunityDesc', 'Broaden reach by broadcasting this Reel into the social feed')}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShareToCommunity((prev) => !prev)}
                   className={`w-12 h-7 rounded-full transition-colors relative p-0.5 shrink-0 ${
-                    shareToCommunity ? 'bg-[#d3da0c]' : 'bg-white/20'
+                    shareToCommunity ? 'bg-[#d3da0c]' : 'bg-black/20 dark:bg-white/20'
                   }`}
-                  aria-label="Toggle share to community feed"
+                  aria-label={t('reels.toggleShareCommunityAria', 'Toggle share to community feed')}
                 >
                   <div
                     className={`w-6 h-6 rounded-full transition-transform ${
@@ -1165,12 +1177,12 @@ const Reels = ({
                 <button
                   type="button"
                   onClick={() => {
-                    toast.success('Reel draft saved');
+                    toast.success(t('reels.draftSaved', 'Reel draft saved'));
                     setShowCreateModal(false);
                   }}
-                  className="py-3 rounded-full bg-white/5 border border-white/10 text-white font-bold text-xs hover:bg-white/10 transition-colors"
+                  className="py-3 rounded-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white font-bold text-xs hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
                 >
-                  Save Draft
+                  {t('reels.saveDraft', 'Save Draft')}
                 </button>
 
                 <button
@@ -1179,7 +1191,7 @@ const Reels = ({
                   disabled={creatingReel || uploadingVideo || (!newVideoUrl && !newThumbUrl)}
                   className="py-3 rounded-full bg-[#d3da0c] text-black font-extrabold text-xs shadow-lg shadow-[#d3da0c]/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-40"
                 >
-                  {creatingReel ? 'Publishing...' : 'Publish Reel'}
+                  {creatingReel ? t('reels.publishing', 'Publishing...') : t('reels.publishReel', 'Publish Reel')}
                 </button>
               </div>
 

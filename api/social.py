@@ -332,11 +332,41 @@ def get_user_follow_counts(
     target_user_id: int,
     db: Session = Depends(get_db)
 ):
-    """Get accurate followers and following counts for any user profile."""
-    followers_count = db.query(UserFollow).filter(
-        UserFollow.following_id == target_user_id,
-        UserFollow.status == "accepted"
-    ).count()
+    """Get accurate followers and following counts for any user/organizer/artist profile."""
+    follower_ids = set(
+        r[0] for r in db.query(UserFollow.follower_id).join(User, User.id == UserFollow.follower_id).filter(
+            UserFollow.following_id == target_user_id,
+            UserFollow.status == "accepted",
+            UserFollow.follower_id != target_user_id,
+            User.role.notin_([UserRole.ADMIN, UserRole.SUPER_ADMIN]),
+        ).all()
+    )
+
+    target_user = db.query(User).filter(User.id == target_user_id).first()
+    if target_user:
+        org_ids: list[int] = []
+        if target_user.organizer_profile:
+            org_ids.append(target_user.organizer_profile.id)
+        if target_user.business_profile and target_user.business_profile.organizer_profiles:
+            for op in target_user.business_profile.organizer_profiles:
+                if op.id not in org_ids:
+                    org_ids.append(op.id)
+        if org_ids:
+            follower_ids.update(
+                r[0] for r in db.query(OrganizerFollow.user_id).join(User, User.id == OrganizerFollow.user_id).filter(
+                    OrganizerFollow.organizer_id.in_(org_ids),
+                    OrganizerFollow.user_id != target_user_id,
+                    User.role.notin_([UserRole.ADMIN, UserRole.SUPER_ADMIN]),
+                ).all()
+            )
+        if target_user.artist_profile:
+            follower_ids.update(
+                r[0] for r in db.query(ArtistFollow.user_id).join(User, User.id == ArtistFollow.user_id).filter(
+                    ArtistFollow.artist_id == target_user.artist_profile.id,
+                    ArtistFollow.user_id != target_user_id,
+                    User.role.notin_([UserRole.ADMIN, UserRole.SUPER_ADMIN]),
+                ).all()
+            )
 
     following_count = db.query(UserFollow).filter(
         UserFollow.follower_id == target_user_id,
@@ -344,7 +374,7 @@ def get_user_follow_counts(
     ).count()
 
     return {
-        "followers_count": followers_count,
+        "followers_count": len(follower_ids),
         "following_count": following_count
     }
 
@@ -371,12 +401,7 @@ def list_user_followers(
     current_user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db)
 ):
-    """List accounts that follow the given user, enriched with profile details and follow-back states."""
-    follows = db.query(UserFollow).filter(
-        UserFollow.following_id == target_user_id,
-        UserFollow.status == "accepted"
-    ).order_by(UserFollow.created_at.desc()).offset(offset).limit(limit).all()
-
+    """List accounts that follow the given user/organizer/artist, enriched with profile details."""
     my_following_ids = set()
     if current_user:
         my_following_ids = set(
@@ -386,12 +411,60 @@ def list_user_followers(
             ).all()
         )
 
-    results = []
-    for f in follows:
-        u = db.query(User).filter(User.id == f.follower_id).first()
+    follower_records: dict[int, tuple[User, Optional[datetime]]] = {}
+
+    user_follows = db.query(UserFollow).options(joinedload(UserFollow.follower)).filter(
+        UserFollow.following_id == target_user_id,
+        UserFollow.status == "accepted",
+        UserFollow.follower_id != target_user_id,
+    ).order_by(UserFollow.created_at.desc()).all()
+    for f in user_follows:
+        u = f.follower
         if not u or u.role in (UserRole.ADMIN, UserRole.SUPER_ADMIN):
             continue
+        if u.id not in follower_records:
+            follower_records[u.id] = (u, f.created_at)
 
+    target_user = db.query(User).filter(User.id == target_user_id).first()
+    if target_user:
+        org_ids: list[int] = []
+        if target_user.organizer_profile:
+            org_ids.append(target_user.organizer_profile.id)
+        if target_user.business_profile and target_user.business_profile.organizer_profiles:
+            for op in target_user.business_profile.organizer_profiles:
+                if op.id not in org_ids:
+                    org_ids.append(op.id)
+        if org_ids:
+            for of in db.query(OrganizerFollow).options(joinedload(OrganizerFollow.user)).filter(
+                OrganizerFollow.organizer_id.in_(org_ids),
+                OrganizerFollow.user_id != target_user_id,
+            ).order_by(OrganizerFollow.created_at.desc()).all():
+                u = of.user
+                if not u or u.role in (UserRole.ADMIN, UserRole.SUPER_ADMIN):
+                    continue
+                if u.id not in follower_records:
+                    follower_records[u.id] = (u, of.created_at)
+        if target_user.artist_profile:
+            for af in db.query(ArtistFollow).options(joinedload(ArtistFollow.user)).filter(
+                ArtistFollow.artist_id == target_user.artist_profile.id,
+                ArtistFollow.user_id != target_user_id,
+            ).order_by(ArtistFollow.created_at.desc()).all():
+                u = af.user
+                if not u or u.role in (UserRole.ADMIN, UserRole.SUPER_ADMIN):
+                    continue
+                if u.id not in follower_records:
+                    follower_records[u.id] = (u, af.created_at)
+
+    ordered = sorted(
+        follower_records.values(),
+        key=lambda item: item[1] or datetime.min,
+        reverse=True,
+    )
+    total_count = len(ordered)
+    page_items = ordered[offset:offset + limit]
+
+    results = []
+    for u, followed_at in page_items:
         name = _resolve_public_display_name(u)
         is_following_them = u.id in my_following_ids
         button_state = "self" if (current_user and current_user.id == u.id) else (
@@ -407,10 +480,10 @@ def list_user_followers(
             "is_verified": bool(u.is_verified or u.verification_badge),
             "is_following": is_following_them,
             "button_state": button_state,
-            "followed_at": f.created_at.isoformat() if f.created_at else None
+            "followed_at": followed_at.isoformat() if followed_at else None
         })
 
-    return {"followers": results, "total": len(results)}
+    return {"followers": results, "total": total_count}
 
 
 @router.get("/users/{target_user_id}/following")
@@ -838,21 +911,7 @@ def get_following(
             }
             for a in artists
         ],
-        "vendors": [
-            {
-                "id": v.id,
-                "user_id": v.user_id,
-                "business_name": v.business_name,
-                "slug": getattr(v, 'slug', None) or slugify(v.business_name),
-                "vendor_type": v.vendor_type,
-                "logo_url": getattr(v, "logo_url", None) or (v.user.avatar_url if v.user else None),
-                "city": v.city.value if v.city else None,
-                "follower_count": getattr(v, "followers_count", 0) or 0,
-                "followers_count": getattr(v, "followers_count", 0) or 0,
-                "is_verified": getattr(v, 'is_verified', False),
-            }
-            for v in vendors
-        ],
+        "vendors": [],
         "organizers": [
             {
                 "id": o.id,
@@ -971,16 +1030,17 @@ def get_user_followers(
                 seen_follower_user_ids.add(f.user.id)
                 followers.append(_format_follower(f.user, f.created_at))
 
-    # 3. Vendor followers
-    if current_user.vendor_profile:
-        ven_follows = db.query(VendorFollow).join(User, VendorFollow.user_id == User.id).filter(
-            VendorFollow.vendor_id == current_user.vendor_profile.id,
-            User.role.notin_([UserRole.ADMIN, UserRole.SUPER_ADMIN])
-        ).order_by(VendorFollow.created_at.desc()).all()
-        for f in ven_follows:
-            if f.user and f.user.id not in seen_follower_user_ids:
-                seen_follower_user_ids.add(f.user.id)
-                followers.append(_format_follower(f.user, f.created_at))
+    # 3. Direct UserFollow followers (catches attendees or profile followers across all roles)
+    direct_follows = db.query(UserFollow).join(User, UserFollow.follower_id == User.id).filter(
+        UserFollow.following_id == current_user.id,
+        UserFollow.status == "accepted",
+        UserFollow.follower_id != current_user.id,
+        User.role.notin_([UserRole.ADMIN, UserRole.SUPER_ADMIN]),
+    ).order_by(UserFollow.created_at.desc()).all()
+    for uf in direct_follows:
+        if uf.follower and uf.follower.id not in seen_follower_user_ids:
+            seen_follower_user_ids.add(uf.follower.id)
+            followers.append(_format_follower(uf.follower, uf.created_at))
 
     return followers
 

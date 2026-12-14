@@ -126,10 +126,12 @@ const EventCard = ({ event, variant = 'default' }: EventCardProps) => {
             </div>
             <div className="flex items-center justify-between">
               <span className="text-[#d3da0c] font-bold text-sm">
-                {price > 0 ? `${currency === 'CNY' ? '¥' : '$'}${price}` : 'Free'}
+                {price > 0 ? `${currency === 'CNY' ? '¥' : '$'}${price}` : t('eventCard.free', 'Free')}
               </span>
               {capacity > 0 && showRemaining && (
-                <span className="text-gray-400 text-[0.625rem]">{capacity - ticketsSold} left</span>
+                <span className="text-gray-300 text-[0.625rem]">
+                  {t('eventCard.ticketsLeft', '{{count}} left', { count: capacity - ticketsSold })}
+                </span>
               )}
             </div>
           </div>
@@ -183,7 +185,7 @@ const EventCard = ({ event, variant = 'default' }: EventCardProps) => {
         </div>
 
         <div className={`p-5 ${isCompact ? 'p-4' : ''}`}>
-          <h3 className={`font-semibold text-[#020b00] dark:text-white group-hover:text-[#d3da0c] transition-colors mb-3 ${isCompact ? 'text-lg' : 'text-xl'}`}>
+          <h3 className={`font-semibold text-[#020b00] dark:text-white group-hover:text-[#233818] dark:group-hover:text-[#d3da0c] transition-colors mb-3 ${isCompact ? 'text-lg' : 'text-xl'}`}>
             {event.title}
           </h3>
 
@@ -196,7 +198,7 @@ const EventCard = ({ event, variant = 'default' }: EventCardProps) => {
             </div>
             <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 text-sm">
               <MapPin className="w-4 h-4 text-[#020b00] dark:text-[#d3da0c]" />
-              <span>{event.address || event.venue?.name || 'TBA'}</span>
+              <span>{event.address || event.venue?.name || t('common.tba', 'TBA')}</span>
               <span className="text-gray-400 dark:text-gray-600">•</span>
               <span>{event.city}</span>
             </div>
@@ -211,7 +213,7 @@ const EventCard = ({ event, variant = 'default' }: EventCardProps) => {
           {!isCompact && event.djs && event.djs.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-4">
               {event.djs.slice(0, 3).map((dj) => (
-                <span key={dj.id} className="px-2 py-1 bg-white/5 text-gray-400 text-xs rounded">
+                <span key={dj.id} className="px-2 py-1 bg-black/5 dark:bg-white/5 text-gray-700 dark:text-gray-300 text-xs rounded">
                   {dj.stage_name}
                 </span>
               ))}
@@ -219,7 +221,7 @@ const EventCard = ({ event, variant = 'default' }: EventCardProps) => {
           )}
 
           <div className="flex items-center justify-between">
-            <span className="text-[#d3da0c] text-sm font-medium flex items-center gap-1 group-hover:gap-2 transition-all">
+            <span className="text-[#233818] dark:text-[#d3da0c] text-sm font-medium flex items-center gap-1 group-hover:gap-2 transition-all">
               {t('eventCard.getTickets')} <ArrowRight className="w-4 h-4" />
             </span>
             {!isCompact && event.djs && event.djs.length > 0 && (
@@ -229,7 +231,7 @@ const EventCard = ({ event, variant = 'default' }: EventCardProps) => {
                     key={dj.id}
                     src={dj.avatar_url || '/default-avatar.png'}
                     alt={dj.stage_name}
-                    className="w-8 h-8 rounded-full border-2 border-[#111111] object-cover"
+                    className="w-8 h-8 rounded-full border-2 border-white dark:border-[#111111] object-cover"
                     loading="lazy"
                     decoding="async"
                   />

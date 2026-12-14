@@ -346,24 +346,7 @@ export const useCityGuideStore = create<CityGuideState>((set, get) => ({
                 });
             });
 
-            ((data.vendors as Record<string, unknown>[]) || []).forEach((vendor: Record<string, unknown>) => {
-                items.push({
-                    id: vendor.id as number,
-                    user_id: vendor.user_id as number | undefined,
-                    type: 'vendor',
-                    name: vendor.business_name as string,
-                    lat: vendor.latitude as number,
-                    lng: vendor.longitude as number,
-                    image: vendor.logo_url as string | undefined,
-                    address: vendor.address as string | undefined,
-                    description: vendor.vendor_type as string | undefined,
-                    meta: {
-                        rating: vendor.rating,
-                        reviews_count: vendor.reviews_count,
-                        is_verified: vendor.is_verified,
-                    },
-                });
-            });
+            // Vendors disabled on entertainment-only platform (skipped)
 
             ((data.businesses as Record<string, unknown>[]) || []).forEach((biz: Record<string, unknown>) => {
                 items.push({

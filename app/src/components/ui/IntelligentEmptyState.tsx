@@ -24,8 +24,8 @@ export default function IntelligentEmptyState({
 }: IntelligentEmptyStateProps) {
   return (
     <div className="py-16 px-5 text-center flex flex-col items-center justify-center">
-      <div className="w-16 h-16 rounded-2xl bg-[#d3da0c]/10 border border-[#d3da0c]/30 flex items-center justify-center mb-4 shadow-[0_0_24px_rgba(211,218,12,0.12)]">
-        <Icon className="w-7 h-7 text-[#8a8f04] dark:text-[#d3da0c]" />
+      <div className="w-16 h-16 rounded-2xl bg-[#d3da0c]/10 border border-[#233818]/25 dark:border-[#D4E600]/30 flex items-center justify-center mb-4 shadow-[0_0_24px_rgba(211,218,12,0.12)]">
+        <Icon className="w-7 h-7 text-[#233818] dark:text-[#d3da0c]" />
       </div>
       <h3 className="text-base font-extrabold text-[#020b00] dark:text-white tracking-tight">
         {title}

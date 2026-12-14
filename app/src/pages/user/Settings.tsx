@@ -44,7 +44,6 @@ const Settings = () => {
 
   const role = profile?.role_type || profile?.role;
   const isBusiness = role === 'business' || role === 'organizer';
-  const isVendor = role === 'vendor';
   const isArtist = role === 'artist' || role === 'dj';
 
   const menuItems = [
@@ -52,11 +51,6 @@ const Settings = () => {
       ? [
           { icon: Store, label: t('business.profile.title', 'Business Profile'), value: null as string | null, path: '/dashboard/business/profile' },
           { icon: LayoutDashboard, label: t('nav.dashboard', 'Business Dashboard'), value: null as string | null, path: '/dashboard/business' },
-        ]
-      : isVendor
-      ? [
-          { icon: Store, label: t('nav.profile', 'Vendor Profile'), value: null as string | null, path: '/dashboard/vendor/profile' },
-          { icon: LayoutDashboard, label: t('nav.dashboard', 'Vendor Dashboard'), value: null as string | null, path: '/dashboard/vendor' },
         ]
       : isArtist
       ? [
@@ -79,7 +73,7 @@ const Settings = () => {
   ];
 
   return (
-    <div className="min-h-dvh pb-12 bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white transition-colors duration-200">
+    <div className="min-h-dvh pb-12 bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white transition-colors duration-200">
       <MobilePageHeader
         title={t('kit.settingsMenu.title')}
         onBack={() => {
@@ -94,7 +88,7 @@ const Settings = () => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           onClick={() => navigate('/profile')}
-          className="w-full flex items-center gap-4 bg-neutral-50 dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 text-left active:border-[#d3da0c]/30 transition-colors mb-4 shadow-xs"
+          className="w-full flex items-center gap-4 bg-neutral-50 dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 text-left active:border-[#233818]/25 dark:border-[#D4E600]/30 transition-colors mb-4 shadow-xs"
         >
           <div className="w-14 h-14 rounded-full overflow-hidden ring-2 ring-[#d3da0c]/60 bg-black/5 dark:bg-white/5 shrink-0">
             {profile?.avatar_url ? (

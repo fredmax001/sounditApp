@@ -333,7 +333,7 @@ const SystemSettings = () => {
     return (
         <div className="space-y-8">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <AdminPageHeader chip="System" title={t('admin.systemSettings.title')} subtitle={t('admin.systemSettings.subtitle')} />
+                <AdminPageHeader chip={t('admin.systemSettings.chipSystem', 'System')} title={t('admin.systemSettings.title')} subtitle={t('admin.systemSettings.subtitle')} />
                 <div className="flex gap-3">
                     <button
                         onClick={loadSettings}
@@ -373,8 +373,8 @@ const SystemSettings = () => {
                             <div className="space-y-4">
                                 <div className="p-4 bg-neutral-50 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-2xl flex items-center justify-between gap-3">
                                     <div>
-                                        <p className="text-[#020b00] dark:text-white font-medium">{t('admin.systemSettings.commissionRateLabel') || 'Cities Commission Rate'}</p>
-                                        <p className="text-gray-500 text-xs">Applies to all cities platform-wide</p>
+                                        <p className="text-[#020b00] dark:text-white font-medium">{t('admin.systemSettings.commissionRateLabel', 'Cities Commission Rate')}</p>
+                                        <p className="text-gray-500 text-xs">{t('admin.systemSettings.commissionRateHint', 'Applies to all cities platform-wide')}</p>
                                     </div>
                                     <div className="flex items-center gap-3">
                                         <input

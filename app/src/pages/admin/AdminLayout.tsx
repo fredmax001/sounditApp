@@ -11,7 +11,7 @@ import {
   LogOut, Menu, X, ChevronRight, ChevronLeft,
   BookOpen, Lock, Globe, Flag,
   CreditCard, Layers, Megaphone,
-  MessageSquare, ChevronDown, Zap,
+  MessageSquare, ChevronDown, Zap, ClipboardList,
   BarChart3, Sun, Moon, Send, Search, Grid, Monitor, PanelLeftClose, PanelLeftOpen
 } from 'lucide-react';
 import { useThemeStore } from '@/store/themeStore';
@@ -20,7 +20,8 @@ import { lockBodyScroll } from '@/lib/scrollLock';
 
 interface AdminMenuItem {
   id: string;
-  label: string;
+  labelKey: string;
+  defaultLabel: string;
   icon?: React.ElementType;
   path: string;
   permission?: string;
@@ -29,7 +30,9 @@ interface AdminMenuItem {
 }
 
 interface AdminMenuGroup {
-  label: string;
+  id: string;
+  labelKey: string;
+  defaultLabel: string;
   items: AdminMenuItem[];
 }
 
@@ -44,56 +47,66 @@ interface NavBadgeCounts {
 
 const menuGroups: AdminMenuGroup[] = [
   {
-    label: 'Overview',
+    id: 'overview',
+    labelKey: 'admin.adminLayout.overview',
+    defaultLabel: 'Overview',
     items: [
-      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/admin', permission: 'dashboard' },
-      { id: 'analytics', label: 'Analytics', icon: BarChart3, path: '/admin/analytics', permission: 'analytics_read' },
+      { id: 'dashboard', labelKey: 'admin.adminLayout.dashboard', defaultLabel: 'Dashboard', icon: LayoutDashboard, path: '/admin', permission: 'dashboard' },
+      { id: 'analytics', labelKey: 'nav.analytics', defaultLabel: 'Analytics', icon: BarChart3, path: '/admin/analytics', permission: 'analytics_read' },
     ]
   },
   {
-    label: 'Directory & Events',
+    id: 'directory',
+    labelKey: 'admin.adminLayout.directoryAndEvents',
+    defaultLabel: 'Directory & Events',
     items: [
-      { id: 'users', label: 'Users', icon: Users, path: '/admin/users', permission: 'users_read' },
-      { id: 'artists', label: 'Artists', icon: Music, path: '/admin/artists', permission: 'users_read' },
-      { id: 'businesses', label: 'Businesses', icon: Building2, path: '/admin/businesses', permission: 'users_read', badgeKey: 'pendingBusinesses' },
-      { id: 'vendors', label: 'Vendors', icon: ShoppingBag, path: '/admin/vendors', permission: 'users_read', badgeKey: 'pendingVendors' },
-      { id: 'events', label: 'Events', icon: Calendar, path: '/admin/events', permission: 'events_read', badgeKey: 'pendingEvents' },
-      { id: 'bookings', label: 'Bookings', icon: Briefcase, path: '/admin/bookings', permission: 'events_read' },
+      { id: 'users', labelKey: 'nav.users', defaultLabel: 'Users', icon: Users, path: '/admin/users', permission: 'users_read' },
+      { id: 'artists', labelKey: 'nav.artists', defaultLabel: 'Artists', icon: Music, path: '/admin/artists', permission: 'users_read' },
+      { id: 'businesses', labelKey: 'nav.businesses', defaultLabel: 'Businesses', icon: Building2, path: '/admin/businesses', permission: 'users_read', badgeKey: 'pendingBusinesses' },
+      { id: 'events', labelKey: 'nav.events', defaultLabel: 'Events', icon: Calendar, path: '/admin/events', permission: 'events_read', badgeKey: 'pendingEvents' },
+      { id: 'bookings', labelKey: 'nav.bookings', defaultLabel: 'Bookings', icon: Briefcase, path: '/admin/bookings', permission: 'events_read' },
     ]
   },
   {
-    label: 'Finance',
+    id: 'finance',
+    labelKey: 'nav.finance',
+    defaultLabel: 'Finance',
     items: [
-      { id: 'financial', label: 'Financial Control', icon: DollarSign, path: '/admin/financial', permission: 'financials_read' },
-      { id: 'subscriptions', label: 'Subscriptions', icon: Layers, path: '/admin/subscriptions', requiresSuperAdmin: true },
-      { id: 'withdrawals', label: 'Withdrawals', icon: CreditCard, path: '/admin/withdrawals', permission: 'financials_read', badgeKey: 'pendingPayouts' },
+      { id: 'financial', labelKey: 'admin.adminLayout.financialControl', defaultLabel: 'Financial Control', icon: DollarSign, path: '/admin/financial', permission: 'financials_read' },
+      { id: 'subscriptions', labelKey: 'admin.adminLayout.subscriptions', defaultLabel: 'Subscriptions', icon: Layers, path: '/admin/subscriptions', requiresSuperAdmin: true },
+      { id: 'withdrawals', labelKey: 'nav.withdrawals', defaultLabel: 'Withdrawals', icon: CreditCard, path: '/admin/withdrawals', permission: 'financials_read', badgeKey: 'pendingPayouts' },
     ]
   },
   {
-    label: 'Content & Growth',
+    id: 'content',
+    labelKey: 'admin.adminLayout.contentAndGrowth',
+    defaultLabel: 'Content & Growth',
     items: [
-      { id: 'reports', label: 'Moderation', icon: Flag, path: '/admin/reports', permission: 'support_read', badgeKey: 'pendingReports' },
-      { id: 'community', label: 'Community', icon: MessageSquare, path: '/admin/community', permission: 'support_read' },
-      { id: 'notifications', label: 'Broadcasts & Alerts', icon: Send, path: '/admin/notifications', permission: 'marketing_read' },
-      { id: 'ads', label: 'Ads Manager', icon: Megaphone, path: '/admin/ads', permission: 'marketing_read' },
-      { id: 'cms', label: 'CMS Pages', icon: BookOpen, path: '/admin/cms', permission: 'content_read' },
-      { id: 'intro-screen', label: 'Intro Screen', icon: Monitor, path: '/admin/intro-screen', permission: 'content_read' },
-      { id: 'recaps', label: 'Recaps', icon: Calendar, path: '/admin/recaps', permission: 'content_read' },
+      { id: 'reports', labelKey: 'admin.adminLayout.moderation', defaultLabel: 'Moderation', icon: Flag, path: '/admin/reports', permission: 'support_read', badgeKey: 'pendingReports' },
+      { id: 'community', labelKey: 'admin.adminLayout.community', defaultLabel: 'Community', icon: MessageSquare, path: '/admin/community', permission: 'support_read' },
+      { id: 'notifications', labelKey: 'admin.adminLayout.broadcastsAlerts', defaultLabel: 'Broadcasts & Alerts', icon: Send, path: '/admin/notifications', permission: 'marketing_read' },
+      { id: 'ads', labelKey: 'admin.adminLayout.ads', defaultLabel: 'Ads Manager', icon: Megaphone, path: '/admin/ads', permission: 'marketing_read' },
+      { id: 'cms', labelKey: 'admin.adminLayout.cmsPages', defaultLabel: 'CMS Pages', icon: BookOpen, path: '/admin/cms', permission: 'content_read' },
+      { id: 'intro-screen', labelKey: 'admin.introScreen.title', defaultLabel: 'Intro Screen', icon: Monitor, path: '/admin/intro-screen', permission: 'content_read' },
+      { id: 'recaps', labelKey: 'admin.adminLayout.recaps', defaultLabel: 'Recaps', icon: Calendar, path: '/admin/recaps', permission: 'content_read' },
+      { id: 'survey', labelKey: 'admin.adminLayout.survey2026', defaultLabel: '2026 Survey', icon: ClipboardList, path: '/admin/survey', permission: 'marketing_read' },
     ]
   },
   {
-    label: 'System & Access',
+    id: 'system',
+    labelKey: 'admin.adminLayout.systemAndAccess',
+    defaultLabel: 'System & Access',
     items: [
-      { id: 'verification', label: 'Verification', icon: ShieldCheck, path: '/admin/verification-center', permission: 'verifications_read', badgeKey: 'pendingVerifications' },
-      { id: 'roles', label: 'Roles & Access', icon: Shield, path: '/admin/roles', permission: 'admins_write' },
-      { id: 'settings', label: 'System Settings', icon: Settings, path: '/admin/settings', permission: 'settings_read' },
-      { id: 'logs', label: 'Security Logs', icon: Lock, path: '/admin/logs', permission: 'settings_read' },
-      { id: 'api', label: 'API & Integrations', icon: Globe, path: '/admin/api', permission: 'settings_read' },
+      { id: 'verification', labelKey: 'admin.adminLayout.verificationShort', defaultLabel: 'Verification', icon: ShieldCheck, path: '/admin/verification-center', permission: 'verifications_read', badgeKey: 'pendingVerifications' },
+      { id: 'roles', labelKey: 'admin.adminLayout.roles', defaultLabel: 'Roles & Access', icon: Shield, path: '/admin/roles', permission: 'admins_write' },
+      { id: 'settings', labelKey: 'admin.adminLayout.settings', defaultLabel: 'System Settings', icon: Settings, path: '/admin/settings', permission: 'settings_read' },
+      { id: 'logs', labelKey: 'admin.adminLayout.logs', defaultLabel: 'Security Logs', icon: Lock, path: '/admin/logs', permission: 'settings_read' },
+      { id: 'api', labelKey: 'admin.adminLayout.api', defaultLabel: 'API & Integrations', icon: Globe, path: '/admin/api', permission: 'settings_read' },
     ]
   }
 ];
 
-const allMenuItems = menuGroups.flatMap(g => g.items.map(item => ({ ...item, groupLabel: g.label })));
+const allMenuItems = menuGroups.flatMap(g => g.items.map(item => ({ ...item, groupLabelKey: g.labelKey, groupDefaultLabel: g.defaultLabel })));
 
 const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
   const { t } = useTranslation();
@@ -170,12 +183,9 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
     return () => observer.disconnect();
   }, []);
 
-  // Force Sound It Dark Command Center on admin routes
+  // Sync persisted Light/Dark theme when entering Admin Console
   useEffect(() => {
-    document.documentElement.classList.add('dark');
-    document.documentElement.classList.remove('light');
-    document.documentElement.style.colorScheme = 'dark';
-    document.documentElement.setAttribute('data-theme', 'dark');
+    useThemeStore.getState().initTheme();
   }, []);
 
   // Close mobile drawer automatically on route change
@@ -276,24 +286,28 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
     return menuGroups
       .map(group => ({
         ...group,
-        items: group.items.filter(item => {
-          if (!canAccessItem(item)) return false;
-          if (!q) return true;
-          return (
-            item.label.toLowerCase().includes(q) ||
-            group.label.toLowerCase().includes(q)
-          );
-        }),
+        translatedLabel: t(group.labelKey, group.defaultLabel),
+        items: group.items
+          .map(item => ({ ...item, translatedLabel: t(item.labelKey, item.defaultLabel) }))
+          .filter(item => {
+            if (!canAccessItem(item)) return false;
+            if (!q) return true;
+            return (
+              item.translatedLabel.toLowerCase().includes(q) ||
+              item.defaultLabel.toLowerCase().includes(q) ||
+              t(group.labelKey, group.defaultLabel).toLowerCase().includes(q)
+            );
+          }),
       }))
       .filter(group => group.items.length > 0);
-  }, [canAccessItem, navSearch]);
+  }, [canAccessItem, navSearch, t]);
 
   const mobileBottomTabs = useMemo(() => {
     const candidates: AdminMenuItem[] = [
-      { id: 'dashboard', label: 'Overview', icon: LayoutDashboard, path: '/admin', permission: 'dashboard' },
-      { id: 'users', label: 'Users', icon: Users, path: '/admin/users', permission: 'users_read' },
-      { id: 'events', label: 'Events', icon: Calendar, path: '/admin/events', permission: 'events_read' },
-      { id: 'financial', label: 'Finance', icon: DollarSign, path: '/admin/financial', permission: 'financials_read' },
+      { id: 'dashboard', labelKey: 'admin.adminLayout.overview', defaultLabel: 'Overview', icon: LayoutDashboard, path: '/admin', permission: 'dashboard' },
+      { id: 'users', labelKey: 'nav.users', defaultLabel: 'Users', icon: Users, path: '/admin/users', permission: 'users_read' },
+      { id: 'events', labelKey: 'nav.events', defaultLabel: 'Events', icon: Calendar, path: '/admin/events', permission: 'events_read' },
+      { id: 'financial', labelKey: 'nav.finance', defaultLabel: 'Finance', icon: DollarSign, path: '/admin/financial', permission: 'financials_read' },
     ];
     return candidates.filter(canAccessItem);
   }, [canAccessItem]);
@@ -311,7 +325,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
       <div className="min-h-dvh bg-white dark:bg-[#050805] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="w-9 h-9 border-2 border-[#d3da0c] border-t-transparent rounded-full animate-spin" />
-          <p className="text-gray-400 text-sm">Loading admin console...</p>
+          <p className="text-gray-400 text-sm">{t('admin.adminLayout.loading', 'Loading admin console...')}</p>
         </div>
       </div>
     );
@@ -347,7 +361,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
               }
         }
         transition={{ type: 'spring', stiffness: 340, damping: 34 }}
-        className="fixed lg:sticky lg:top-0 lg:h-dvh lg:self-start inset-y-0 left-0 bg-white dark:bg-[#0A0F0A] border-r border-black/8 dark:border-white/[0.08] z-[70] lg:z-30 flex flex-col overflow-hidden shadow-2xl lg:shadow-none shrink-0"
+        className="fixed lg:sticky lg:top-0 lg:h-dvh lg:self-start inset-y-0 left-0 bg-white dark:bg-[#0A0F0A] border-r border-black/8 dark:border-[#D4E600]/[0.14] z-[70] lg:z-30 flex flex-col overflow-hidden shadow-2xl lg:shadow-none shrink-0"
       >
         {/* Brand Header */}
         <div className="flex items-center justify-between px-4 border-b border-black/8 dark:border-white/[0.07] shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 lg:pt-0 lg:pb-0 lg:h-16">
@@ -365,8 +379,8 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
                   alt="Sound It"
                   className="h-5 w-auto object-contain"
                 />
-                <p className="text-[#8a8f04] dark:text-[#d3da0c] text-[0.625rem] uppercase tracking-[0.14em] whitespace-nowrap mt-0.5">
-                  Admin Console
+                <p className="text-[#233818] dark:text-[#d3da0c] text-[0.625rem] uppercase tracking-[0.14em] whitespace-nowrap mt-0.5">
+                  {t('admin.adminLayout.adminConsole', 'Admin Console')}
                 </p>
               </div>
             )}
@@ -375,7 +389,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
           {isMobile ? (
             <button
               onClick={() => setIsSidebarOpen(false)}
-              aria-label="Close admin menu"
+              aria-label={t('common.close', 'Close')}
               className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-500 hover:text-black dark:text-gray-400 dark:hover:text-white bg-black/5 dark:bg-white/5 transition-colors"
             >
               <X className="w-4 h-4" />
@@ -383,8 +397,8 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
           ) : isSidebarOpen ? (
             <button
               onClick={() => setIsSidebarOpen(false)}
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
+              aria-label={t('admin.adminLayout.collapseSidebar', 'Collapse sidebar')}
+              title={t('admin.adminLayout.collapseSidebar', 'Collapse sidebar')}
               className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/[0.06] transition-colors shrink-0"
             >
               <PanelLeftClose className="w-4 h-4" />
@@ -394,7 +408,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
 
         {/* Quick Module Search (Desktop Expanded & Mobile Drawer) */}
         {(isSidebarOpen || isMobile) && (
-          <div className="px-3 pt-3 pb-2.5 border-b border-black/5 dark:border-white/[0.06] shrink-0">
+          <div className="px-3 pt-3 pb-2.5 border-b border-black/5 dark:border-[#D4E600]/[0.14] shrink-0">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -402,8 +416,8 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
                 type="search"
                 value={navSearch}
                 onChange={(e) => setNavSearch(e.target.value)}
-                placeholder="Jump to module..."
-                className="w-full pl-8 pr-7 py-2 rounded-lg bg-neutral-100 dark:bg-white/[0.04] border border-black/8 dark:border-white/[0.08] text-xs text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]/60 transition-colors"
+                placeholder={t('admin.adminLayout.jumpToModule', 'Jump to module...')}
+                className="w-full pl-8 pr-7 py-2 rounded-lg bg-neutral-100 dark:bg-white/[0.04] border border-black/8 dark:border-[#D4E600]/[0.14] text-xs text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]/60 transition-colors"
               />
               {!isMobile && !navSearch && (
                 <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[0.625rem] text-gray-500 border border-white/10 rounded px-1 py-0.5 leading-none pointer-events-none">
@@ -417,14 +431,14 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
         {/* Grouped Navigation */}
         <nav className="flex-1 overflow-y-auto py-3 px-2.5 space-y-3 scrollbar-thin">
           {filteredMenuGroups.map((group) => {
-            const isCollapsed = !navSearch && collapsedGroups[group.label];
+            const isCollapsed = !navSearch && collapsedGroups[group.id];
             const hasActiveItem = group.items.some(item => isActiveRoute(item.path));
 
             return (
-              <div key={group.label}>
+              <div key={group.id}>
                 {(isSidebarOpen || isMobile) ? (
                   <button
-                    onClick={() => toggleGroup(group.label)}
+                    onClick={() => toggleGroup(group.id)}
                     className="w-full flex items-center justify-between px-2.5 py-1 mb-1 group"
                   >
                     <span
@@ -434,7 +448,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
                           : 'text-gray-500 dark:text-gray-500 group-hover:text-gray-900 dark:group-hover:text-gray-300'
                       }`}
                     >
-                      {group.label}
+                      {group.translatedLabel}
                     </span>
                     <ChevronDown
                       className={`w-3 h-3 text-gray-500 transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
@@ -463,7 +477,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
                               ? 'bg-[#d3da0c]/12 text-[#020b00] dark:text-[#d3da0c]'
                               : 'text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/[0.04]'
                           } ${!isSidebarOpen && !isMobile ? 'justify-center px-0' : ''}`}
-                          title={!isSidebarOpen && !isMobile ? item.label : undefined}
+                          title={!isSidebarOpen && !isMobile ? item.translatedLabel : undefined}
                         >
                           {isActive && (
                             <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-[#020b00] dark:bg-[#d3da0c] rounded-full" />
@@ -478,7 +492,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
                           {(isSidebarOpen || isMobile) && (
                             <>
                               <span className="text-[0.8125rem] whitespace-nowrap overflow-hidden truncate flex-1 text-left">
-                                {item.label}
+                                {item.translatedLabel}
                               </span>
                               {badgeCount > 0 && (
                                 <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-400 text-[0.6875rem] leading-none tabular-nums">
@@ -498,7 +512,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
 
           {filteredMenuGroups.length === 0 && (
             <div className="py-8 text-center text-xs text-gray-500">
-              No modules match "{navSearch}"
+              {t('admin.adminLayout.noModulesMatch', 'No modules match')} "{navSearch}"
             </div>
           )}
         </nav>
@@ -519,7 +533,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
                   {`${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() || profile?.email}
                 </p>
                 <p className="text-gray-500 dark:text-[#d3da0c] text-[0.625rem] uppercase tracking-wider whitespace-nowrap truncate">
-                  {myRoleInfo.role_name || (profile?.role === 'super_admin' ? 'Super Admin' : 'Admin')}
+                  {myRoleInfo.role_name || (profile?.role === 'super_admin' ? t('admin.adminLayout.superAdmin', 'Super Admin') : t('admin.adminLayout.admin', 'Admin'))}
                 </p>
               </div>
             )}
@@ -530,11 +544,11 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
             className={`w-full flex items-center gap-2.5 px-2.5 py-2 text-red-400/90 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors ${
               !(isSidebarOpen || isMobile) ? 'justify-center px-0' : ''
             }`}
-            title={!isSidebarOpen && !isMobile ? 'Sign out' : undefined}
+            title={!isSidebarOpen && !isMobile ? t('admin.adminLayout.signOut', 'Sign Out') : undefined}
           >
             <LogOut className="w-4 h-4 shrink-0" />
             {(isSidebarOpen || isMobile) && (
-              <span className="text-xs whitespace-nowrap overflow-hidden">Sign Out</span>
+              <span className="text-xs whitespace-nowrap overflow-hidden">{t('admin.adminLayout.signOut', 'Sign Out')}</span>
             )}
           </button>
         </div>
@@ -543,7 +557,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
       {/* Main Content Shell */}
       <div className="flex-1 flex flex-col w-full max-w-full min-w-0">
         {/* Mobile Header (< lg) */}
-        <header className="lg:hidden sticky top-0 z-30 bg-white/95 dark:bg-[#050805]/95 backdrop-blur-xl border-b border-black/8 dark:border-white/[0.08] pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <header className="lg:hidden sticky top-0 z-30 bg-white/95 dark:bg-[#050805]/95 backdrop-blur-xl border-b border-black/8 dark:border-[#D4E600]/[0.14] pt-[max(0.5rem,env(safe-area-inset-top))]">
           <div className="h-14 flex items-center justify-between px-3.5 gap-2">
             <div className="flex items-center gap-2 min-w-0">
               {!isOnRootAdmin ? (
@@ -552,7 +566,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
                     if (window.history.length > 1) navigate(-1);
                     else navigate('/admin');
                   }}
-                  aria-label="Go back"
+                  aria-label={t('common.back', 'Go back')}
                   className="w-9 h-9 -ml-1 rounded-lg flex items-center justify-center text-[#020b00] dark:text-[#d3da0c] hover:bg-black/5 dark:hover:bg-white/10 transition-colors shrink-0"
                 >
                   <ChevronLeft className="w-5 h-5" />
@@ -564,11 +578,11 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
               )}
 
               <div className="min-w-0">
-                <p className="text-[0.625rem] uppercase tracking-widest text-[#8a8f04] dark:text-[#d3da0c] leading-none">
-                  Sound It Admin
+                <p className="text-[0.625rem] uppercase tracking-widest text-[#233818] dark:text-[#d3da0c] leading-none">
+                  {t('admin.adminLayout.soundItAdmin', 'Sound It Admin')}
                 </p>
                 <h1 className="text-sm text-[#020b00] dark:text-white truncate leading-tight mt-0.5">
-                  {activeItem?.label || 'Dashboard'}
+                  {activeItem ? t(activeItem.labelKey, activeItem.defaultLabel) : t('admin.adminLayout.dashboard', 'Dashboard')}
                 </h1>
               </div>
             </div>
@@ -576,8 +590,8 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 onClick={toggleTheme}
-                aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                className="w-9 h-9 rounded-lg flex items-center justify-center bg-black/5 dark:bg-white/[0.06] border border-black/5 dark:border-white/[0.08] text-gray-700 dark:text-gray-200 transition-colors"
+                aria-label={isDark ? t('admin.adminLayout.switchToLight', 'Switch to Light Mode') : t('admin.adminLayout.switchToDark', 'Switch to Dark Mode')}
+                className="w-9 h-9 rounded-lg flex items-center justify-center bg-black/5 dark:bg-white/[0.06] border border-black/5 dark:border-[#D4E600]/[0.14] text-gray-700 dark:text-gray-200 transition-colors"
               >
                 {isDark ? <Sun className="w-4 h-4 text-[#d3da0c]" /> : <Moon className="w-4 h-4 text-[#020b00]" />}
               </button>
@@ -586,8 +600,8 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
 
               <button
                 onClick={() => setIsSidebarOpen(true)}
-                aria-label="Open admin menu"
-                className="h-9 px-2.5 rounded-lg bg-black/5 dark:bg-white/[0.06] border border-black/5 dark:border-white/[0.08] flex items-center gap-1.5 transition-colors"
+                aria-label={t('nav.menu', 'Open menu')}
+                className="h-9 px-2.5 rounded-lg bg-black/5 dark:bg-white/[0.06] border border-black/5 dark:border-[#D4E600]/[0.14] flex items-center gap-1.5 transition-colors"
               >
                 <Menu className="w-4 h-4 text-[#020b00] dark:text-[#d3da0c]" />
               </button>
@@ -601,8 +615,8 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
             {!isSidebarOpen && (
               <button
                 onClick={() => setIsSidebarOpen(true)}
-                aria-label="Expand sidebar"
-                title="Expand sidebar"
+                aria-label={t('admin.adminLayout.expandSidebar', 'Expand sidebar')}
+                title={t('admin.adminLayout.expandSidebar', 'Expand sidebar')}
                 className="p-2 text-gray-400 hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors"
               >
                 <PanelLeftOpen className="w-4 h-4" />
@@ -615,17 +629,17 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
                 onClick={() => navigate('/admin')}
                 className="text-gray-500 hover:text-gray-300 transition-colors"
               >
-                Console
+                {t('admin.adminLayout.console', 'Console')}
               </button>
-              {activeItem?.groupLabel && (
+              {activeItem?.groupLabelKey && (
                 <>
                   <ChevronRight className="w-3.5 h-3.5 text-gray-600 shrink-0" />
-                  <span className="text-gray-500 truncate">{activeItem.groupLabel}</span>
+                  <span className="text-gray-500 truncate">{t(activeItem.groupLabelKey, activeItem.groupDefaultLabel)}</span>
                 </>
               )}
               <ChevronRight className="w-3.5 h-3.5 text-gray-600 shrink-0" />
               <span className="text-[#020b00] dark:text-white truncate">
-                {activeItem?.label || 'Dashboard'}
+                {activeItem ? t(activeItem.labelKey, activeItem.defaultLabel) : t('admin.adminLayout.dashboard', 'Dashboard')}
               </span>
             </nav>
           </div>
@@ -642,7 +656,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
             <button
               onClick={toggleTheme}
               className="w-9 h-9 flex items-center justify-center text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/[0.06] rounded-lg transition-colors"
-              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              title={isDark ? t('admin.adminLayout.switchToLight', 'Switch to Light Mode') : t('admin.adminLayout.switchToDark', 'Switch to Dark Mode')}
             >
               {isDark ? <Sun className="w-4 h-4 text-[#d3da0c]" /> : <Moon className="w-4 h-4 text-[#020b00]" />}
             </button>
@@ -654,7 +668,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
             <button
               onClick={() => navigate('/admin/settings')}
               className="w-9 h-9 flex items-center justify-center text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/[0.06] rounded-lg transition-colors"
-              title="System Settings"
+              title={t('admin.adminLayout.settings', 'System Settings')}
             >
               <Settings className="w-4 h-4" />
             </button>
@@ -670,7 +684,7 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
               )}
               <div
                 className="w-8 h-8 bg-[#d3da0c] rounded-lg flex items-center justify-center text-black text-xs shrink-0"
-                title={profile?.email || 'Admin'}
+                title={profile?.email || t('admin.adminLayout.admin', 'Admin')}
               >
                 {(profile?.first_name?.[0] || profile?.email?.[0] || 'A').toUpperCase()}
               </div>
@@ -703,12 +717,12 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
                   className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-full transition-colors min-h-[46px] ${
                     active
                       ? 'bg-[#d3da0c] text-black'
-                      : 'text-[#9CA3AF] hover:text-white'
+                      : 'text-[#9AA89A] hover:text-white'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${active ? 'text-black' : 'text-[#9CA3AF]'}`} />
-                  <span className={`text-[0.625rem] mt-0.5 leading-none truncate max-w-full ${active ? 'text-black' : 'text-[#9CA3AF]'}`}>
-                    {tab.label}
+                  <Icon className={`w-4 h-4 ${active ? 'text-black' : 'text-[#9AA89A]'}`} />
+                  <span className={`text-[0.625rem] mt-0.5 leading-none truncate max-w-full ${active ? 'text-black' : 'text-[#9AA89A]'}`}>
+                    {t(tab.labelKey, tab.defaultLabel)}
                   </span>
                 </button>
               );
@@ -719,12 +733,12 @@ const AdminLayout = ({ children }: { children?: React.ReactNode }) => {
               className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-full transition-colors min-h-[46px] ${
                 isMoreTabActive
                   ? 'bg-[#d3da0c] text-black'
-                  : 'text-[#9CA3AF] hover:text-white'
+                  : 'text-[#9AA89A] hover:text-white'
               }`}
             >
-              <Grid className={`w-4 h-4 ${isMoreTabActive ? 'text-black' : 'text-[#9CA3AF]'}`} />
-              <span className={`text-[0.625rem] mt-0.5 leading-none ${isMoreTabActive ? 'text-black' : 'text-[#9CA3AF]'}`}>
-                More
+              <Grid className={`w-4 h-4 ${isMoreTabActive ? 'text-black' : 'text-[#9AA89A]'}`} />
+              <span className={`text-[0.625rem] mt-0.5 leading-none ${isMoreTabActive ? 'text-black' : 'text-[#9AA89A]'}`}>
+                {t('nav.more', 'More')}
               </span>
             </button>
           </div>

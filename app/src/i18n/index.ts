@@ -27,6 +27,28 @@ const resources = {
   ko: { translation: ko },
 };
 
+const SUPPORTED_SHORT_LANGS = new Set(['en', 'fr', 'zh']);
+
+export const normalizeSupportedLanguage = (lng?: string | null): 'en' | 'fr' | 'zh' => {
+  const base = (lng || '').trim().toLowerCase().split(/[-_]/)[0];
+  if (base === 'zh') return 'zh';
+  if (base === 'fr') return 'fr';
+  return 'en';
+};
+
+// Normalize any previously persisted regional code (e.g. "zh-CN", "en-US") so i18next
+// loads cleanly on all browsers, WeChat webviews, and Capacitor mobile shells.
+if (typeof window !== 'undefined') {
+  try {
+    const storedLng = window.localStorage.getItem('i18nextLng');
+    if (storedLng && !SUPPORTED_SHORT_LANGS.has(storedLng)) {
+      window.localStorage.setItem('i18nextLng', normalizeSupportedLanguage(storedLng));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 // RTL languages get document.dir = 'rtl' so layout mirrors automatically
 const applyDirection = (lng: string) => {
   if (typeof document === 'undefined') return;
@@ -38,7 +60,15 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
+    supportedLngs: ['en', 'fr', 'zh'],
+    load: 'languageOnly',
+    nonExplicitSupportedLngs: true,
     fallbackLng: 'en',
+    // Some older locale files contain empty strings for untranslated entries.
+    // Treat those as missing so i18next falls back to English instead of
+    // rendering a blank label.
+    returnEmptyString: false,
+    returnNull: false,
     debug: import.meta.env.DEV,
     interpolation: {
       escapeValue: false,
@@ -46,6 +76,7 @@ i18n
     detection: {
       order: ['localStorage', 'navigator', 'htmlTag'],
       caches: ['localStorage'],
+      convertDetectedLanguage: (lng: string) => normalizeSupportedLanguage(lng),
     },
   });
 

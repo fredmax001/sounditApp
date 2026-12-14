@@ -219,7 +219,7 @@ export default function Artists() {
   ];
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white transition-colors duration-200">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white transition-colors duration-200">
       {/* Header */}
       <section
         className="sticky z-30 bg-white/95 dark:bg-[#020b00]/95 backdrop-blur-md border-b border-black/8 dark:border-white/5 transition-[top] duration-200"
@@ -305,7 +305,7 @@ export default function Artists() {
                   <Link
                     key={artist.id}
                     to={`/artists/${artistSlug}`}
-                    className="group relative rounded-2xl overflow-hidden aspect-[3/4] bg-[#141414]"
+                    className="group relative rounded-2xl overflow-hidden aspect-[3/4] bg-neutral-200 dark:bg-[#141414]"
                   >
                     <img
                       src={artist.avatar_url || '/default-avatar.jpg'}

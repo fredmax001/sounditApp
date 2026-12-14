@@ -2,11 +2,14 @@
  * MobileEventCard - Cinematic full-bleed card for mobile home/discover
  * Inspired by Eventix design: large image, gradient overlay, bold text
  */
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Heart, Clock, MapPin, Users } from 'lucide-react';
 import { useEventStore } from '@/store/eventStore';
 import type { EventWithDetails } from '@/store/eventStore';
+import { getMediaUrl } from '@/lib/appUrl';
 import { toast } from 'sonner';
 
 interface MobileEventCardProps {
@@ -17,7 +20,9 @@ interface MobileEventCardProps {
 }
 
 const MobileEventCard = ({ event, variant = 'standard', className = '' }: MobileEventCardProps) => {
+  const { t } = useTranslation();
   const { savedEvents, saveEvent, unsaveEvent } = useEventStore();
+  const [imageFailed, setImageFailed] = useState(false);
   const isSaved = savedEvents.some((e) => String(e.id) === String(event.id));
 
   const ticketTier = event.ticket_tiers?.[0];
@@ -56,20 +61,26 @@ const MobileEventCard = ({ event, variant = 'standard', className = '' }: Mobile
   const eventSlug = event.id;
 
   return (
-    <Link to={`/events/${eventSlug}`} className={`block ${className}`}>
+    <Link
+      to={`/events/${eventSlug}`}
+      className={`block ${isFeatured ? 'w-full' : 'w-[220px] max-w-[calc(100vw-2rem)] flex-shrink-0'} ${className}`}
+    >
       <motion.div
         whileTap={{ scale: 0.97 }}
-        className={`relative overflow-hidden rounded-2xl ${
-          isFeatured ? 'h-[240px] w-full' : 'h-[200px] w-[min(100%,13.75rem)] flex-shrink-0'
+        className={`relative overflow-hidden rounded-2xl w-full ${
+          isFeatured ? 'h-[240px]' : 'h-[200px]'
         }`}
       >
         {/* Background image */}
         <img
-          src={event.flyer_image || '/hero-event.jpg'}
+          src={getMediaUrl(imageFailed ? '/hero-event.jpg' : event.flyer_image || '/hero-event.jpg')}
           alt={event.title}
           className="absolute inset-0 w-full h-full object-cover"
           loading="lazy"
           decoding="async"
+          onError={() => {
+            if (!imageFailed) setImageFailed(true);
+          }}
         />
 
         {/* Gradient overlay */}
@@ -101,16 +112,16 @@ const MobileEventCard = ({ event, variant = 'standard', className = '' }: Mobile
         {(event.is_featured || isSoldOut || isPast) && (
           <div className="absolute top-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
             {isPast ? (
-              <span className="px-2 py-0.5 bg-neutral-900/90 text-gray-300 border border-white/20 text-[0.5625rem] font-bold rounded-full backdrop-blur-sm">
-                ENDED · RECAP
+              <span className="px-2 py-0.5 bg-neutral-900/90 text-gray-300 border border-white/20 text-[0.5625rem] font-bold rounded-full backdrop-blur-sm uppercase">
+                {t('events.endedRecap', 'Ended · Recap')}
               </span>
             ) : (
               <>
                 {event.is_featured && !isSoldOut && (
-                  <span className="px-2 py-0.5 bg-[#d3da0c] text-black text-[0.5625rem] font-bold rounded-full">FEATURED</span>
+                  <span className="px-2 py-0.5 bg-[#d3da0c] text-black text-[0.5625rem] font-bold rounded-full uppercase">{t('eventCard.featured', 'Featured')}</span>
                 )}
                 {isSoldOut && (
-                  <span className="px-2 py-0.5 bg-[#FF2D8F] text-white text-[0.5625rem] font-bold rounded-full">SOLD OUT</span>
+                  <span className="px-2 py-0.5 bg-[#FF2D8F] text-white text-[0.5625rem] font-bold rounded-full uppercase">{t('eventCard.soldOut', 'Sold Out')}</span>
                 )}
               </>
             )}
@@ -150,11 +161,11 @@ const MobileEventCard = ({ event, variant = 'standard', className = '' }: Mobile
             )}
             {isPast ? (
               <span className="ml-auto shrink-0 whitespace-nowrap text-[0.625rem] font-semibold text-[#d3da0c]">
-                View Recap →
+                {t('events.viewRecap', 'View Recap')} →
               </span>
             ) : (
               <span className={`ml-auto shrink-0 whitespace-nowrap text-[0.625rem] font-semibold ${price > 0 ? 'text-[#d3da0c]' : 'text-emerald-400'}`}>
-                {price > 0 ? `${currency === 'CNY' ? '¥' : '$'}${price}` : 'Free'}
+                {price > 0 ? `${currency === 'CNY' ? '¥' : '$'}${price}` : t('events.free', 'Free')}
               </span>
             )}
           </div>

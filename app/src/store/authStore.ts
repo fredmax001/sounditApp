@@ -33,6 +33,7 @@ interface Session {
 async function fetchWithErrorHandling(url: string, options: RequestInit = {}) {
   try {
     const response = await fetch(url, {
+      credentials: options.credentials || 'include',
       ...options,
       headers: {
         'Content-Type': 'application/json',
@@ -432,8 +433,9 @@ export const useAuthStore = create<AuthState>()(
                   roleType = 'admin';
                   role = 'admin';
                 } else if (backendRole === 'vendor') {
-                  roleType = 'vendor';
-                  role = 'vendor';
+                  // Legacy vendor role turned into standard user
+                  roleType = 'user';
+                  role = 'user';
                 }
 
                 const city = get().cities.find(c =>
@@ -655,8 +657,9 @@ export const useAuthStore = create<AuthState>()(
             roleType = 'admin';
             role = 'admin';
           } else if (backendRole === 'vendor') {
-            roleType = 'vendor';
-            role = 'vendor';
+            // Legacy vendor role turned into standard user
+            roleType = 'user';
+            role = 'user';
           }
 
           const city = get().cities.find(c =>
@@ -766,6 +769,7 @@ export const useAuthStore = create<AuthState>()(
 
           const response = await fetch(`${API_BASE_URL}/auth/register`, {
             method: 'POST',
+            credentials: 'include',
             headers: {
               'Content-Type': 'application/json',
             },
@@ -817,6 +821,23 @@ export const useAuthStore = create<AuthState>()(
 
       // Logout
       logout: async () => {
+        const currentToken = get().token || get().session?.access_token || (() => {
+          try {
+            return localStorage.getItem('auth-token');
+          } catch {
+            return null;
+          }
+        })();
+
+        // Revoke server-side JWT token_version + refresh token and clear HttpOnly cookies
+        try {
+          await fetch(`${API_BASE_URL}/auth/logout`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: currentToken ? { Authorization: `Bearer ${currentToken}` } : {},
+          });
+        } catch {}
+
         // Import cart store to clear cart
         const { useCartStore } = await import('./cartStore');
         const cartStore = useCartStore.getState();
@@ -1181,6 +1202,16 @@ export const useAuthStore = create<AuthState>()(
         if (prev === city) return;
         queryCache.abortAllCityScopes();
         set({ selectedCity: city });
+        if (get().isAuthenticated && city && city !== 'all') {
+          import('@/lib/activityTracker').then(({ trackActivity }) => {
+            trackActivity({
+              action_type: 'city_filter_change',
+              entity_type: 'city',
+              city,
+              metadata: { previous_city: prev || 'all', city },
+            });
+          });
+        }
       },
 
       // Refresh Session
@@ -1193,6 +1224,7 @@ export const useAuthStore = create<AuthState>()(
 
           const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
             method: 'POST',
+            credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ refresh_token: refreshToken }),
           });

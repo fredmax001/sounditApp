@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { UserCheck, UserPlus, Clock, Loader2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { UserCheck, UserPlus, Plus, Clock, Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { API_BASE_URL } from '@/config/api';
 import { toast } from 'sonner';
+import { trackActivity } from '@/lib/activityTracker';
 
 export type FollowRelationshipState = 'self' | 'following' | 'requested' | 'follow_back' | 'follow';
 
@@ -13,6 +15,7 @@ interface FollowButtonProps {
   initialState?: FollowRelationshipState;
   size?: 'sm' | 'md' | 'lg';
   variant?: 'primary' | 'subtle' | 'pill' | 'compact';
+  entityKind?: 'artist' | 'venue';
   onFollowChange?: (newState: FollowRelationshipState, delta: number) => void;
   className?: string;
 }
@@ -23,9 +26,11 @@ export const FollowButton: React.FC<FollowButtonProps> = ({
   initialState,
   size = 'md',
   variant = 'primary',
+  entityKind,
   onFollowChange,
   className = ''
 }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { profile, session, isAuthenticated } = useAuthStore();
@@ -34,7 +39,6 @@ export const FollowButton: React.FC<FollowButtonProps> = ({
   const isSelf = currentUserId && String(targetUserId) === currentUserId;
 
   const [relationship, setRelationship] = useState<FollowRelationshipState>(initialState || 'follow');
-  const [loading, setLoading] = useState<boolean>(!initialState && !isSelf);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [isHovered, setIsHovered] = useState<boolean>(false);
 
@@ -46,7 +50,10 @@ export const FollowButton: React.FC<FollowButtonProps> = ({
     }
     if (isSelf || !targetUserId) {
       setRelationship('self');
-      setLoading(false);
+      return;
+    }
+    if (!isAuthenticated) {
+      setRelationship('follow');
       return;
     }
 
@@ -54,16 +61,16 @@ export const FollowButton: React.FC<FollowButtonProps> = ({
     const fetchRelationship = async () => {
       try {
         const token = session?.access_token || localStorage.getItem('auth-token') || localStorage.getItem('token');
-        const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
-        const res = await fetch(`${API_BASE_URL}/social/users/${targetUserId}/relationship`, { headers });
+        if (!token) return;
+        const res = await fetch(`${API_BASE_URL}/social/users/${targetUserId}/relationship`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         if (res.ok && isMounted) {
           const data = await res.json();
           setRelationship(data.button_state || data.relationship || 'follow');
         }
       } catch {
         // Fallback default
-      } finally {
-        if (isMounted) setLoading(false);
       }
     };
 
@@ -71,7 +78,7 @@ export const FollowButton: React.FC<FollowButtonProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [targetUserId, initialState, session?.access_token, isSelf]);
+  }, [targetUserId, initialState, session?.access_token, isSelf, isAuthenticated]);
 
   if (isSelf || relationship === 'self') {
     return null;
@@ -136,6 +143,11 @@ export const FollowButton: React.FC<FollowButtonProps> = ({
           toast.success('Follow request sent');
         } else {
           toast.success(targetUsername ? `Following @${targetUsername}` : 'Following');
+          trackActivity({
+            action_type: entityKind === 'venue' ? 'follow_venue' : 'follow_artist',
+            entity_type: entityKind || 'artist',
+            entity_id: Number(targetUserId),
+          });
         }
       } else {
         // Rollback
@@ -169,51 +181,52 @@ export const FollowButton: React.FC<FollowButtonProps> = ({
   let appearanceClasses = '';
   if (isFollowing) {
     appearanceClasses = isHovered
-      ? 'bg-red-500/15 border-red-500/40 text-red-400 hover:bg-red-500/25'
-      : 'bg-white/10 border-white/20 text-gray-200 hover:border-white/40';
+      ? 'bg-red-500/15 border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/25'
+      : 'bg-[#EBF0DC] border-[#EBF0DC] text-[#233818] dark:bg-[#D4E600]/15 dark:border-[#D4E600]/40 dark:text-[#D4E600]';
   } else if (isRequested) {
-    appearanceClasses = 'bg-white/5 border-white/15 text-gray-400';
+    appearanceClasses = 'bg-[#EBF0DC]/60 dark:bg-[#142014] border-[rgba(6,13,6,0.12)] dark:border-white/15 text-[#4A554A] dark:text-[#9AA89A]';
   } else if (isFollowBack) {
-    appearanceClasses = 'bg-[#d3da0c] border-[#d3da0c] text-black hover:bg-[#bbc10b] shadow-md shadow-[#d3da0c]/20';
+    appearanceClasses = 'bg-[#060D06] border-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:border-[#D4E600] dark:text-[#060D06] hover:opacity-90 shadow-sm';
   } else {
     // Standard 'follow'
-    appearanceClasses = variant === 'subtle'
-      ? 'bg-white/10 border-white/20 text-white hover:bg-[#d3da0c] hover:text-black hover:border-[#d3da0c]'
-      : 'bg-[#d3da0c] border-[#d3da0c] text-black hover:bg-[#bbc10b] shadow-md shadow-[#d3da0c]/15';
+    appearanceClasses = variant === 'subtle' || variant === 'pill'
+      ? 'bg-white dark:bg-[#142014] border-[rgba(6,13,6,0.18)] dark:border-[#D4E600]/[0.14] text-[#060D06] dark:text-white hover:bg-[#EBF0DC] dark:hover:bg-[#D4E600] dark:hover:text-[#060D06] dark:hover:border-[#D4E600]'
+      : 'bg-[#060D06] border-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:border-[#D4E600] dark:text-[#060D06] hover:opacity-90 shadow-sm';
   }
 
-  const roundedClasses = variant === 'pill' ? 'rounded-full' : 'rounded-xl';
+  const roundedClasses = variant === 'pill' || variant === 'subtle' ? 'rounded-full' : 'rounded-xl';
 
   return (
     <button
+      type="button"
       onClick={handleToggleFollow}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      disabled={loading || submitting}
-      className={`inline-flex items-center justify-center font-extrabold border transition-all active:scale-95 disabled:opacity-50 select-none ${sizeClasses} ${appearanceClasses} ${roundedClasses} ${className}`}
-      aria-label={isFollowing ? 'Unfollow' : 'Follow'}
+      disabled={submitting}
+      className={`inline-flex items-center justify-center font-semibold border transition-all active:scale-95 disabled:opacity-50 select-none shrink-0 ${sizeClasses} ${appearanceClasses} ${roundedClasses} ${className}`}
+      aria-label={isFollowing ? t('social.unfollow', 'Unfollow') : t('social.follow', 'Follow')}
     >
-      {submitting || loading ? (
+      {submitting ? (
         <Loader2 className="w-3.5 h-3.5 animate-spin" />
       ) : isFollowing ? (
         <>
           <UserCheck className="w-3.5 h-3.5" />
-          <span>{isHovered ? 'Unfollow' : 'Following'}</span>
+          <span>{isHovered ? t('social.unfollow', 'Unfollow') : t('social.following', 'Following')}</span>
         </>
       ) : isRequested ? (
         <>
           <Clock className="w-3.5 h-3.5 text-gray-400" />
-          <span>Requested</span>
+          <span>{t('social.requested', 'Requested')}</span>
         </>
       ) : isFollowBack ? (
         <>
           <UserPlus className="w-3.5 h-3.5 stroke-[2.5]" />
-          <span>Follow Back</span>
+          <span>{t('social.followBack', 'Follow Back')}</span>
         </>
       ) : (
         <>
-          <UserPlus className="w-3.5 h-3.5 stroke-[2.5]" />
-          <span>Follow</span>
+          <Plus className="w-3.5 h-3.5 stroke-[2.25]" />
+          <span>{t('social.follow', 'Follow')}</span>
         </>
       )}
     </button>

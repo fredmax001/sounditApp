@@ -1,104 +1,103 @@
-import { Outlet } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
-import { useAnalytics } from '@/hooks/useAnalytics';
-import { useThemeStore } from '@/store/themeStore';
+import { useEffect } from 'react';
+import { Outlet, Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar';
+import { applyTheme, useThemeStore } from '@/store/themeStore';
 
 const AuthLayout = () => {
-  useAnalytics();
-  const { isDark } = useThemeStore();
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      StatusBar.setOverlaysWebView({ overlay: true }).catch(() => undefined);
+      StatusBar.setStyle({ style: StatusBarStyle.Dark }).catch(() => undefined);
+      StatusBar.setBackgroundColor({ color: '#060D06' }).catch(() => undefined);
+    }
+    return () => {
+      applyTheme(useThemeStore.getState().isDark);
+    };
+  }, []);
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  };
+
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white relative flex items-center justify-center overflow-x-clip overflow-y-auto py-8 safe-area-pt safe-area-pb transition-colors duration-200">
-      {/* Background Effects */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        {/* Animated Grid */}
-        <div 
-          className="absolute inset-0 opacity-5"
+    <div
+      className="dark relative min-h-[100dvh] w-full bg-[#060D06] text-white overflow-x-hidden overflow-y-auto flex flex-col items-center justify-center px-4"
+      style={{
+        paddingTop: 'calc(env(safe-area-inset-top, 0px) + 44px)',
+        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 20px)',
+      }}
+    >
+      {/* Text-free 3D chartreuse halftone dot-matrix wave + bottom-right radial glow */}
+      <div className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#060D06]">
+        <img
+          src="/auth-halftone-bg.png"
+          alt=""
+          aria-hidden="true"
+          className="w-full h-full object-cover object-top"
+        />
+        <div
+          className="absolute inset-0"
           style={{
-            backgroundImage: `
-              linear-gradient(rgba(211, 218, 12, 0.5) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(211, 218, 12, 0.5) 1px, transparent 1px)
-            `,
-            backgroundSize: '60px 60px',
-          }}
-        />
-        
-        {/* Gradient Orbs */}
-        <motion.div 
-          className="absolute top-1/4 left-0 w-[min(85vw,31.25rem)] h-[min(85vw,31.25rem)] bg-[#d3da0c]/10 rounded-full blur-[150px]"
-          animate={{
-            x: [0, 50, 0],
-            y: [0, 30, 0],
-          }}
-          transition={{
-            duration: 8,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-        />
-        <motion.div 
-          className="absolute bottom-0 right-1/4 w-[min(75vw,25rem)] h-[min(75vw,25rem)] bg-[#FF2D8F]/10 rounded-full blur-[150px]"
-          animate={{
-            x: [0, -40, 0],
-            y: [0, -20, 0],
-          }}
-          transition={{
-            duration: 10,
-            repeat: Infinity,
-            ease: 'easeInOut',
+            background:
+              'radial-gradient(ellipse 65% 40% at 50% 18%, rgba(212, 230, 0, 0.14) 0%, rgba(6, 13, 6, 0) 70%)',
           }}
         />
       </div>
 
-      {/* Content */}
-      <div className="relative z-10 w-full max-w-md px-4 sm:px-6 my-auto">
-        {/* Logo */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-6 md:mb-8"
-        >
-          <Link to="/" className="inline-block">
-            <img
-              src={isDark ? "/logo-dark.png" : "/logo-light.png"}
-              alt="Sound It"
-              className="h-12 md:h-16 w-auto mx-auto object-contain"
-            />
-          </Link>
-        </motion.div>
+      {/* Frosted Circular Safe-Area Back Button */}
+      <button
+        type="button"
+        onClick={handleBack}
+        aria-label={t('common.back', 'Back')}
+        style={{
+          top: 'calc(env(safe-area-inset-top, 0px) + 8px)',
+          left: '16px',
+          backgroundColor: 'rgba(13, 22, 13, 0.92)',
+          borderColor: 'rgba(212, 230, 0, 0.14)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+        }}
+        className="fixed z-30 w-9 h-9 rounded-full border flex items-center justify-center text-white hover:bg-[#142014] active:scale-95 transition-all"
+      >
+        <ArrowLeft className="w-[18px] h-[18px]" />
+      </button>
 
-        {/* Auth Form Container */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="bg-white/95 dark:bg-[#111111]/90 backdrop-blur-xl border border-black/8 dark:border-white/10 rounded-2xl p-5 sm:p-8 shadow-xl dark:shadow-none"
+      {/* Centered Logo + Frosted Floating Auth Card */}
+      <div className="relative z-10 w-full max-w-[380px] flex flex-col items-center">
+        <Link
+          to="/"
+          className="mb-4 inline-flex items-center justify-center focus:outline-none"
+          aria-label="Sound It"
+        >
+          <img
+            src="/logo.png"
+            alt="SOUND It"
+            className="h-[30px] w-auto object-contain drop-shadow-[0_0_18px_rgba(212,230,0,0.32)]"
+          />
+        </Link>
+
+        <div
+          className="w-full rounded-[20px] p-[18px] border shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
+          style={{
+            backgroundColor: 'rgba(13, 22, 13, 0.92)',
+            borderColor: 'rgba(212, 230, 0, 0.14)',
+            backdropFilter: 'blur(14px)',
+            WebkitBackdropFilter: 'blur(14px)',
+          }}
         >
           <Outlet />
-        </motion.div>
-
-        {/* Back to Home */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.4 }}
-          className="text-center mt-6"
-        >
-          <Link 
-            to="/" 
-            className="text-gray-500 hover:text-[#d3da0c] transition-colors text-sm"
-          >
-            ← Back to Home
-          </Link>
-        </motion.div>
+        </div>
       </div>
-
-      {/* Corner Decorations */}
-      <div className="absolute top-8 left-8 w-20 h-20 border-l-2 border-t-2 border-[#d3da0c]/20" />
-      <div className="absolute top-8 right-8 w-20 h-20 border-r-2 border-t-2 border-[#d3da0c]/20" />
-      <div className="absolute bottom-8 left-8 w-20 h-20 border-l-2 border-b-2 border-[#d3da0c]/20" />
-      <div className="absolute bottom-8 right-8 w-20 h-20 border-r-2 border-b-2 border-[#d3da0c]/20" />
     </div>
   );
 };

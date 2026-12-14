@@ -203,13 +203,13 @@ const SecuritySettings = () => {
     document.body);
 
   const StatusBadge = ({ enabled }: { enabled: boolean }) => (
-    <span className={`px-2 py-0.5 rounded-full text-[0.625rem] font-bold ${enabled ? 'bg-black/5 text-[#020b00] border border-black/10 dark:bg-[#d3da0c]/15 dark:text-[#d3da0c] dark:border-[#d3da0c]/30' : 'bg-black/5 dark:bg-white/5 text-gray-500 border border-black/10 dark:border-white/10'}`}>
+    <span className={`px-2 py-0.5 rounded-full text-[0.625rem] font-bold ${enabled ? 'bg-black/5 text-[#020b00] border border-black/10 dark:bg-[#d3da0c]/15 dark:text-[#d3da0c] dark:border-[#233818]/25 dark:border-[#D4E600]/30' : 'bg-black/5 dark:bg-white/5 text-gray-500 border border-black/10 dark:border-white/10'}`}>
       {enabled ? t('kit.security.statusEnabled') : t('kit.security.statusDisabled')}
     </span>
   );
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pb-12 transition-colors">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pb-12 transition-colors">
       <MobilePageHeader title={t('kit.security.title')} onBack={() => navigate('/settings')} />
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
@@ -237,7 +237,7 @@ const SecuritySettings = () => {
         </motion.div>
 
         {/* Change password */}
-        <motion.button initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }} onClick={() => setModal({ kind: 'password' })} className="w-full flex items-center gap-3 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 text-left hover:border-black/20 dark:hover:border-[#d3da0c]/30 shadow-xs dark:shadow-none transition-all min-h-[44px]">
+        <motion.button initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }} onClick={() => setModal({ kind: 'password' })} className="w-full flex items-center gap-3 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 text-left hover:border-black/20 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none transition-all min-h-[44px]">
           <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-[#d3da0c]/10 flex items-center justify-center shrink-0">
             <Lock className="w-5 h-5 text-[#020b00] dark:text-[#d3da0c]" />
           </div>

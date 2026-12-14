@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { X, Send, Loader2, MessageSquare } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -15,6 +16,7 @@ interface MessageModalProps {
 }
 
 export default function MessageModal({ recipientId, recipientName, isOpen, onClose }: MessageModalProps) {
+  const { t } = useTranslation();
   const { session } = useAuthStore();
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -26,11 +28,11 @@ export default function MessageModal({ recipientId, recipientName, isOpen, onClo
 
   const handleSend = async () => {
     if (!session?.access_token) {
-      toast.info('Please log in to send messages');
+      toast.info(t('messages.pleaseLogin', 'Please log in to send messages'));
       return;
     }
     if (!message.trim()) {
-      toast.error('Please enter a message');
+      toast.error(t('messages.pleaseEnterMessage', 'Please enter a message'));
       return;
     }
 
@@ -68,13 +70,13 @@ export default function MessageModal({ recipientId, recipientName, isOpen, onClo
           }
         }
       } catch {
-        toast.error('Failed to start conversation');
+        toast.error(t('messages.failedStartConversation', 'Failed to start conversation'));
         setLoading(false);
         return;
       }
 
       if (!conversationId) {
-        toast.error('Could not find or create conversation');
+        toast.error(t('messages.couldNotFindConversation', 'Could not find or create conversation'));
         setLoading(false);
         return;
       }
@@ -90,15 +92,15 @@ export default function MessageModal({ recipientId, recipientName, isOpen, onClo
       });
 
       if (msgRes.ok) {
-        toast.success('Message sent');
+        toast.success(t('messages.messageSent', 'Message sent'));
         setMessage('');
         onClose();
       } else {
         const err = await msgRes.json().catch(() => ({}));
-        toast.error(err.detail || 'Failed to send message');
+        toast.error(err.detail || t('messages.failedSendMessage', 'Failed to send message'));
       }
     } catch {
-      toast.error('Network error. Please try again.');
+      toast.error(t('messages.networkError', 'Network error. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -109,29 +111,29 @@ export default function MessageModal({ recipientId, recipientName, isOpen, onClo
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div data-modal-open="true" className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div data-modal-open="true" className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/60 dark:bg-black/80 backdrop-blur-sm">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-[#111111] border border-white/10 rounded-2xl w-full max-w-lg max-h-[88dvh] overflow-y-auto my-auto"
+            className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-lg max-h-[88dvh] overflow-y-auto my-auto shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-5 border-b border-white/10">
+            <div className="flex items-center justify-between p-5 border-b border-black/10 dark:border-white/10">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#d3da0c]/10 flex items-center justify-center">
-                  <MessageSquare className="w-5 h-5 text-[#d3da0c]" />
+                <div className="w-10 h-10 rounded-full bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center">
+                  <MessageSquare className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
                 </div>
                 <div>
-                  <h3 className="text-white font-semibold">Send Message</h3>
-                  <p className="text-gray-400 text-sm">To {recipientName}</p>
+                  <h3 className="text-[#020b00] dark:text-white font-semibold">{t('messages.sendMessageTitle', 'Send Message')}</h3>
+                  <p className="text-gray-600 dark:text-gray-400 text-sm">{t('messages.toRecipient', 'To {{name}}', { name: recipientName })}</p>
                 </div>
               </div>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg transition-colors"
               >
-                <X className="w-5 h-5 text-gray-400" />
+                <X className="w-5 h-5 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
 
@@ -141,20 +143,20 @@ export default function MessageModal({ recipientId, recipientName, isOpen, onClo
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 rows={5}
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:border-[#d3da0c] outline-none resize-none"
-                placeholder="Type your message..."
+                className="w-full px-4 py-3 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder-gray-500 focus:border-[#d3da0c] outline-none resize-none"
+                placeholder={t('messages.typeMessagePlaceholder', 'Type your message...')}
                 disabled={loading}
               />
             </div>
 
             {/* Footer */}
-            <div className="flex justify-end gap-3 p-5 border-t border-white/10">
+            <div className="flex justify-end gap-3 p-5 border-t border-black/10 dark:border-white/10">
               <button
                 onClick={onClose}
                 disabled={loading}
-                className="px-5 py-2.5 bg-white/5 text-white rounded-lg hover:bg-white/10 transition-colors disabled:opacity-50"
+                className="px-5 py-2.5 bg-neutral-100 dark:bg-white/5 text-[#020b00] dark:text-white rounded-lg hover:bg-neutral-200 dark:hover:bg-white/10 transition-colors disabled:opacity-50"
               >
-                Cancel
+                {t('common.cancel', 'Cancel')}
               </button>
               <button
                 onClick={handleSend}
@@ -164,12 +166,12 @@ export default function MessageModal({ recipientId, recipientName, isOpen, onClo
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Sending...
+                    {t('messages.sending', 'Sending...')}
                   </>
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    Send
+                    {t('messages.sendButton', 'Send')}
                   </>
                 )}
               </button>

@@ -494,3 +494,89 @@ def test_13_ticket_transfer_and_download_safe_with_null_order(client, seed_users
         headers=headers_owner,
     )
     assert res_download.status_code == 200, f"Expected 200 for owner download, got {res_download.status_code}"
+
+
+def test_14_vendor_order_track_idor_blocked(client, seed_users):
+    """Scenario 14: Vendor order tracking enforces authentication and buyer/vendor/admin ownership (no IDOR)."""
+    regular_user = seed_users["regular_user"]
+    vendor_a_user = seed_users["vendor_a"]
+    vendor_b_user = seed_users["vendor_b"]
+    order_b = seed_users["order_b"]
+
+    # 1. Unauthenticated request blocked (401)
+    res_unauth = client.get(f"/api/v1/vendor-orders/{order_b.id}/track")
+    assert res_unauth.status_code == 401, f"Expected 401 for unauthenticated track, got {res_unauth.status_code}"
+
+    # 2. Unrelated vendor/user blocked (403)
+    res_other = client.get(f"/api/v1/vendor-orders/{order_b.id}/track", headers=auth_header(vendor_a_user))
+    assert res_other.status_code == 403, f"Expected 403 for unrelated user track, got {res_other.status_code}"
+
+    # 3. Buyer and fulfilling vendor allowed (200)
+    res_buyer = client.get(f"/api/v1/vendor-orders/{order_b.id}/track", headers=auth_header(regular_user))
+    assert res_buyer.status_code == 200
+    res_vendor = client.get(f"/api/v1/vendor-orders/{order_b.id}/track", headers=auth_header(vendor_b_user))
+    assert res_vendor.status_code == 200
+
+
+def test_15_cookie_auth_and_token_revocation(client, test_db):
+    """Scenario 15: Login issues HttpOnly cookies and logout / password change revoke prior JWTs via token_version."""
+    cookie_user = User(
+        email="cookie_revoke_user@soundit.test",
+        password_hash=get_password_hash("StrongPass!123"),
+        first_name="Cookie",
+        last_name="Tester",
+        username="cookie_tester",
+        role=UserRole.USER,
+        status=UserStatus.ACTIVE,
+        is_verified=True,
+    )
+    test_db.add(cookie_user)
+    test_db.commit()
+    test_db.refresh(cookie_user)
+
+    # 1. Login over HTTPS issues both JSON token and HttpOnly cookies
+    res_login = client.post(
+        "https://testserver/api/v1/auth/login",
+        json={"email": "cookie_revoke_user@soundit.test", "password": "StrongPass!123"},
+    )
+    assert res_login.status_code == 200, f"Login failed: {res_login.text}"
+    set_cookie_header = res_login.headers.get("set-cookie", "")
+    assert "soundit_access_token=" in set_cookie_header
+    assert "httponly" in set_cookie_header.lower()
+    jwt_v1 = res_login.json()["access_token"]
+
+    # 2. Cookie authentication works without Authorization header
+    res_me_cookie = client.get("https://testserver/api/v1/auth/me")
+    assert res_me_cookie.status_code == 200, f"Cookie auth failed: {res_me_cookie.text}"
+    assert res_me_cookie.json()["email"] == "cookie_revoke_user@soundit.test"
+
+    # 3. Logout increments token_version and revokes prior Bearer JWT immediately
+    res_logout = client.post("https://testserver/api/v1/auth/logout", headers={"Authorization": f"Bearer {jwt_v1}"})
+    assert res_logout.status_code == 200
+    client.cookies.clear()
+
+    res_me_revoked = client.get("https://testserver/api/v1/auth/me", headers={"Authorization": f"Bearer {jwt_v1}"})
+    assert res_me_revoked.status_code == 401, f"Expected revoked JWT to fail with 401, got {res_me_revoked.status_code}"
+
+    # 4. Re-login issues a fresh token_version=1 JWT, then password change revokes it immediately
+    res_login2 = client.post(
+        "https://testserver/api/v1/auth/login",
+        json={"email": "cookie_revoke_user@soundit.test", "password": "StrongPass!123"},
+    )
+    assert res_login2.status_code == 200
+    jwt_v2 = res_login2.json()["access_token"]
+
+    res_pw = client.post(
+        "https://testserver/api/v1/auth/change-password",
+        headers={"Authorization": f"Bearer {jwt_v2}"},
+        json={
+            "current_password": "StrongPass!123",
+            "new_password": "EvenStrongerPass!456",
+        },
+    )
+    assert res_pw.status_code == 200, f"Password change failed: {res_pw.text}"
+    client.cookies.clear()
+
+    res_me_after_pw = client.get("https://testserver/api/v1/auth/me", headers={"Authorization": f"Bearer {jwt_v2}"})
+    assert res_me_after_pw.status_code == 401, f"Expected JWT before password change to fail with 401, got {res_me_after_pw.status_code}"
+

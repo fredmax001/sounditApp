@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { Music, Instagram } from 'lucide-react';
 
 interface Artist {
@@ -18,9 +19,10 @@ interface ArtistCardProps {
 }
 
 const ArtistCard = ({ artist, variant = 'default' }: ArtistCardProps) => {
-  const displayName = artist.name || artist.stage_name || 'Artist';
+  const { t } = useTranslation();
+  const displayName = artist.name || artist.stage_name || t('common.artist', 'Artist');
   const imageUrl = artist.image || artist.avatar_url || '/default-avatar.jpg';
-  const displayGenre = artist.genre || (artist.genres && artist.genres[0]) || 'Music';
+  const displayGenre = artist.genre || (artist.genres && artist.genres[0]) || t('common.music', 'Music');
   const isFeatured = variant === 'featured';
 
   // Featured variant - circular avatar with ring for horizontal scroll
@@ -35,7 +37,7 @@ const ArtistCard = ({ artist, variant = 'default' }: ArtistCardProps) => {
           {/* Avatar with ring */}
           <div className="relative w-20 h-20">
             <div className="absolute inset-0 rounded-full border-2 border-[#d3da0c] p-[2px]">
-              <div className="w-full h-full rounded-full bg-[#0A0A0F]">
+              <div className="w-full h-full rounded-full bg-neutral-200 dark:bg-[#0A0A0F]">
                 <img
                   src={imageUrl}
                   alt={displayName}
@@ -49,29 +51,29 @@ const ArtistCard = ({ artist, variant = 'default' }: ArtistCardProps) => {
               </div>
             </div>
             {/* Live indicator */}
-            <span className="absolute bottom-0 right-0 w-4 h-4 bg-[#00E676] rounded-full border-2 border-[#0A0A0F]" />
+            <span className="absolute bottom-0 right-0 w-4 h-4 bg-[#00E676] rounded-full border-2 border-white dark:border-[#0A0A0F]" />
           </div>
 
           {/* Name */}
           <div className="text-center">
-            <p className="text-[#020b00] dark:text-white text-xs font-semibold truncate max-w-[5.625rem] group-hover:text-[#d3da0c] transition-colors">
+            <p className="text-[#020b00] dark:text-white text-xs font-semibold truncate max-w-[5.625rem] group-hover:text-[#233818] dark:group-hover:text-[#d3da0c] transition-colors">
               {displayName}
             </p>
-            <p className="text-gray-500 text-[0.625rem] truncate max-w-[5.625rem]">{displayGenre}</p>
+            <p className="text-gray-600 dark:text-gray-500 text-[0.625rem] truncate max-w-[5.625rem]">{displayGenre}</p>
           </div>
         </motion.div>
       </Link>
     );
   }
 
-  // Default variant - square card
+  // Default variant - square card (full-bleed image overlay preserves white text)
   return (
     <Link to={`/artists/${artist.id}`}>
       <motion.div
         whileHover={{ scale: 1.02 }}
         className="group relative"
       >
-        <div className="relative aspect-square rounded-2xl overflow-hidden bg-gray-800">
+        <div className="relative aspect-square rounded-2xl overflow-hidden bg-neutral-200 dark:bg-gray-800">
           <img
             src={imageUrl}
             alt={displayName}
@@ -98,7 +100,7 @@ const ArtistCard = ({ artist, variant = 'default' }: ArtistCardProps) => {
             <p className="text-gray-400 text-sm mt-1">{displayGenre} Artist</p>
           </div>
           <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-            <div className="absolute inset-0 border-2 border-[#d3da0c]/30 rounded-2xl" />
+            <div className="absolute inset-0 border-2 border-[#233818]/25 dark:border-[#D4E600]/30 rounded-2xl" />
           </div>
         </div>
       </motion.div>

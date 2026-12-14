@@ -1,7 +1,8 @@
 """Shared upload storage utilities for consistent local file handling."""
+import hashlib
 import os
 import uuid
-from typing import Iterable, Optional, Set
+from typing import Iterable, Optional, Set, Tuple
 
 from config import get_settings
 
@@ -27,6 +28,32 @@ def _safe_extension(filename: Optional[str]) -> str:
     return "." + filename.rsplit(".", 1)[-1].lower()
 
 
+def validate_image_magic_bytes(data: bytes, ext: str) -> None:
+    """Verify binary file signature matches an actual image format."""
+    if len(data) < 4:
+        raise UploadValidationError("Uploaded image file is corrupted or too small.")
+
+    ext_l = ext.lower()
+    if ext_l in {".jpg", ".jpeg", ".jfif"}:
+        if not data.startswith(b"\xff\xd8\xff"):
+            raise UploadValidationError("Invalid JPEG image file.")
+    elif ext_l == ".png":
+        if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise UploadValidationError("Invalid PNG image file.")
+    elif ext_l == ".gif":
+        if not (data.startswith(b"GIF87a") or data.startswith(b"GIF89a")):
+            raise UploadValidationError("Invalid GIF image file.")
+    elif ext_l == ".webp":
+        if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+            raise UploadValidationError("Invalid WebP image file.")
+    elif ext_l == ".bmp":
+        if not data.startswith(b"BM"):
+            raise UploadValidationError("Invalid BMP image file.")
+    elif ext_l in {".heic", ".heif", ".avif"}:
+        if len(data) < 12 or data[4:8] != b"ftyp":
+            raise UploadValidationError(f"Invalid {ext_l.lstrip('.').upper()} image file.")
+
+
 def get_upload_dir(subfolder: str = "") -> str:
     """Return the absolute upload directory path.
 
@@ -46,24 +73,20 @@ def get_upload_dir(subfolder: str = "") -> str:
     return path
 
 
-def save_upload_securely(
+def save_upload_with_hash(
     upload_file,
     subfolder: str = "",
     *,
     allowed_extensions: Optional[Iterable[str]] = None,
     max_bytes: int = DEFAULT_MAX_UPLOAD_BYTES,
     prefix: str = "upload",
-) -> str:
-    """Validate and persist an uploaded file, returning its public URL path.
+    require_image_magic: bool = False,
+) -> Tuple[str, str]:
+    """Validate and persist an uploaded file once, returning (public_url, sha256_hex).
 
-    Security guarantees:
-      * extension is checked against a whitelist (default: safe image/PDF types)
-      * size is capped *before* anything is written to disk
-      * the on-disk filename is generated server-side (no path traversal / no
-        attacker-controlled extension)
-      * optional magic-byte/malware scan via FileSecurityScanner when available
-
-    Raises UploadValidationError for rejected input.
+    Reads at most `max_bytes + 1` bytes once (never unbounded), validates extension,
+    optional image magic bytes, and security scanner, computes SHA-256 on the validated
+    bytes, and writes to a server-generated filename.
     """
     allowed = {str(e).lower() for e in (allowed_extensions or SAFE_PROOF_EXTENSIONS)}
     ext = _safe_extension(getattr(upload_file, "filename", None))
@@ -90,8 +113,11 @@ def save_upload_securely(
     if not data:
         raise UploadValidationError("Empty file")
 
+    if require_image_magic or ext in SAFE_IMAGE_EXTENSIONS:
+        validate_image_magic_bytes(data, ext)
+
     # Content inspection (defence in depth). Failure to load the scanner must not
-    # break uploads — extension + size checks above still apply.
+    # break uploads — extension + size + magic checks above still apply.
     try:
         from security.file_security import FileSecurityScanner
 
@@ -107,6 +133,8 @@ def save_upload_securely(
     except Exception:
         pass
 
+    sha256_hex = hashlib.sha256(data).hexdigest()
+
     upload_dir = get_upload_dir(subfolder)
     filename = f"{prefix}_{uuid.uuid4().hex}{ext}"
     file_path = os.path.join(upload_dir, filename)
@@ -117,4 +145,25 @@ def save_upload_securely(
     if subfolder:
         parts.extend(p for p in subfolder.strip("/").split("/") if p)
     parts.append(filename)
-    return "/" + "/".join(parts)
+    return "/" + "/".join(parts), sha256_hex
+
+
+def save_upload_securely(
+    upload_file,
+    subfolder: str = "",
+    *,
+    allowed_extensions: Optional[Iterable[str]] = None,
+    max_bytes: int = DEFAULT_MAX_UPLOAD_BYTES,
+    prefix: str = "upload",
+    require_image_magic: bool = False,
+) -> str:
+    """Validate and persist an uploaded file, returning its public URL path."""
+    url, _ = save_upload_with_hash(
+        upload_file,
+        subfolder,
+        allowed_extensions=allowed_extensions,
+        max_bytes=max_bytes,
+        prefix=prefix,
+        require_image_magic=require_image_magic,
+    )
+    return url

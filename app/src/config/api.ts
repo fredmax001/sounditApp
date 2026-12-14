@@ -1,5 +1,8 @@
 import axios from 'axios';
 
+// Send HttpOnly auth cookies alongside Bearer headers on API requests
+axios.defaults.withCredentials = true;
+
 // API Configuration
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://sounditent.com/api/v1';
 

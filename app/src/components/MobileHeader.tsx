@@ -63,7 +63,6 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
   const role = (profile?.role_type || profile?.role || 'user').toLowerCase();
   const isBusiness = role === 'business' || role === 'organizer';
   const isArtist = role === 'artist' || role === 'dj';
-  const isVendor = role === 'vendor';
   const isAdmin = role === 'admin' || role === 'super_admin';
   const isVerified = Boolean(profile?.is_verified || (profile as any)?.verification_badge);
 
@@ -71,31 +70,30 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
     ? '/dashboard/business'
     : isArtist
     ? '/dashboard/artist'
-    : isVendor
-    ? '/dashboard/vendor'
     : isAdmin
     ? '/admin'
     : '/dashboard';
 
   const dashboardLabel = isArtist
-    ? 'DJ / Artist Studio'
+    ? t('nav.artistStudio', 'DJ / Artist Studio')
     : isBusiness
-    ? 'Business Workspace'
-    : isVendor
-    ? 'Vendor Portal'
+    ? t('nav.businessWorkspace', 'Business Workspace')
     : isAdmin
-    ? 'Admin Panel'
+    ? t('nav.adminPanel', 'Admin Panel')
     : t('nav.dashboard', 'Dashboard');
 
+  const customOccupation =
+    typeof (profile as any)?.profile_data?.occupation === 'string'
+      ? (profile as any).profile_data.occupation.trim()
+      : '';
+
   const roleSubtitle = isArtist
-    ? 'Artist / DJ'
+    ? t('nav.roleArtist', 'Artist / DJ')
     : isBusiness
-    ? 'Event Curator & Organizer'
-    : isVendor
-    ? 'Official Vendor'
+    ? t('nav.roleBusiness', 'Event Organizer')
     : isAdmin
-    ? 'Platform Administrator'
-    : (profile as any)?.profile_data?.occupation || 'Event Curator';
+    ? t('nav.roleAdmin', 'Platform Administrator')
+    : customOccupation || t('nav.roleMember', 'Community Member');
 
   // Today's date for header display
   const today = new Date();
@@ -239,52 +237,52 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
     ? [
         {
           icon: User,
-          label: 'My Profile',
+          label: t('nav.profile', 'My Profile'),
           onClick: () => navigate('/profile'),
         },
         {
           icon: Edit3,
-          label: 'Edit Profile',
+          label: t('profile.editProfile', 'Edit Profile'),
           onClick: () => navigate('/profile/edit'),
         },
         {
           icon: Ticket,
-          label: 'My Tickets',
+          label: t('nav.myTickets', 'My Tickets'),
           onClick: () => navigate('/tickets'),
         },
         {
           icon: Heart,
-          label: 'Favorites',
+          label: t('nav.favorites', 'Favorites'),
           onClick: () => navigate('/favorites'),
         },
         {
           icon: Calendar,
-          label: 'My Events',
+          label: t('nav.myEvents', 'My Events'),
           onClick: () => navigate(isBusiness ? '/dashboard/business/events' : '/events?my=true'),
         },
         {
           icon: FileText,
-          label: 'My Posts',
+          label: t('nav.myPosts', 'My Posts'),
           onClick: () => navigate('/community?filter=my_posts'),
         },
         {
           icon: PlaySquare,
-          label: 'My Reels',
+          label: t('nav.myReels', 'My Reels'),
           onClick: () => navigate('/reels?filter=my_reels'),
         },
         {
           icon: Coins,
-          label: 'Points',
+          label: t('nav.points', 'Points'),
           badge: `${pointsBalance.toLocaleString()} pts`,
           onClick: () => navigate('/points'),
         },
         {
           icon: ShieldCheck,
-          label: 'Get Verified',
-          badge: isVerified ? 'Verified' : undefined,
+          label: t('nav.getVerified', 'Get Verified'),
+          badge: isVerified ? t('common.verified', 'Verified') : undefined,
           onClick: () => navigate('/get-verified'),
         },
-        ...((isArtist || isBusiness || isVendor || isAdmin)
+        ...((isArtist || isBusiness || isAdmin)
           ? [
               {
                 icon: LayoutDashboard,
@@ -297,28 +295,40 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
           ? [
               {
                 icon: ScanLine,
-                label: 'Ticket Scanner',
+                label: t('nav.ticketScanner', 'Ticket Scanner'),
                 onClick: () => navigate('/scan'),
               },
             ]
           : []),
         {
           icon: Settings,
-          label: 'Settings',
+          label: t('nav.settings', 'Settings'),
           onClick: () => navigate('/settings'),
         },
       ]
     : [
-        { icon: User, label: 'Sign In / Register', onClick: () => navigate('/login') },
-        { icon: Settings, label: 'Settings', onClick: () => navigate('/settings') },
+        { icon: User, label: t('nav.signInOrRegister', 'Sign In / Register'), onClick: () => navigate('/login') },
+        { icon: Settings, label: t('nav.settings', 'Settings'), onClick: () => navigate('/settings') },
       ];
 
   const headerOpacity = Math.min(scrollDepth / 80, 1);
+  const [avatarImgFailed, setAvatarImgFailed] = useState(false);
   const fullName =
     `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim() ||
     profile?.username ||
     user?.email?.split('@')[0] ||
     'Sound It Member';
+  const avatarInitials =
+    fullName
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() || '')
+      .join('') || 'S';
+  useEffect(() => {
+    setAvatarImgFailed(false);
+  }, [profile?.avatar_url]);
   const usernameHandle = profile?.username
     ? `@${profile.username.replace(/^@/, '')}`
     : `@${(profile?.first_name || user?.email?.split('@')[0] || 'soundit').toLowerCase().replace(/\s+/g, '')}_`;
@@ -334,13 +344,13 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
         className="fixed top-0 left-0 right-0 z-40 safe-area-pt transition-colors"
         style={{
           background: isDark
-            ? `rgba(2, 11, 0, ${0.88 + headerOpacity * 0.1})`
-            : `rgba(255, 255, 255, ${0.92 + headerOpacity * 0.06})`,
+            ? `rgba(6, 13, 6, ${0.88 + headerOpacity * 0.1})`
+            : `rgba(244, 246, 240, ${0.92 + headerOpacity * 0.06})`,
           backdropFilter: 'blur(20px) saturate(160%)',
           WebkitBackdropFilter: 'blur(20px) saturate(160%)',
           borderBottom: isDark
-            ? `1px solid rgba(255,255,255,${0.06 + headerOpacity * 0.05})`
-            : `1px solid rgba(0,0,0,${0.06 + headerOpacity * 0.04})`,
+            ? `1px solid rgba(212, 230, 0, ${0.08 + headerOpacity * 0.06})`
+            : `1px solid rgba(6, 13, 6, ${0.08 + headerOpacity * 0.04})`,
         }}
       >
         <div className="flex items-center gap-2.5 px-4 py-2">
@@ -363,16 +373,17 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
             />
           </Link>
 
-          {/* Right: 1. Search icon, 2. Notification bell, 3. User profile avatar */}
+          {/* Right: Search icon (hidden on Home where inline bar lives), Notification bell, User profile avatar */}
           <div className="ml-auto flex items-center gap-2">
-            {/* 1. Search Icon */}
-            <button
-              onClick={() => setShowSearchModal(true)}
-              aria-label="Search"
-              className="w-9 h-9 rounded-full bg-black/5 dark:bg-white/5 border border-black/8 dark:border-white/10 flex items-center justify-center text-[#020b00] dark:text-gray-200 hover:text-black dark:hover:text-white active:scale-90 transition-transform"
-            >
-              <Search className="w-[18px] h-[18px]" />
-            </button>
+            {location.pathname !== '/' && location.pathname !== '/home' && (
+              <button
+                onClick={() => setShowSearchModal(true)}
+                aria-label="Search"
+                className="w-9 h-9 rounded-full bg-black/5 dark:bg-[#142014] border border-black/8 dark:border-[#D4E600]/[0.14] flex items-center justify-center text-[#020b00] dark:text-gray-200 hover:text-black dark:hover:text-white active:scale-90 transition-transform"
+              >
+                <Search className="w-[18px] h-[18px]" />
+              </button>
+            )}
 
             {/* 2. Notification Bell (Full Page Navigation) */}
             <NotificationBell mobile />
@@ -388,10 +399,10 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
               style={{ width: '36px', height: '36px', minWidth: '36px', minHeight: '36px', maxWidth: '36px', maxHeight: '36px' }}
             >
               <div
-                className="w-full h-full rounded-full border-[1.5px] border-[#d3da0c] p-[1.5px] bg-[#020b00] overflow-hidden flex items-center justify-center"
+                className="w-full h-full rounded-full border-[1.5px] border-[#060D06] dark:border-[#D4E600] p-[1.5px] bg-[#EBF0DC] dark:bg-[#142014] overflow-hidden flex items-center justify-center"
                 style={{ width: '36px', height: '36px', boxSizing: 'border-box' }}
               >
-                {profile?.avatar_url ? (
+                {profile?.avatar_url && !avatarImgFailed ? (
                   <img
                     src={profile.avatar_url}
                     alt={fullName}
@@ -410,16 +421,12 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
                       display: 'block',
                       flexShrink: 0,
                     }}
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = '/default-avatar.png';
-                    }}
+                    onError={() => setAvatarImgFailed(true)}
                   />
                 ) : (
-                  <img
-                    src="/default-avatar.png"
-                    alt={fullName || 'User'}
-                    className="w-full h-full rounded-full object-cover"
-                  />
+                  <span className="w-full h-full rounded-full bg-[#EBF0DC] dark:bg-[#142014] text-[#060D06] dark:text-[#D4E600] text-xs font-extrabold flex items-center justify-center select-none">
+                    {avatarInitials}
+                  </span>
                 )}
               </div>
             </button>
@@ -446,37 +453,37 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: -20, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-[#0a1408] border border-white/15 rounded-2xl p-4 shadow-2xl mt-2"
+              className="bg-white dark:bg-[#0a1408] border border-black/10 dark:border-white/15 rounded-2xl p-4 shadow-2xl mt-2"
             >
               <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
                 <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-gray-500 dark:text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     autoFocus
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search events, artists, venues, businesses..."
-                    className="w-full pl-10 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#d3da0c]"
+                    placeholder={t('events.searchPlaceholder', 'Search events, artists, venues, businesses...')}
+                    className="w-full pl-10 pr-4 py-2.5 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl text-sm text-[#020b00] dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:border-[#233818] dark:focus:border-[#d3da0c]"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowSearchModal(false)}
-                  className="p-2.5 text-gray-400 hover:text-white"
+                  className="p-2.5 text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </form>
               <div className="mt-3 flex flex-wrap gap-2">
-                {['Afrobeats', 'Amapiano', 'DJs', 'Venues', 'Vendors', 'This Weekend'].map((tag) => (
+                {['Afrobeats', 'Amapiano', 'DJs', 'Venues', 'This Weekend'].map((tag) => (
                   <button
                     key={tag}
                     onClick={() => {
                       setShowSearchModal(false);
                       navigate(`/events?search=${encodeURIComponent(tag)}`);
                     }}
-                    className="px-3 py-1 rounded-full bg-white/5 hover:bg-[#d3da0c]/20 border border-white/10 text-xs text-gray-300 hover:text-[#d3da0c] transition-colors"
+                    className="px-3 py-1 rounded-full bg-black/5 dark:bg-white/5 hover:bg-[#d3da0c]/20 border border-black/10 dark:border-[#D4E600]/[0.14] text-xs text-gray-700 dark:text-gray-300 hover:text-[#233818] dark:hover:text-[#d3da0c] transition-colors"
                   >
                     {tag}
                   </button>
@@ -495,7 +502,7 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[110]"
+              className="fixed inset-0 bg-[rgba(6,13,6,0.35)] dark:bg-black/75 backdrop-blur-sm z-[110]"
               onClick={() => setShowDrawer(false)}
             />
             <motion.div
@@ -504,7 +511,7 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-              className="fixed right-0 top-0 bottom-0 w-[86vw] max-w-[21.25rem] bg-white dark:bg-[#070e05] border-l border-black/10 dark:border-white/10 z-[120] safe-area-pt shadow-2xl text-[#020b00] dark:text-white flex flex-col"
+              className="fixed right-0 top-0 bottom-0 w-[86vw] max-w-[21.25rem] bg-[#F4F6F0] dark:bg-[#0D160D] border-l border-[rgba(6,13,6,0.10)] dark:border-[#D4E600]/[0.14] z-[120] safe-area-pt shadow-2xl text-[#060D06] dark:text-white flex flex-col"
             >
               <div className="flex flex-col h-full px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
                 {/* Close button at top right of card */}
@@ -528,17 +535,17 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
                       navigate('/login');
                     }
                   }}
-                  className="flex items-center gap-3.5 mt-1 mb-4 pb-4 border-b border-black/10 dark:border-white/10 cursor-pointer group"
+                  className="flex items-center gap-3.5 mt-1 mb-4 pb-4 border-b border-black/10 dark:border-[#D4E600]/[0.14] cursor-pointer group"
                 >
                   <div
                     className="relative shrink-0 rounded-full overflow-hidden flex items-center justify-center"
                     style={{ width: '56px', height: '56px', minWidth: '56px', minHeight: '56px', maxWidth: '56px', maxHeight: '56px' }}
                   >
                     <div
-                      className="rounded-full border-2 border-[#d3da0c] p-[2px] bg-[#020b00] overflow-hidden flex items-center justify-center"
+                      className="rounded-full border-[1.5px] border-[#060D06] dark:border-[#D4E600] p-[2px] bg-[#EBF0DC] dark:bg-[#142014] overflow-hidden flex items-center justify-center"
                       style={{ width: '56px', height: '56px', minWidth: '56px', minHeight: '56px', maxWidth: '56px', maxHeight: '56px', boxSizing: 'border-box' }}
                     >
-                      {profile?.avatar_url ? (
+                      {profile?.avatar_url && !avatarImgFailed ? (
                         <img
                           src={profile.avatar_url}
                           alt={fullName}
@@ -557,43 +564,39 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
                             display: 'block',
                             flexShrink: 0,
                           }}
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = '/default-avatar.png';
-                          }}
+                          onError={() => setAvatarImgFailed(true)}
                         />
                       ) : (
-                        <img
-                          src="/default-avatar.png"
-                          alt={fullName || 'User'}
-                          className="w-full h-full rounded-full object-cover"
-                        />
+                        <span className="w-full h-full rounded-full bg-[#EBF0DC] dark:bg-[#142014] text-[#060D06] dark:text-[#D4E600] text-lg font-extrabold flex items-center justify-center select-none">
+                          {avatarInitials}
+                        </span>
                       )}
                     </div>
                   </div>
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <p className="text-[#020b00] dark:text-white font-bold text-base truncate group-hover:text-[#9fa505] dark:group-hover:text-[#d3da0c] transition-colors">
-                        {isAuthenticated ? fullName : 'Guest User'}
+                      <p className="text-[#060D06] dark:text-white font-bold text-base truncate group-hover:text-[#233818] dark:group-hover:text-[#D4E600] transition-colors">
+                        {isAuthenticated ? fullName : t('nav.guestUser', 'Guest User')}
                       </p>
                       {isAuthenticated && isVerified && (
                         <VerificationBadge size="sm" className="shrink-0" />
                       )}
                     </div>
-                    <p className="text-gray-500 dark:text-gray-400 text-xs truncate mt-0.5">
-                      {isAuthenticated ? usernameHandle : 'Tap to sign in or create account'}
+                    <p className="text-[#4A554A] dark:text-[#9AA89A] text-xs truncate mt-0.5">
+                      {isAuthenticated ? usernameHandle : t('nav.tapToSignIn', 'Tap to sign in or create account')}
                     </p>
                     {isAuthenticated && (
-                      <div className="flex items-center gap-1.5 mt-1 text-[0.6875rem] text-gray-600 dark:text-gray-300 font-medium">
+                      <div className="flex items-center gap-1.5 mt-1 text-[0.6875rem] text-[#233818] dark:text-[#D4DDD4] font-medium">
                         <span>{roleSubtitle}</span>
-                        <Headphones className="w-3.5 h-3.5 text-[#9fa505] dark:text-[#d3da0c]" />
+                        <Headphones className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600]" />
                       </div>
                     )}
                   </div>
                 </div>
 
                 {/* Menu Items List */}
-                <div className="flex-1 overflow-y-auto -mx-2 px-2 divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                <div className="flex-1 overflow-y-auto -mx-2 px-2 divide-y divide-[rgba(6,13,6,0.08)] dark:divide-[#D4E600]/[0.10]">
                   {profileMenuItems.map((item) => {
                     const Icon = item.icon;
                     return (
@@ -604,21 +607,21 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
                           item.onClick();
                           setShowDrawer(false);
                         }}
-                        className="w-full flex items-center justify-between py-3 px-2 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors group text-left"
+                        className="w-full flex items-center justify-between py-3 px-2.5 rounded-xl hover:bg-[#EBF0DC] active:bg-[#EBF0DC] dark:hover:bg-[#142014] transition-colors group text-left"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <Icon className="w-[18px] h-[18px] text-[#8a8f04] dark:text-[#d3da0c] shrink-0" />
-                          <span className="text-sm font-medium text-[#020b00] dark:text-gray-100 group-hover:text-black dark:group-hover:text-white truncate">
+                          <Icon className="w-[18px] h-[18px] text-[#233818] dark:text-[#D4E600] shrink-0" />
+                          <span className="text-sm font-medium text-[#060D06] dark:text-[#D4DDD4] group-hover:font-bold group-hover:text-[#060D06] dark:group-hover:text-white truncate">
                             {item.label}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           {(item as any).badge && (
-                            <span className="text-xs font-bold text-[#8a8f04] dark:text-[#d3da0c]">
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#EBF0DC] dark:bg-[#142014] text-[#233818] dark:text-[#D4E600]">
                               {(item as any).badge}
                             </span>
                           )}
-                          <ChevronRight className="w-4 h-4 text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-gray-300" />
+                          <ChevronRight className="w-4 h-4 text-[#4A554A] dark:text-[#9AA89A] group-hover:text-[#233818] dark:group-hover:text-white" />
                         </div>
                       </button>
                     );
@@ -626,7 +629,7 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
                 </div>
 
                 {/* Log Out Footer (Always visible in Profile Menu) */}
-                <div className="pt-3 mt-2 border-t border-black/10 dark:border-white/10 space-y-2">
+                <div className="pt-3 mt-2 border-t border-black/10 dark:border-[#D4E600]/[0.14] space-y-2">
                   {!isAuthenticated && (
                     <button
                       onClick={() => {
@@ -635,7 +638,7 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
                       }}
                       className="w-full flex items-center justify-center py-2.5 px-3 rounded-xl bg-[#d3da0c] text-black text-xs font-extrabold transition-opacity hover:opacity-90"
                     >
-                      Sign In / Switch Account
+                      {t('nav.signInSwitchAccount', 'Sign In / Switch Account')}
                     </button>
                   )}
                   <button
@@ -678,7 +681,7 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="bottom-sheet-content bg-white dark:bg-[#111111] text-[#020b00] dark:text-white border-t border-black/8 dark:border-white/10"
+              className="bottom-sheet-content bg-white dark:bg-[#111111] text-[#020b00] dark:text-white border-t border-black/8 dark:border-[#D4E600]/[0.14]"
             >
               <div className="bottom-sheet-handle bg-black/20 dark:bg-white/20" />
               <div className="flex items-center justify-between mb-4">
@@ -698,13 +701,13 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
                   <button
                     key={city.id}
                     onClick={() => handleCitySelect(city.id)}
-                    className={`px-3 py-3 rounded-xl text-sm font-medium transition-colors touch-feedback ${
+                    className={`px-3 py-3 rounded-xl text-sm font-medium whitespace-nowrap truncate transition-colors touch-feedback ${
                       selectedCity === city.id
                         ? 'bg-[#d3da0c] text-black font-semibold'
-                        : 'bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-black/10 dark:hover:bg-white/10'
+                        : 'bg-black/5 dark:bg-white/5 border border-black/5 dark:border-[#D4E600]/[0.14] text-gray-700 dark:text-gray-300 hover:bg-black/10 dark:hover:bg-white/10'
                     }`}
                   >
-                    {city.id === 'all' ? 'All Cities' : city.name.split(' ')[0]}
+                    {city.id === 'all' ? t('events.allCities', 'All Cities') : city.name.split(' ')[0]}
                   </button>
                 ))}
               </div>

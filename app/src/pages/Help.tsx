@@ -247,35 +247,35 @@ const Help = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-[#000000]">
+    <div className="min-h-dvh w-full max-w-full min-w-0 overflow-x-clip bg-white dark:bg-[#000000] text-[#020b00] dark:text-white">
       {/* Hero Section */}
       <section className="relative py-16 md:py-24 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-[#d3da0c]/5 to-transparent" />
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[min(92vw,50rem)] h-[400px] bg-[#d3da0c]/10 rounded-full blur-[150px]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#d3da0c]/10 dark:from-[#d3da0c]/5 to-transparent" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[min(92vw,50rem)] h-[400px] bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 rounded-full blur-[150px] pointer-events-none" />
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#d3da0c]/10 border border-[#d3da0c]/20 mb-6">
-              <HelpCircle className="w-4 h-4 text-[#d3da0c]" />
-              <span className="text-sm text-[#d3da0c] font-medium">{t('help.helpCenter')}</span>
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#d3da0c]/20 dark:bg-[#d3da0c]/10 border border-[#233818]/25 dark:border-[#d3da0c]/20 mb-6">
+              <HelpCircle className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
+              <span className="text-sm text-[#233818] dark:text-[#d3da0c] font-medium">{t('help.helpCenter')}</span>
             </div>
 
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-display font-bold text-white mb-4">
-              {t('help.heroTitle')} <span className="text-[#d3da0c]">{t('help.heroHighlight')}</span>
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-display font-bold text-[#020b00] dark:text-white mb-4">
+              {t('help.heroTitle')} <span className="text-[#233818] dark:text-[#d3da0c]">{t('help.heroHighlight')}</span>
             </h1>
 
-            <p className="text-gray-400 text-lg mb-8 max-w-2xl mx-auto">
+            <p className="text-gray-600 dark:text-gray-400 text-lg mb-8 max-w-2xl mx-auto">
               {t('help.subtitle')}
             </p>
 
             <div className="relative max-w-xl mx-auto">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 dark:text-gray-400" />
               <Input
                 type="text"
                 placeholder={t('help.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-12 pr-4 py-6 bg-white/5 border-white/10 text-white placeholder:text-gray-500 rounded-xl text-lg"
+                className="w-full pl-12 pr-4 py-6 bg-neutral-100 dark:bg-white/5 border-black/10 dark:border-white/10 text-[#020b00] dark:text-white placeholder:text-gray-500 rounded-xl text-lg"
               />
             </div>
           </motion.div>
@@ -289,7 +289,7 @@ const Help = () => {
             {quickLinks.map((link) => (
               <motion.div key={link.title} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                 <Card
-                  className="glass cursor-pointer hover:border-[#d3da0c]/30 transition-all"
+                  className="glass cursor-pointer hover:border-[#d3da0c]/40 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-all"
                   onClick={() => {
                     if (link.action === 'scroll' && link.target) {
                       scrollToSection(link.target);
@@ -299,10 +299,10 @@ const Help = () => {
                   }}
                 >
                   <CardContent className="p-4 flex flex-col items-center text-center">
-                    <div className="w-10 h-10 rounded-xl bg-[#d3da0c]/10 flex items-center justify-center mb-3">
-                      <link.icon className="w-5 h-5 text-[#d3da0c]" />
+                    <div className="w-10 h-10 rounded-xl bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center mb-3">
+                      <link.icon className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
                     </div>
-                    <span className="text-white font-medium text-sm">{link.title}</span>
+                    <span className="text-[#020b00] dark:text-white font-medium text-sm">{link.title}</span>
                   </CardContent>
                 </Card>
               </motion.div>
@@ -325,13 +325,13 @@ const Help = () => {
                 transition={{ duration: 0.5, delay: index * 0.05 }}
               >
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg bg-[#d3da0c]/10 flex items-center justify-center shrink-0">
-                    <section.icon className="w-5 h-5 text-[#d3da0c]" />
+                  <div className="w-10 h-10 rounded-lg bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center shrink-0">
+                    <section.icon className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
                   </div>
-                  <h2 className="text-xl font-semibold text-white">{section.title}</h2>
+                  <h2 className="text-xl font-semibold text-[#020b00] dark:text-white">{section.title}</h2>
                 </div>
                 <div
-                  className="pl-13 prose prose-invert prose-gray max-w-none prose-p:text-gray-400 prose-p:leading-relaxed prose-p:mb-4 prose-strong:text-white prose-ul:text-gray-400 prose-ul:space-y-2 prose-li:marker:text-[#d3da0c]"
+                  className="pl-13 prose dark:prose-invert prose-gray max-w-none prose-p:text-gray-700 dark:prose-p:text-gray-400 prose-p:leading-relaxed prose-p:mb-4 prose-strong:text-[#020b00] dark:prose-strong:text-white prose-ul:text-gray-700 dark:prose-ul:text-gray-400 prose-ul:space-y-2 prose-li:marker:text-[#233818] dark:prose-li:marker:text-[#d3da0c]"
                   dangerouslySetInnerHTML={{ __html: section.content }}
                 />
               </motion.div>
@@ -341,7 +341,7 @@ const Help = () => {
       </section>
 
       {/* Category Tabs */}
-      <section className="py-8 border-t border-white/5">
+      <section className="py-8 border-t border-black/10 dark:border-white/5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap gap-2 justify-center">
             {categories.map((cat) => (
@@ -350,7 +350,7 @@ const Help = () => {
                 onClick={() => setActiveCategory(cat.id)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${activeCategory === cat.id
                     ? 'bg-[#d3da0c] text-black'
-                    : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
+                    : 'bg-black/5 dark:bg-white/5 text-gray-600 dark:text-gray-400 hover:bg-black/10 dark:hover:bg-white/10 hover:text-[#020b00] dark:hover:text-white'
                   }`}
               >
                 <cat.icon className="w-4 h-4" />
@@ -366,8 +366,8 @@ const Help = () => {
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div variants={containerVariants} initial="hidden" whileInView="visible" viewport={{ once: true }}>
             <div className="text-center mb-8">
-              <h2 className="text-2xl font-display font-bold text-white mb-2">{t('help.faqTitle')}</h2>
-              <p className="text-gray-400">{t('help.faqSubtitle')}</p>
+              <h2 className="text-2xl font-display font-bold text-[#020b00] dark:text-white mb-2">{t('help.faqTitle')}</h2>
+              <p className="text-gray-600 dark:text-gray-400">{t('help.faqSubtitle')}</p>
             </div>
             <Accordion type="single" collapsible className="space-y-4">
               <AnimatePresence mode="wait">
@@ -383,16 +383,16 @@ const Help = () => {
                       value={faq.id}
                       className="glass rounded-xl border-0 overflow-hidden"
                     >
-                      <AccordionTrigger className="px-6 py-4 text-left text-white hover:text-[#d3da0c] hover:no-underline [&[data-state=open]]:text-[#d3da0c]">
+                      <AccordionTrigger className="px-6 py-4 text-left text-[#020b00] dark:text-white hover:text-[#233818] dark:hover:text-[#d3da0c] hover:no-underline [&[data-state=open]]:text-[#233818] dark:[&[data-state=open]]:text-[#d3da0c]">
                         <span className="flex items-center gap-3">
-                          <span className="w-8 h-8 rounded-lg bg-[#d3da0c]/10 flex items-center justify-center shrink-0">
-                            <HelpCircle className="w-4 h-4 text-[#d3da0c]" />
+                          <span className="w-8 h-8 rounded-lg bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center shrink-0">
+                            <HelpCircle className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
                           </span>
                           <span className="font-medium">{faq.question}</span>
                         </span>
                       </AccordionTrigger>
                       <AccordionContent className="px-6 pb-4">
-                        <div className="pl-11 text-gray-400 leading-relaxed">
+                        <div className="pl-11 text-gray-600 dark:text-gray-400 leading-relaxed">
                           {faq.answer}
                         </div>
                       </AccordionContent>
@@ -405,11 +405,11 @@ const Help = () => {
             {filteredFaqs.length === 0 && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-12">
                 <AlertCircle className="w-12 h-12 text-gray-500 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-white mb-2">{t('help.noResults')}</h3>
-                <p className="text-gray-400">{t('help.adjustSearch')}</p>
+                <h3 className="text-lg font-medium text-[#020b00] dark:text-white mb-2">{t('help.noResults')}</h3>
+                <p className="text-gray-600 dark:text-gray-400">{t('help.adjustSearch')}</p>
                 <Button
                   variant="outline"
-                  className="mt-4 border-[#d3da0c]/30 text-[#d3da0c]"
+                  className="mt-4 border-[#233818]/30 dark:border-[#233818]/25 dark:border-[#D4E600]/30 text-[#233818] dark:text-[#d3da0c]"
                   onClick={() => {
                     setSearchQuery('');
                     setActiveCategory('all');
@@ -424,7 +424,7 @@ const Help = () => {
       </section>
 
       {/* Contact Support Section */}
-      <section id="contact" className="py-16 md:py-24 bg-white/[0.02]">
+      <section id="contact" className="py-16 md:py-24 bg-black/[0.02] dark:bg-white/[0.02]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -433,47 +433,47 @@ const Help = () => {
             transition={{ duration: 0.6 }}
           >
             <div className="text-center mb-12">
-              <h2 className="text-2xl md:text-3xl font-display font-bold text-white mb-4">
+              <h2 className="text-2xl md:text-3xl font-display font-bold text-[#020b00] dark:text-white mb-4">
                 {t('help.stillNeedHelp')}
               </h2>
-              <p className="text-gray-400">{t('help.supportTeam')}</p>
+              <p className="text-gray-600 dark:text-gray-400">{t('help.supportTeam')}</p>
             </div>
 
             <Card className="glass">
               <CardContent className="p-8">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                   <div className="flex flex-col items-center text-center">
-                    <div className="w-14 h-14 rounded-2xl bg-[#d3da0c]/10 flex items-center justify-center mb-4">
-                      <Mail className="w-6 h-6 text-[#d3da0c]" />
+                    <div className="w-14 h-14 rounded-2xl bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center mb-4">
+                      <Mail className="w-6 h-6 text-[#233818] dark:text-[#d3da0c]" />
                     </div>
-                    <h3 className="text-white font-semibold mb-2">{t('help.emailSupport')}</h3>
-                    <a href="mailto:support@sounditent.com" className="text-[#d3da0c] hover:underline">
+                    <h3 className="text-[#020b00] dark:text-white font-semibold mb-2">{t('help.emailSupport')}</h3>
+                    <a href="mailto:support@sounditent.com" className="text-[#233818] dark:text-[#d3da0c] hover:underline font-medium">
                       support@sounditent.com
                     </a>
                     <p className="text-gray-500 text-sm mt-2">{t('help.avgResponse')}</p>
                   </div>
 
                   <div className="flex flex-col items-center text-center">
-                    <div className="w-14 h-14 rounded-2xl bg-[#d3da0c]/10 flex items-center justify-center mb-4">
-                      <MessageCircle className="w-6 h-6 text-[#d3da0c]" />
+                    <div className="w-14 h-14 rounded-2xl bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center mb-4">
+                      <MessageCircle className="w-6 h-6 text-[#233818] dark:text-[#d3da0c]" />
                     </div>
-                    <h3 className="text-white font-semibold mb-2">{t('help.weChatSupport')}</h3>
-                    <p className="text-[#d3da0c]">@soundit_ent</p>
+                    <h3 className="text-[#020b00] dark:text-white font-semibold mb-2">{t('help.weChatSupport')}</h3>
+                    <p className="text-[#233818] dark:text-[#d3da0c] font-medium">@soundit_ent</p>
                     <p className="text-gray-500 text-sm mt-2">{t('help.addOnWeChat')}</p>
                   </div>
 
                   <div className="flex flex-col items-center text-center">
-                    <div className="w-14 h-14 rounded-2xl bg-[#d3da0c]/10 flex items-center justify-center mb-4">
-                      <Clock className="w-6 h-6 text-[#d3da0c]" />
+                    <div className="w-14 h-14 rounded-2xl bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center mb-4">
+                      <Clock className="w-6 h-6 text-[#233818] dark:text-[#d3da0c]" />
                     </div>
-                    <h3 className="text-white font-semibold mb-2">{t('help.supportHours')}</h3>
-                    <p className="text-gray-400">{t('help.supportHoursValue')}</p>
+                    <h3 className="text-[#020b00] dark:text-white font-semibold mb-2">{t('help.supportHours')}</h3>
+                    <p className="text-gray-600 dark:text-gray-400">{t('help.supportHoursValue')}</p>
                     <p className="text-gray-500 text-sm mt-2">{t('help.timezone')}</p>
                   </div>
                 </div>
 
-                <div className="mt-8 pt-8 border-t border-white/10 text-center">
-                  <p className="text-gray-400 text-sm">{t('help.urgentIssues')}</p>
+                <div className="mt-8 pt-8 border-t border-black/10 dark:border-white/10 text-center">
+                  <p className="text-gray-600 dark:text-gray-400 text-sm">{t('help.urgentIssues')}</p>
                 </div>
               </CardContent>
             </Card>

@@ -80,16 +80,16 @@ const TableBookings = () => {
 
   const statusChip = (status: string) => {
     switch (status) {
-      case 'approved': return 'bg-green-500/15 text-green-400 border-green-500/30';
-      case 'pending': return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
-      case 'rejected': return 'bg-red-500/15 text-red-400 border-red-500/30';
-      case 'used': return 'bg-gray-500/15 text-gray-400 border-gray-500/30';
-      default: return 'bg-white/5 text-gray-400 border-white/10';
+      case 'approved': return 'bg-green-500/15 text-green-700 dark:text-green-400 border-green-500/30';
+      case 'pending': return 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30';
+      case 'rejected': return 'bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30';
+      case 'used': return 'bg-gray-500/15 text-gray-600 dark:text-gray-400 border-gray-500/30';
+      default: return 'bg-black/5 dark:bg-white/5 text-gray-600 dark:text-gray-400 border-black/10 dark:border-white/10';
     }
   };
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#020b00] text-[#020b00] dark:text-white pb-28 transition-colors duration-200">
+    <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pb-28 transition-colors duration-200">
       <section className="sticky top-20 lg:top-24 z-30 bg-white/95 dark:bg-[#020b00]/95 backdrop-blur-md border-b border-black/8 dark:border-white/5 transition-colors">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-2">
           <button onClick={() => navigate(-1)} aria-label={t('kit.common.back')} className="w-11 h-11 -ml-2 rounded-full flex items-center justify-center text-[#020b00] dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
@@ -162,7 +162,7 @@ const TableBookings = () => {
             {/* Upgrade request status */}
             {o.upgrade_request && o.upgrade_status !== 'none' && (
               <div className={`mx-4 mb-3 rounded-xl p-3 border text-xs ${
-                o.upgrade_status === 'approved' ? 'bg-[#d3da0c]/15 border-[#d3da0c]/30'
+                o.upgrade_status === 'approved' ? 'bg-[#d3da0c]/15 border-[#233818]/25 dark:border-[#D4E600]/30'
                 : o.upgrade_status === 'declined' ? 'bg-red-500/10 border-red-500/30'
                 : 'bg-amber-500/10 border-amber-500/30'}`}>
                 <div className="flex items-center gap-1.5 mb-1">
