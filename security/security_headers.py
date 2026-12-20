@@ -29,12 +29,12 @@ class SecurityHeaders:
         # Content Security Policy - strict
         "Content-Security-Policy": (
             "default-src 'self' capacitor: http: https:; "
-            "script-src 'self' 'unsafe-inline' https://js.stripe.com https://yoopay.cn https://accounts.google.com https://accounts.google.com/gsi/client https://apis.google.com https://challenges.cloudflare.com; "
+            "script-src 'self' 'unsafe-inline' https://js.stripe.com https://yoopay.cn https://www.paypal.com https://www.sandbox.paypal.com https://*.paypal.com https://*.paypalobjects.com https://accounts.google.com https://accounts.google.com/gsi/client https://apis.google.com https://challenges.cloudflare.com; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             "img-src 'self' data: https: http: blob:; "
             "font-src 'self' data: https://fonts.gstatic.com; "
             "connect-src 'self' https: wss: capacitor: http:; "
-            "frame-src https://js.stripe.com https://yoopay.cn https://accounts.google.com https://challenges.cloudflare.com; "
+            "frame-src https://js.stripe.com https://yoopay.cn https://www.paypal.com https://www.sandbox.paypal.com https://*.paypal.com https://*.paypalobjects.com https://accounts.google.com https://challenges.cloudflare.com; "
             "object-src 'none'; "
             "base-uri 'self'; "
             "form-action 'self';"
@@ -49,7 +49,7 @@ class SecurityHeaders:
         # Permissions Policy
         "Permissions-Policy": (
             "accelerometer=(), "
-            "camera=(), "
+            "camera=(self), "
             "geolocation=(self), "
             "gyroscope=(), "
             "magnetometer=(), "

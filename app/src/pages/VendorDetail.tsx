@@ -284,7 +284,7 @@ export default function VendorDetail() {
                     <div key={product.id} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-xl p-4 flex gap-4 shadow-xs dark:shadow-none">
                       <div className="w-20 h-20 rounded-lg bg-neutral-100 dark:bg-gray-800 flex-shrink-0 overflow-hidden">
                         {product.image_url ? (
-                          <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
+                          <img src={product.image_url} alt={product.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
                             <Store className="w-8 h-8 text-gray-400 dark:text-white/20" />

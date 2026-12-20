@@ -35,7 +35,7 @@ self.addEventListener('pushsubscriptionchange', (event) => {
 // Sound It - Service Worker for Push Notifications & PWA Cache
 // Must be at the root scope: /service-worker.js
 
-const CACHE_NAME = 'soundit-v57';
+const CACHE_NAME = 'soundit-v68';
 const FOREIGN_BRAND_RE = /\b(ladida+a?|deck\s*salone)\b|com\.ladidaa\.app/i;
 const urlsToCache = [
   '/',
@@ -44,6 +44,7 @@ const urlsToCache = [
   '/logo-light.png',
   '/intro_drum.png',
   '/intro_sound.png',
+  '/images/holiday/splash_christmas_base.png',
   '/santa_hat.png',
   '/snowdrift_bottom.png',
   '/logo-platform.png',

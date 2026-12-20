@@ -1,8 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { Calendar, MapPin, Clock, Users, ArrowLeft, ArrowRight, Share2, Heart, X, ShoppingCart, Check, Upload, Ticket, MessageCircle, Copy, Eye, EyeOff, Mail, Lock, UserPlus, LogIn, Store, AlertCircle, Smartphone, Camera, ExternalLink, Images, Download, Cloud, QrCode } from 'lucide-react';
+import { Calendar, MapPin, Clock, Users, ArrowLeft, ArrowRight, Share2, Heart, X, ShoppingCart, Check, Upload, Ticket, MessageCircle, Copy, Eye, EyeOff, Mail, Lock, UserPlus, LogIn, Store, AlertCircle, Smartphone, Camera, ExternalLink, Images, Download, Cloud, QrCode, Minus, Plus } from 'lucide-react';
 import MobileQrPayment from '@/components/MobileQrPayment';
+import PayPalCardCheckout, { fetchPayPalPublicConfig, type PayPalPublicConfig } from '@/components/PayPalCardCheckout';
+import { AlipayTileIcon, InternationalCardLogosStrip, WeChatPayTileIcon } from '@/components/PaymentBrandLogos';
 import EventShareQrCardModal from '@/components/EventShareQrCardModal';
 import { toast } from 'sonner';
 import { useEventStore } from '@/store/eventStore';
@@ -13,7 +16,7 @@ import TableBooking from '@/components/TableBooking';
 import UniversalShareModal from '@/components/ui/UniversalShareModal';
 import { triggerNativeShare, type NativeShareItem } from '@/lib/nativeShare';
 import { API_BASE_URL } from '@/config/api';
-import { WEB_ORIGIN } from '@/lib/appUrl';
+import { WEB_ORIGIN, getMediaUrl } from '@/lib/appUrl';
 import { Analytics } from '@/lib/analytics';
 import { trackActivity } from '@/lib/activityTracker';
 import { slugify, getEntitySlug } from '@/lib/slug';
@@ -33,7 +36,6 @@ export default function EventDetail() {
   // Ticket order flow
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
-  const [showQuantityModal, setShowQuantityModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [selectedTierId, setSelectedTierId] = useState<string | null>(null);
   const [payerName, setPayerName] = useState('');
@@ -51,6 +53,9 @@ export default function EventDetail() {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   // One-tap payment confirmation flow (buyer returns from Alipay/WeChat app)
   const [buyerConfirmed, setBuyerConfirmed] = useState(false);
+  const [ticketPayMethod, setTicketPayMethod] = useState<'qr' | 'card'>('qr');
+  const [cnyWallet, setCnyWallet] = useState<'wechat' | 'alipay'>('wechat');
+  const [paypalCfg, setPaypalCfg] = useState<PayPalPublicConfig | null>(null);
   const [payReturnPrompt, setPayReturnPrompt] = useState(false);
   const [resumePrompt, setResumePrompt] = useState(false);
   const [showMapModal, setShowMapModal] = useState(false);
@@ -290,6 +295,32 @@ export default function EventDetail() {
       .catch(() => {});
   }, [profile, id]);
 
+  useEffect(() => {
+    if (!showQrModal) return;
+    fetchPayPalPublicConfig()
+      .then((cfg) => setPaypalCfg(cfg))
+      .catch(() => {});
+  }, [showQrModal]);
+
+  useEffect(() => {
+    const onPayPalCaptured = (e: Event) => {
+      const detail = (e as CustomEvent<any>).detail;
+      if (!detail || detail.entity_type !== 'ticket_order') return;
+      if (id && String(detail.entity_id) !== String(id)) return;
+      setRecentOrder({
+        status: 'approved',
+        ticket_qr: detail.ticket_qr,
+        ticket_code: detail.ticket_code,
+      });
+      setShowQrModal(false);
+      setShowSuccessModal(true);
+      setBuyerConfirmed(false);
+      if (id) fetchEventById(id);
+    };
+    window.addEventListener('soundit:paypal-captured', onPayPalCaptured);
+    return () => window.removeEventListener('soundit:paypal-captured', onPayPalCaptured);
+  }, [id, fetchEventById]);
+
   if (isLoading) {
     return (
       <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] flex items-center justify-center transition-colors">
@@ -453,7 +484,15 @@ export default function EventDetail() {
       ].filter(Boolean) as string[],
       metadata: { tier_id: selectedTierId },
     });
-    setShowQuantityModal(true);
+    const tier = currentEvent?.ticket_tiers?.find((t) => String(t.id) === selectedTierId);
+    const unitPrice = tier?.price ?? currentEvent?.ticket_price ?? 0;
+    if (unitPrice <= 0) {
+      setShowOrderModal(true);
+      return;
+    }
+    setTicketPayMethod('qr');
+    setCnyWallet(currentEvent.wechat_qr_url ? 'wechat' : 'alipay');
+    setShowQrModal(true);
   };
 
   const eventDateObj = new Date(currentEvent.start_date);
@@ -1174,75 +1213,11 @@ export default function EventDetail() {
         </div>
       </div>
 
-      {/* Quantity Selector Modal */}
-      {showQuantityModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
-          <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-[#D4E600]/[0.14] shadow-2xl text-[#020b00] dark:text-white">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('eventDetail.selectQuantity')}</h3>
-              <button onClick={() => setShowQuantityModal(false)} className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg"><X className="w-5 h-5 text-gray-500 dark:text-white" /></button>
-            </div>
-            {/* Tier info */}
-            {selectedTierId && currentEvent?.ticket_tiers?.length > 0 && (
-              <div className="mb-4 p-3 bg-neutral-50 dark:bg-[#142014] rounded-xl border border-black/5 dark:border-transparent">
-                <p className="text-[#020b00] dark:text-white font-medium">
-                  {currentEvent.ticket_tiers.find((t) => String(t.id) === selectedTierId)?.name}
-                </p>
-                <p className="text-[#020b00] dark:text-[#d3da0c] font-bold">
-                  {currentEvent.ticket_tiers.find((t) => String(t.id) === selectedTierId)?.currency || '¥'}
-                  {currentEvent.ticket_tiers.find((t) => String(t.id) === selectedTierId)?.price || 0}
-                  <span className="text-gray-500 dark:text-[#9AA89A] text-sm font-normal"> / {t('eventDetail.ticket')}</span>
-                </p>
-              </div>
-            )}
-            {!selectedTierId && (
-              <div className="mb-4 p-3 bg-neutral-50 dark:bg-[#142014] rounded-xl border border-black/5 dark:border-transparent">
-                <p className="text-[#020b00] dark:text-white font-medium">{t('eventDetail.standardTicket')}</p>
-                <p className="text-[#020b00] dark:text-[#d3da0c] font-bold">
-                  ¥{currentEvent?.ticket_price || 0}
-                  <span className="text-gray-500 dark:text-[#9AA89A] text-sm font-normal"> / {t('eventDetail.ticket')}</span>
-                </p>
-              </div>
-            )}
-            {/* Quantity */}
-            <div className="mb-4">
-              <label className="text-gray-600 dark:text-[#D4DDD4] text-sm block mb-2">{t('eventDetail.quantity')}</label>
-              <div className="flex items-center gap-3 justify-center">
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-[#142014] text-[#020b00] dark:text-white hover:bg-neutral-200 dark:hover:bg-white/10 text-xl font-bold transition-colors"
-                >-</button>
-                <span className="text-[#020b00] dark:text-white font-bold text-2xl w-12 text-center">{quantity}</span>
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => q + 1)}
-                  className="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-[#142014] text-[#020b00] dark:text-white hover:bg-neutral-200 dark:hover:bg-white/10 text-xl font-bold transition-colors"
-                >+</button>
-              </div>
-            </div>
-            {/* Total */}
-            <div className="mb-6 p-3 bg-[#d3da0c]/15 rounded-xl text-center border border-[#233818]/25 dark:border-[#D4E600]/30">
-              <p className="text-gray-600 dark:text-[#D4DDD4] text-sm">{t('eventDetail.total')}</p>
-              <p className="text-[#020b00] dark:text-[#d3da0c] text-2xl font-bold">
-                ¥{((currentEvent?.ticket_tiers?.find((t) => String(t.id) === selectedTierId)?.price ?? currentEvent?.ticket_price ?? 0) * quantity).toLocaleString()}
-              </p>
-            </div>
-            <button
-              onClick={() => { setShowQuantityModal(false); setShowQrModal(true); }}
-              className="w-full bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] py-3 rounded-xl font-semibold hover:opacity-90 transition-all shadow-md"
-            >
-              {t('eventDetail.proceedToPayment')}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* QR Modal — Compact Single-Screen Scan to Pay */}
+      {/* Unified Checkout Screen (CNY: WeChat / Alipay • USD: Visa / Mastercard / Amex / PayPal) */}
       {showQrModal && (() => {
         const selectedTier = currentEvent?.ticket_tiers?.find((tier) => String(tier.id) === selectedTierId);
         const unitPrice = selectedTier?.price ?? currentEvent?.ticket_price ?? 0;
-        const totalAmount = unitPrice * quantity;
+        const totalAmount = Number((unitPrice * quantity).toFixed(2));
         const rawTierName = (selectedTier?.name || '').trim();
         const lowerTierName = rawTierName.toLowerCase();
         const tierLabel = !rawTierName
@@ -1260,59 +1235,297 @@ export default function EventDetail() {
           : lowerTierName === 'general admission' || lowerTierName === 'ga'
           ? t('eventDetail.tierGeneral', 'General Admission')
           : rawTierName;
+
+        const maxQty = Math.min(20, Math.max(1, selectedTier?.max_per_order || 20));
+        const surchargeRate = paypalCfg?.ticket_surcharge_rate ?? 0.03;
+        const usdRate = paypalCfg?.cny_to_usd_rate || 0.14;
+        const intlFeeCny = ticketPayMethod === 'card' ? Number((totalAmount * surchargeRate).toFixed(2)) : 0;
+        const chargedCny = Number((totalAmount + intlFeeCny).toFixed(2));
+        const usdSubtotal = Math.max(0, totalAmount * usdRate).toFixed(2);
+        const usdFee = Math.max(0, intlFeeCny * usdRate).toFixed(2);
+        const usdTotal = Math.max(1.0, chargedCny * usdRate).toFixed(2);
+
         const summaryPill = quantity > 1
           ? `${quantity} × ${tierLabel} • ¥${totalAmount}`
           : `${tierLabel} • ¥${totalAmount}`;
-        return (
-          <div className="fixed inset-0 bg-black/65 dark:bg-[rgba(6,13,6,0.82)] backdrop-blur-sm flex items-center justify-center z-[80] p-3 sm:p-4">
-            <div className="bg-white dark:bg-[#0D160D] rounded-[24px] p-[18px] pb-[max(env(safe-area-inset-bottom,0px),14px)] max-w-[390px] w-full border border-black/10 dark:border-[#D4E600]/[0.16] max-h-[94dvh] overflow-y-auto shadow-2xl text-[#060D06] dark:text-white">
-              <div className="flex items-center justify-between gap-2 mb-3.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <h3 className="text-[19px] font-bold leading-tight text-[#060D06] dark:text-white whitespace-nowrap">
-                    {t('eventDetail.scanToPay', 'Scan to Pay')}
-                  </h3>
-                  <span className="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#EBF0DC] dark:bg-[#142014] border border-[#060D06]/15 dark:border-[#D4E600]/[0.35] text-[#233818] dark:text-[#D4E600] truncate">
-                    {summaryPill}
-                  </span>
+        const hasOrganizerWallets = !!(currentEvent.wechat_qr_url || currentEvent.alipay_qr_url);
+        const eventFlyer = currentEvent.flyer_image ? getMediaUrl(currentEvent.flyer_image) : '/hero-event.jpg';
+        const venueLine = [venuePrimary, venueSecondary].filter(Boolean).join(', ');
+
+        return createPortal(
+          <div className="fixed inset-0 z-[130] bg-[#F4F6F0] dark:bg-[#060D06] sm:bg-black/65 sm:dark:bg-[#060D06]/85 sm:backdrop-blur-md text-[#060D06] dark:text-white overflow-y-auto sm:flex sm:items-center sm:justify-center sm:p-5">
+            <div className="w-full min-h-full sm:min-h-0 sm:max-w-[440px] sm:max-h-[90dvh] sm:overflow-y-auto bg-[#F4F6F0] dark:bg-[#060D06] sm:rounded-3xl sm:border sm:border-black/10 sm:dark:border-[#D4E600]/20 sm:shadow-2xl">
+              {/* Sticky Safe-Area Checkout Top Bar */}
+              <header className="sticky top-0 z-20 bg-[#F4F6F0]/95 dark:bg-[#060D06]/95 backdrop-blur-md border-b border-black/8 dark:border-[#D4E600]/[0.12] pt-[calc(env(safe-area-inset-top,0px)+6px)] sm:pt-3.5 pb-2 sm:pb-2.5 px-3.5 sm:px-4">
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowQrModal(false)}
+                      aria-label={t('eventDetail.back', 'Back')}
+                      className="w-8 h-8 -ml-1 rounded-full flex items-center justify-center text-[#233818] dark:text-[#D4E600] hover:bg-black/5 dark:hover:bg-white/10 shrink-0 transition-colors"
+                    >
+                      <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </button>
+                    <div className="min-w-0">
+                      <h2 className="text-[16px] sm:text-[17px] font-bold leading-tight text-[#060D06] dark:text-white">
+                        {t('checkout.title', 'Checkout')}
+                      </h2>
+                      <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#4A554A] dark:text-[#9AA89A] truncate">
+                        {currentEvent.title}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Currency Switch Pill: CNY (WeChat / Alipay) | USD (International Cards) */}
+                  {totalAmount > 0 && (
+                    <div className="inline-flex items-center p-0.5 rounded-full bg-[#EBF0DC] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/25 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setTicketPayMethod('qr')}
+                        className={`px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition-all ${
+                          ticketPayMethod === 'qr'
+                            ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#1E2E1E] dark:text-[#D4E600] shadow-xs'
+                            : 'text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white'
+                        }`}
+                      >
+                        CNY
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTicketPayMethod('card')}
+                        className={`px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition-all ${
+                          ticketPayMethod === 'card'
+                            ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#1E2E1E] dark:text-[#D4E600] shadow-xs'
+                            : 'text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white'
+                        }`}
+                      >
+                        USD
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowQrModal(false)}
-                  aria-label={t('common.close', 'Close')}
-                  className="w-8 h-8 rounded-full bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-white/10 hover:bg-[#EBF0DC] dark:hover:bg-[#1a291a] flex items-center justify-center shrink-0 transition-colors"
-                >
-                  <X className="w-4 h-4 text-[#060D06] dark:text-[#D4DDD4]" />
-                </button>
-              </div>
-              <MobileQrPayment
-                amount={totalAmount}
-                wechatQrUrl={currentEvent.wechat_qr_url}
-                alipayQrUrl={currentEvent.alipay_qr_url}
-                wechatPayUrl={(currentEvent as any).wechat_pay_url}
-                alipayPayUrl={(currentEvent as any).alipay_pay_url}
-                paymentInstructions={currentEvent.payment_instructions}
-                hideYoopay={!!currentEvent.wechat_qr_url || !!currentEvent.alipay_qr_url}
-                showAmountSummary={false}
-                onDeepLinkTap={() => { leftForPaymentAt.current = Date.now(); }}
-              />
-              <div className="mt-3 pt-3 border-t border-black/8 dark:border-white/[0.08]">
-                <button
-                  type="button"
-                  onClick={() => { setShowQrModal(false); setShowOrderModal(true); }}
-                  className="w-full h-[48px] bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] rounded-full font-bold text-[15px] hover:opacity-92 active:scale-[0.99] transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap"
-                >
-                  <span>{t('eventDetail.iHavePaidUploadNow', 'I Have Paid — Upload Screenshot')}</span>
-                  {!i18n.language?.startsWith('zh') && <ArrowRight className="w-4 h-4 shrink-0" />}
-                </button>
+              </header>
+
+              <div className="px-3.5 sm:px-4 py-2.5 sm:py-3.5 space-y-2.5 sm:space-y-3.5 pb-[calc(env(safe-area-inset-bottom,0px)+20px)] sm:pb-5">
+                {/* 1. Event Summary Card */}
+                <div className="rounded-xl sm:rounded-2xl bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.14] p-2.5 sm:p-3 flex items-center gap-2.5 sm:gap-3 shadow-xs">
+                  <img
+                    src={eventFlyer}
+                    alt={currentEvent.title}
+                    className="w-11 h-11 sm:w-13 sm:h-13 rounded-lg sm:rounded-xl object-cover shrink-0 border border-black/10 dark:border-white/10"
+                  />
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-[13px] sm:text-sm font-bold uppercase text-[#060D06] dark:text-white truncate">
+                      {currentEvent.title}
+                    </p>
+                    <p className="text-[11px] sm:text-xs text-[#4A554A] dark:text-[#9AA89A] truncate">
+                      {chipDate} • {chipTime}
+                    </p>
+                    {venueLine && (
+                      <p className="text-[11px] sm:text-xs text-[#4A554A] dark:text-[#9AA89A] truncate">
+                        {venueLine}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* 2. Tier, Quantity Stepper & Subtotal / Service Fee / Total Card */}
+                <div className="rounded-xl sm:rounded-2xl bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.14] p-3 sm:p-3.5 space-y-2 sm:space-y-2.5 shadow-xs">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="min-w-0">
+                      <p className="text-[14px] sm:text-[15px] font-bold text-[#060D06] dark:text-white">{tierLabel}</p>
+                      {selectedTier?.description && (
+                        <p className="text-[11px] sm:text-xs text-[#4A554A] dark:text-[#9AA89A] mt-0.5 line-clamp-2">
+                          {selectedTier.description}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        disabled={quantity <= 1}
+                        aria-label={t('eventDetail.decreaseQuantity', 'Decrease quantity')}
+                        className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border border-[#060D06]/25 dark:border-[#D4E600]/65 text-[#060D06] dark:text-[#D4E600] flex items-center justify-center disabled:opacity-40 hover:bg-black/5 dark:hover:bg-[#142014] transition-colors"
+                      >
+                        <Minus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                      </button>
+                      <span className="text-[13px] sm:text-sm font-bold w-4 sm:w-5 text-center text-[#060D06] dark:text-white">
+                        {quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+                        disabled={quantity >= maxQty}
+                        aria-label={t('eventDetail.increaseQuantity', 'Increase quantity')}
+                        className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border border-[#060D06]/25 dark:border-[#D4E600]/65 text-[#060D06] dark:text-[#D4E600] flex items-center justify-center disabled:opacity-40 hover:bg-black/5 dark:hover:bg-[#142014] transition-colors"
+                      >
+                        <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-black/8 dark:border-white/[0.08] space-y-1 text-[12px] sm:text-[13px]">
+                    <div className="flex items-center justify-between text-[#4A554A] dark:text-[#9AA89A]">
+                      <span>{t('checkout.subtotal', 'Subtotal')}</span>
+                      <span className="font-semibold text-[#060D06] dark:text-white">
+                        {ticketPayMethod === 'card'
+                          ? `$${usdSubtotal} USD (¥${totalAmount.toFixed(2)})`
+                          : `¥${totalAmount.toFixed(2)}`}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[#4A554A] dark:text-[#9AA89A]">
+                      <span>
+                        {ticketPayMethod === 'card'
+                          ? t('paypal.intlCardFeeLabel', 'International Card Fee (+3%)')
+                          : `${t('checkout.serviceFee', 'Service Fee')}:`}
+                      </span>
+                      <span className="font-semibold text-[#060D06] dark:text-white">
+                        {ticketPayMethod === 'card'
+                          ? `+$${usdFee} USD (+¥${intlFeeCny.toFixed(2)})`
+                          : '¥0.00'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pt-1 text-[14px] sm:text-[15px] font-extrabold">
+                      <span className="text-[#060D06] dark:text-white">{t('checkout.totalAmount', 'Total Amount')}</span>
+                      <span className="text-[#233818] dark:text-[#D4E600]">
+                        {ticketPayMethod === 'card'
+                          ? `~$${usdTotal} USD (¥${chargedCny.toFixed(2)})`
+                          : `¥${totalAmount.toFixed(2)}`}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. Payment Methods Section (CNY: WeChat & Alipay | USD: International Brands & PayPal) */}
+                <div className="space-y-2">
+                  <h3 className="text-[13.5px] sm:text-[14.5px] font-bold text-[#060D06] dark:text-white px-0.5">
+                    {t('checkout.paymentMethods', 'Payment Methods')}
+                  </h3>
+
+                  {ticketPayMethod === 'qr' ? (
+                    <>
+                      {hasOrganizerWallets && (
+                        <div className="flex items-center gap-2.5">
+                          {currentEvent.alipay_qr_url && (
+                            <button
+                              type="button"
+                              onClick={() => setCnyWallet('alipay')}
+                              aria-label={t('payment.alipay', 'Alipay')}
+                              className={`relative w-[60px] h-[40px] sm:w-[68px] sm:h-[44px] rounded-xl flex items-center justify-center transition-all ${
+                                cnyWallet === 'alipay'
+                                  ? 'bg-[#EBF0DC]/60 dark:bg-[#142014] border-2 border-[#233818] dark:border-[#D4E600]'
+                                  : 'bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/15 opacity-75 hover:opacity-100'
+                              }`}
+                            >
+                              <AlipayTileIcon />
+                              {cnyWallet === 'alipay' && (
+                                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#060D06] dark:bg-[#D4E600] text-[#D4E600] dark:text-[#060D06] flex items-center justify-center shadow-xs">
+                                  <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                                </span>
+                              )}
+                            </button>
+                          )}
+                          {currentEvent.wechat_qr_url && (
+                            <button
+                              type="button"
+                              onClick={() => setCnyWallet('wechat')}
+                              aria-label={t('payment.wechatPay', 'WeChat Pay')}
+                              className={`relative w-[60px] h-[40px] sm:w-[68px] sm:h-[44px] rounded-xl flex items-center justify-center transition-all ${
+                                cnyWallet === 'wechat'
+                                  ? 'bg-[#EBF0DC]/60 dark:bg-[#142014] border-2 border-[#233818] dark:border-[#D4E600]'
+                                  : 'bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/15 opacity-75 hover:opacity-100'
+                              }`}
+                            >
+                              <WeChatPayTileIcon />
+                              {cnyWallet === 'wechat' && (
+                                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#060D06] dark:bg-[#D4E600] text-[#D4E600] dark:text-[#060D06] flex items-center justify-center shadow-xs">
+                                  <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                                </span>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Scan to Pay Card */}
+                      <div className="rounded-xl sm:rounded-2xl bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.16] p-3 sm:p-3.5 shadow-xs">
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="text-[14px] sm:text-[15px] font-bold text-[#060D06] dark:text-white">
+                            {t('eventDetail.scanToPay', 'Scan to Pay')}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-semibold bg-[#EBF0DC] dark:bg-[#142014] border border-[#060D06]/15 dark:border-[#D4E600]/[0.35] text-[#233818] dark:text-[#D4E600] truncate">
+                            {summaryPill}
+                          </span>
+                        </div>
+                        <MobileQrPayment
+                          amount={totalAmount}
+                          wechatQrUrl={currentEvent.wechat_qr_url}
+                          alipayQrUrl={currentEvent.alipay_qr_url}
+                          wechatPayUrl={(currentEvent as any).wechat_pay_url}
+                          alipayPayUrl={(currentEvent as any).alipay_pay_url}
+                          paymentInstructions={currentEvent.payment_instructions}
+                          hideYoopay={!!currentEvent.wechat_qr_url || !!currentEvent.alipay_qr_url}
+                          showAmountSummary={false}
+                          controlledMethod={hasOrganizerWallets ? cnyWallet : undefined}
+                          hideMethodToggle={hasOrganizerWallets}
+                          onDeepLinkTap={() => { leftForPaymentAt.current = Date.now(); }}
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => { setShowQrModal(false); setShowOrderModal(true); }}
+                        className="w-full h-[44px] sm:h-[48px] bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] rounded-full font-bold text-[13.5px] sm:text-[14.5px] hover:opacity-92 active:scale-[0.99] transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap"
+                      >
+                        <span>{t('eventDetail.iHavePaidUploadNow', 'I Have Paid — Upload Screenshot')}</span>
+                        {!i18n.language?.startsWith('zh') && <ArrowRight className="w-4 h-4 shrink-0" />}
+                      </button>
+                    </>
+                  ) : (
+                    <div className="rounded-xl sm:rounded-2xl bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.16] p-3 sm:p-3.5 shadow-xs space-y-2.5">
+                      <PayPalCardCheckout
+                        entityType="ticket_order"
+                        cnyAmount={totalAmount}
+                        hideSummaryHeader={true}
+                        onSwitchToCny={() => setTicketPayMethod('qr')}
+                        orderPayload={{
+                          event_id: currentEvent.id,
+                          ticket_tier_id: selectedTierId ? Number(selectedTierId) : null,
+                          quantity,
+                          payer_name: payerName,
+                          payer_notes: payerNotes,
+                          referral_code: referralCode.trim() ? referralCode.trim().toUpperCase() : null,
+                        }}
+                        onSuccess={(res) => {
+                          toast.success(t('eventDetail.orderAutoApproved'));
+                          setRecentOrder({
+                            status: 'approved',
+                            ticket_qr: res.ticket_qr,
+                            ticket_code: res.ticket_code,
+                          });
+                          setShowQrModal(false);
+                          setShowSuccessModal(true);
+                          setBuyerConfirmed(false);
+                          clearPendingPayment();
+                          Analytics.trackEvent("ticket_purchased", "conversion", { event_id: id, amount: chargedCny, method: 'paypal' });
+                          if (id) fetchEventById(id);
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         );
       })()}
 
       {/* Pay-return prompt - buyer came back from Alipay/WeChat */}
-      {payReturnPrompt && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
+      {payReturnPrompt && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[140] p-4">
           <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-[#D4E600]/[0.14] text-center shadow-2xl text-[#020b00] dark:text-white">
             <div className="w-16 h-16 bg-[#d3da0c]/20 rounded-full flex items-center justify-center mx-auto mb-4">
               <Smartphone className="w-8 h-8 text-[#020b00] dark:text-[#d3da0c]" />
@@ -1352,12 +1565,13 @@ export default function EventDetail() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Resume unfinished payment — browser tab was discarded while paying */}
-      {resumePrompt && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
+      {resumePrompt && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[140] p-4">
           <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-[#D4E600]/[0.14] text-center shadow-2xl text-[#020b00] dark:text-white">
             <div className="w-16 h-16 bg-amber-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
               <Clock className="w-8 h-8 text-amber-500" />
@@ -1402,16 +1616,17 @@ export default function EventDetail() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Order Modal */}
-      {showOrderModal && (() => {
+      {showOrderModal && typeof document !== 'undefined' && createPortal((() => {
         const orderUnitPrice = currentEvent?.ticket_tiers?.find((t) => String(t.id) === selectedTierId)?.price ?? currentEvent?.ticket_price ?? 0;
         const orderTotalAmount = orderUnitPrice * quantity;
         const requiresProof = orderTotalAmount > 0;
         return (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[135] p-4">
           <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-md w-full border border-black/10 dark:border-[#D4E600]/[0.14] max-h-[90dvh] overflow-y-auto shadow-2xl text-[#020b00] dark:text-white">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('eventDetail.confirmPayment')}</h3>
@@ -1547,7 +1762,7 @@ export default function EventDetail() {
           </div>
         </div>
         );
-      })()}
+      })(), document.body)}
 
       {/* Event Shareable QR Card Modal */}
       {currentEvent && (
@@ -1582,8 +1797,8 @@ export default function EventDetail() {
       )}
 
       {/* Order Success Modal */}
-      {showSuccessModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
+      {showSuccessModal && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[140] p-4">
           <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-[#D4E600]/[0.14] text-center shadow-2xl text-[#020b00] dark:text-white">
             <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
               <Check className="w-8 h-8 text-green-500" />
@@ -1621,12 +1836,13 @@ export default function EventDetail() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {/* Auth Modal - Login / Register inline */}
-      {showMapModal && mapQuery && (
-        <div className="fixed inset-0 bg-black/75 dark:bg-[rgba(6,13,6,0.82)] backdrop-blur-sm flex items-end sm:items-center justify-center z-[85] p-3 sm:p-4">
+      {/* Map App Picker Modal */}
+      {showMapModal && mapQuery && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 bg-black/75 dark:bg-[rgba(6,13,6,0.82)] backdrop-blur-sm flex items-end sm:items-center justify-center z-[140] p-3 sm:p-4">
           <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-5 max-w-sm w-full border border-black/10 dark:border-[#D4E600]/[0.16] shadow-2xl text-[#060D06] dark:text-white space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold">{t('eventDetail.openInMaps', 'Open Venue Location')}</h3>
@@ -1687,7 +1903,8 @@ export default function EventDetail() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Auth Modal - Login / Register inline */}
@@ -1733,7 +1950,9 @@ export default function EventDetail() {
                     if (authOriginRef.current === 'order') {
                       setShowOrderModal(true);
                     } else {
-                      setShowQuantityModal(true);
+                      setTicketPayMethod('qr');
+                      setCnyWallet(currentEvent?.wechat_qr_url ? 'wechat' : 'alipay');
+                      setShowQrModal(true);
                     }
                   }
                   setPendingAction(null);
@@ -1821,7 +2040,9 @@ export default function EventDetail() {
                     if (authOriginRef.current === 'order') {
                       setShowOrderModal(true);
                     } else {
-                      setShowQuantityModal(true);
+                      setTicketPayMethod('qr');
+                      setCnyWallet(currentEvent?.wechat_qr_url ? 'wechat' : 'alipay');
+                      setShowQrModal(true);
                     }
                   }
                   setPendingAction(null);

@@ -4,6 +4,7 @@ import { useAppDefaults } from '@/hooks/useAppDefaults';
 import { queryCache } from '@/lib/queryCache';
 
 export const SKIP_SPLASH_ONCE_KEY = 'soundit_skip_splash';
+const LAST_REFRESHED_KEY = 'soundit_last_refreshed_at';
 
 const TRIGGER_THRESHOLD_PX = 64;
 const MAX_PULL_PX = 96;
@@ -47,6 +48,17 @@ const PullToRefreshManager = () => {
   const { t } = useAppDefaults();
   const [pullPx, setPullPx] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdatedLabel, setLastUpdatedLabel] = useState<string>(() => {
+    try {
+      const ts = Number(sessionStorage.getItem(LAST_REFRESHED_KEY) || 0);
+      if (ts > 0) {
+        return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return '';
+  });
 
   const armedRef = useRef(false);
   const pullingRef = useRef(false);
@@ -147,6 +159,9 @@ const PullToRefreshManager = () => {
           queryCache.clear();
           window.dispatchEvent(new Event('notifications-updated'));
           sessionStorage.setItem(SKIP_SPLASH_ONCE_KEY, '1');
+          const nowTs = Date.now();
+          sessionStorage.setItem(LAST_REFRESHED_KEY, String(nowTs));
+          setLastUpdatedLabel(new Date(nowTs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
         } catch {
           // ignore storage errors
         }
@@ -210,6 +225,11 @@ const PullToRefreshManager = () => {
                 ? t('common.releaseToRefresh', 'Release to refresh')
                 : t('common.pullToRefresh', 'Pull to refresh')}
             </span>
+            {lastUpdatedLabel && (
+              <span className="opacity-70 font-normal">
+                · {t('common.updatedAt', 'Updated {{time}}', { time: lastUpdatedLabel })}
+              </span>
+            )}
           </>
         )}
       </div>

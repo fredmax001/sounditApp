@@ -1,0 +1,43 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": [
+          "X3269MPCLZ.app.sounditent.com"
+        ],
+        "components": [
+          {
+            "/": "/api/*",
+            "exclude": true,
+            "comment": "Keep REST API endpoints in HTTP clients/browser"
+          },
+          {
+            "/": "/static/*",
+            "exclude": true,
+            "comment": "Keep static asset URLs in browser"
+          },
+          {
+            "/": "/uploads/*",
+            "exclude": true,
+            "comment": "Keep uploaded media URLs in browser"
+          },
+          {
+            "/": "/assets/*",
+            "exclude": true,
+            "comment": "Keep Vite JS/CSS bundle files in browser"
+          },
+          {
+            "/": "/*",
+            "comment": "Route all existing and future Sound It pages and query params into the iOS app"
+          }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "X3269MPCLZ.app.sounditent.com"
+    ]
+  }
+}

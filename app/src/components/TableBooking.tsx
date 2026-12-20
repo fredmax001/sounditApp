@@ -7,12 +7,14 @@ import {
   Wine, Users, Ticket, Check, X, Loader2, 
   ChevronRight, PartyPopper,
   ImageIcon, MessageSquare,
-  Smartphone, Clock, Upload
+  Smartphone, Clock, Upload, ArrowLeft, ArrowRight
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/store/authStore';
 import { API_BASE_URL } from '@/config/api';
 import MobileQrPayment from '@/components/MobileQrPayment';
+import PayPalCardCheckout, { fetchPayPalPublicConfig, type PayPalPublicConfig } from '@/components/PayPalCardCheckout';
+import { AlipayTileIcon, WeChatPayTileIcon } from '@/components/PaymentBrandLogos';
 import { getMediaUrl } from '@/lib/appUrl';
 import axios from 'axios';
 
@@ -105,6 +107,9 @@ export default function TableBooking({
   const [payReturnPrompt, setPayReturnPrompt] = useState(false);
   const [resumePrompt, setResumePrompt] = useState(false);
   const [buyerConfirmed, setBuyerConfirmed] = useState(false);
+  const [tablePayMethod, setTablePayMethod] = useState<'qr' | 'card'>('qr');
+  const [tableCnyWallet, setTableCnyWallet] = useState<'wechat' | 'alipay'>('wechat');
+  const [tablePaypalCfg, setTablePaypalCfg] = useState<PayPalPublicConfig | null>(null);
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -168,6 +173,19 @@ export default function TableBooking({
 
   useEffect(() => {
     fetchPackages();
+  }, [fetchPackages]);
+
+  useEffect(() => {
+    const onPayPalCaptured = (e: Event) => {
+      const detail = (e as CustomEvent<any>).detail;
+      if (!detail || detail.entity_type !== 'table_order') return;
+      clearPendingTablePayment();
+      setShowQrModal(false);
+      setShowSuccessModal(true);
+      fetchPackages();
+    };
+    window.addEventListener('soundit:paypal-captured', onPayPalCaptured);
+    return () => window.removeEventListener('soundit:paypal-captured', onPayPalCaptured);
   }, [fetchPackages]);
 
   // Load event drinks + financial config once
@@ -281,6 +299,9 @@ export default function TableBooking({
       }));
     } catch { /* storage full / blocked */ }
 
+    setTablePayMethod('qr');
+    setTableCnyWallet(wechatQrUrl ? 'wechat' : 'alipay');
+    fetchPayPalPublicConfig().then(setTablePaypalCfg).catch(() => {});
     setShowBookingModal(false);
     setShowQrModal(true);
   };
@@ -799,63 +820,234 @@ export default function TableBooking({
         document.body
       )}
 
-      {/* Step 2: QR & Mobile Deep-Link Payment Modal */}
+      {/* Step 2: Unified Checkout Screen (CNY: WeChat / Alipay • USD: International Brands & PayPal) */}
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
-          {showQrModal && selectedPackage && (
-            <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-black/65 dark:bg-[rgba(6,13,6,0.82)] backdrop-blur-sm">
+          {showQrModal && selectedPackage && (() => {
+            const tblPrice = Number(selectedPackage.price || 0);
+            const tblUsdRate = tablePaypalCfg?.cny_to_usd_rate || 0.14;
+            const tblUsdTotal = Math.max(1.0, tblPrice * tblUsdRate).toFixed(2);
+            const hasOrgWallets = !!(wechatQrUrl || alipayQrUrl);
+
+            return (
               <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-white dark:bg-[#0D160D] rounded-[24px] p-[18px] pb-[max(env(safe-area-inset-bottom,0px),14px)] max-w-[390px] w-full border border-black/10 dark:border-[#D4E600]/[0.16] max-h-[94dvh] overflow-y-auto shadow-2xl text-[#060D06] dark:text-white"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-[130] bg-[#F4F6F0] dark:bg-[#060D06] sm:bg-black/65 sm:dark:bg-[#060D06]/85 sm:backdrop-blur-md text-[#060D06] dark:text-white overflow-y-auto sm:flex sm:items-center sm:justify-center sm:p-5"
               >
-                <div className="flex items-center justify-between gap-2 mb-3.5">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <h3 className="text-[19px] font-bold leading-tight text-[#060D06] dark:text-white whitespace-nowrap">
-                      {t('eventDetail.scanToPay', 'Scan to Pay')}
-                    </h3>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold bg-[#EBF0DC] dark:bg-[#142014] border border-[#060D06]/15 dark:border-[#D4E600]/[0.35] text-[#233818] dark:text-[#D4E600] truncate">
-                      {selectedPackage.name} • ¥{selectedPackage.price}
-                    </span>
+                <div className="w-full min-h-full sm:min-h-0 sm:max-w-[440px] sm:max-h-[90dvh] sm:overflow-y-auto bg-[#F4F6F0] dark:bg-[#060D06] sm:rounded-3xl sm:border sm:border-black/10 sm:dark:border-[#D4E600]/20 sm:shadow-2xl">
+                <header className="sticky top-0 z-20 bg-[#F4F6F0]/95 dark:bg-[#060D06]/95 backdrop-blur-md border-b border-black/8 dark:border-[#D4E600]/[0.12] pt-[calc(env(safe-area-inset-top,0px)+6px)] sm:pt-3.5 pb-2 sm:pb-2.5 px-3.5 sm:px-4">
+                  <div className="flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => setShowQrModal(false)}
+                        aria-label={t('common.back', 'Back')}
+                        className="w-8 h-8 -ml-1 rounded-full flex items-center justify-center text-[#233818] dark:text-[#D4E600] hover:bg-black/5 dark:hover:bg-white/10 shrink-0 transition-colors"
+                      >
+                        <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+                      <div className="min-w-0">
+                        <h2 className="text-[16px] sm:text-[17px] font-bold leading-tight text-[#060D06] dark:text-white">
+                          {t('checkout.title', 'Checkout')}
+                        </h2>
+                        <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-[#4A554A] dark:text-[#9AA89A] truncate">
+                          {eventTitle}
+                        </p>
+                      </div>
+                    </div>
+
+                    {tblPrice > 0 && (
+                      <div className="inline-flex items-center p-0.5 rounded-full bg-[#EBF0DC] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/25 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setTablePayMethod('qr')}
+                          className={`px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition-all ${
+                            tablePayMethod === 'qr'
+                              ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#1E2E1E] dark:text-[#D4E600] shadow-xs'
+                              : 'text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white'
+                          }`}
+                        >
+                          CNY
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTablePayMethod('card')}
+                          className={`px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold transition-all ${
+                            tablePayMethod === 'card'
+                              ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#1E2E1E] dark:text-[#D4E600] shadow-xs'
+                              : 'text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white'
+                          }`}
+                        >
+                          USD
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowQrModal(false)}
-                    aria-label={t('common.close', 'Close')}
-                    className="w-8 h-8 rounded-full bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-white/10 hover:bg-[#EBF0DC] dark:hover:bg-[#1a291a] flex items-center justify-center shrink-0 transition-colors"
-                  >
-                    <X className="w-4 h-4 text-[#060D06] dark:text-[#D4DDD4]" />
-                  </button>
+                </header>
+
+                <div className="px-3.5 sm:px-4 py-2.5 sm:py-3.5 space-y-2.5 sm:space-y-3.5 pb-[calc(env(safe-area-inset-bottom,0px)+20px)] sm:pb-5">
+                  {/* Table Package Summary & Price Card */}
+                  <div className="rounded-xl sm:rounded-2xl bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.14] p-3 sm:p-3.5 space-y-2 sm:space-y-2.5 shadow-xs">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="min-w-0">
+                        <p className="text-[14px] sm:text-[15px] font-bold text-[#060D06] dark:text-white truncate">{selectedPackage.name}</p>
+                        <p className="text-[11px] sm:text-xs text-[#4A554A] dark:text-[#9AA89A] mt-0.5">
+                          {guestsCount} {t('tables.guestTicketsIncluded', 'guest tickets included')}
+                        </p>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-bold bg-[#EBF0DC] dark:bg-[#142014] text-[#233818] dark:text-[#D4E600] shrink-0">
+                        {t('tableBooking.vipTable', 'VIP Table')}
+                      </span>
+                    </div>
+
+                    <div className="pt-2 border-t border-black/8 dark:border-white/[0.08] space-y-1 text-[12px] sm:text-[13px]">
+                      <div className="flex items-center justify-between text-[#4A554A] dark:text-[#9AA89A]">
+                        <span>{t('checkout.subtotal', 'Subtotal')}</span>
+                        <span className="font-semibold text-[#060D06] dark:text-white">¥{tblPrice.toFixed(2)}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-[#4A554A] dark:text-[#9AA89A]">
+                        <span>{t('checkout.serviceFee', 'Service Fee')}:</span>
+                        <span className="font-semibold text-[#060D06] dark:text-white">¥0.00</span>
+                      </div>
+                      <div className="flex items-center justify-between pt-1 text-[14px] sm:text-[15px] font-extrabold">
+                        <span className="text-[#060D06] dark:text-white">{t('checkout.totalAmount', 'Total Amount')}</span>
+                        <span className="text-[#233818] dark:text-[#D4E600]">
+                          {tablePayMethod === 'card'
+                            ? `~$${tblUsdTotal} USD (¥${tblPrice.toFixed(2)})`
+                            : `¥${tblPrice.toFixed(2)}`}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Payment Methods */}
+                  <div className="space-y-2">
+                    <h3 className="text-[13.5px] sm:text-[14.5px] font-bold text-[#060D06] dark:text-white px-0.5">
+                      {t('checkout.paymentMethods', 'Payment Methods')}
+                    </h3>
+
+                    {tablePayMethod === 'qr' ? (
+                      <>
+                        {hasOrgWallets && (
+                          <div className="flex items-center gap-2.5">
+                            {alipayQrUrl && (
+                              <button
+                                type="button"
+                                onClick={() => setTableCnyWallet('alipay')}
+                                aria-label={t('payment.alipay', 'Alipay')}
+                                className={`relative w-[60px] h-[40px] sm:w-[68px] sm:h-[44px] rounded-xl flex items-center justify-center transition-all ${
+                                  tableCnyWallet === 'alipay'
+                                    ? 'bg-[#EBF0DC]/60 dark:bg-[#142014] border-2 border-[#233818] dark:border-[#D4E600]'
+                                    : 'bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/15 opacity-75 hover:opacity-100'
+                                }`}
+                              >
+                                <AlipayTileIcon />
+                                {tableCnyWallet === 'alipay' && (
+                                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#060D06] dark:bg-[#D4E600] text-[#D4E600] dark:text-[#060D06] flex items-center justify-center shadow-xs">
+                                    <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                                  </span>
+                                )}
+                              </button>
+                            )}
+                            {wechatQrUrl && (
+                              <button
+                                type="button"
+                                onClick={() => setTableCnyWallet('wechat')}
+                                aria-label={t('payment.wechatPay', 'WeChat Pay')}
+                                className={`relative w-[60px] h-[40px] sm:w-[68px] sm:h-[44px] rounded-xl flex items-center justify-center transition-all ${
+                                  tableCnyWallet === 'wechat'
+                                    ? 'bg-[#EBF0DC]/60 dark:bg-[#142014] border-2 border-[#233818] dark:border-[#D4E600]'
+                                    : 'bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/15 opacity-75 hover:opacity-100'
+                                }`}
+                              >
+                                <WeChatPayTileIcon />
+                                {tableCnyWallet === 'wechat' && (
+                                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#060D06] dark:bg-[#D4E600] text-[#D4E600] dark:text-[#060D06] flex items-center justify-center shadow-xs">
+                                    <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                                  </span>
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="rounded-xl sm:rounded-2xl bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.16] p-3 sm:p-3.5 shadow-xs">
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="text-[14px] sm:text-[15px] font-bold text-[#060D06] dark:text-white">
+                              {t('eventDetail.scanToPay', 'Scan to Pay')}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-semibold bg-[#EBF0DC] dark:bg-[#142014] border border-[#060D06]/15 dark:border-[#D4E600]/[0.35] text-[#233818] dark:text-[#D4E600] truncate">
+                              {selectedPackage.name} • ¥{selectedPackage.price}
+                            </span>
+                          </div>
+                          <MobileQrPayment
+                            amount={selectedPackage.price}
+                            wechatQrUrl={wechatQrUrl}
+                            alipayQrUrl={alipayQrUrl}
+                            wechatPayUrl={wechatPayUrl}
+                            alipayPayUrl={alipayPayUrl}
+                            paymentInstructions={paymentInstructions}
+                            hideYoopay={!!wechatQrUrl || !!alipayQrUrl}
+                            showAmountSummary={false}
+                            controlledMethod={hasOrgWallets ? tableCnyWallet : undefined}
+                            hideMethodToggle={hasOrgWallets}
+                            onDeepLinkTap={() => { leftForPaymentAt.current = Date.now(); }}
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowQrModal(false);
+                            setShowOrderModal(true);
+                          }}
+                          className="w-full h-[44px] sm:h-[48px] bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] rounded-full font-bold text-[13.5px] sm:text-[14.5px] hover:opacity-92 active:scale-[0.99] transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap"
+                        >
+                          <span>{t('eventDetail.iHavePaidUploadNow', 'I Have Paid — Upload Screenshot')}</span>
+                          <ArrowRight className="w-4 h-4 shrink-0" />
+                        </button>
+                      </>
+                    ) : (
+                      <div className="rounded-xl sm:rounded-2xl bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.16] p-3 sm:p-3.5 shadow-xs">
+                        <PayPalCardCheckout
+                          entityType="table_order"
+                          cnyAmount={tblPrice}
+                          hideSummaryHeader={true}
+                          onSwitchToCny={() => setTablePayMethod('qr')}
+                          orderPayload={{
+                            package_id: selectedPackage.id,
+                            contact_name: formData.contact_name.trim(),
+                            contact_phone: formData.contact_phone.trim(),
+                            contact_email: formData.contact_email?.trim() || '',
+                            special_requests: formData.special_requests?.trim() || '',
+                            drink_selections: drinkLines
+                              .filter((l) => !l.asUpgrade)
+                              .map((l) => ({
+                                item_id: l.item.id,
+                                qty: l.qty,
+                                mixers: Object.entries(l.mixers)
+                                  .filter(([, q]) => q > 0)
+                                  .map(([name, qty]) => ({ name, qty })),
+                              })),
+                          }}
+                          onSuccess={() => {
+                            toast.success(t('tableBooking.paypalConfirmed', 'Payment confirmed! Your VIP table and guest tickets are ready in My Tickets & Bookings.'));
+                            clearPendingTablePayment();
+                            setShowQrModal(false);
+                            setShowSuccessModal(true);
+                            fetchPackages();
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
                 </div>
-
-                <MobileQrPayment
-                  amount={selectedPackage.price}
-                  wechatQrUrl={wechatQrUrl}
-                  alipayQrUrl={alipayQrUrl}
-                  wechatPayUrl={wechatPayUrl}
-                  alipayPayUrl={alipayPayUrl}
-                  paymentInstructions={paymentInstructions}
-                  hideYoopay={!!wechatQrUrl || !!alipayQrUrl}
-                  showAmountSummary={false}
-                  onDeepLinkTap={() => { leftForPaymentAt.current = Date.now(); }}
-                />
-
-                <div className="mt-3 pt-3 border-t border-black/8 dark:border-white/[0.08]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowQrModal(false);
-                      setShowOrderModal(true);
-                    }}
-                    className="w-full h-[48px] bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] rounded-full font-bold text-[15px] hover:opacity-92 active:scale-[0.99] transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap"
-                  >
-                    <span>{t('eventDetail.iHavePaidUploadNow', 'I Have Paid — Upload Screenshot')}</span>
-                  </button>
                 </div>
               </motion.div>
-            </div>
-          )}
+            );
+          })()}
         </AnimatePresence>,
         document.body
       )}
@@ -864,7 +1056,7 @@ export default function TableBooking({
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {payReturnPrompt && selectedPackage && (
-            <div className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/70 dark:bg-black/85 backdrop-blur-sm">
+            <div className="fixed inset-0 z-[135] flex items-center justify-center p-4 bg-black/70 dark:bg-black/85 backdrop-blur-sm">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -916,7 +1108,7 @@ export default function TableBooking({
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {resumePrompt && (
-            <div className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/70 dark:bg-black/85 backdrop-blur-sm">
+            <div className="fixed inset-0 z-[135] flex items-center justify-center p-4 bg-black/70 dark:bg-black/85 backdrop-blur-sm">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -973,7 +1165,7 @@ export default function TableBooking({
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {showOrderModal && selectedPackage && (
-            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 dark:bg-black/85 backdrop-blur-sm">
+            <div className="fixed inset-0 z-[135] flex items-center justify-center p-4 bg-black/70 dark:bg-black/85 backdrop-blur-sm">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -1071,7 +1263,7 @@ export default function TableBooking({
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {showSuccessModal && (
-            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 dark:bg-black/85 backdrop-blur-sm">
+            <div className="fixed inset-0 z-[140] flex items-center justify-center p-4 bg-black/70 dark:bg-black/85 backdrop-blur-sm">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}

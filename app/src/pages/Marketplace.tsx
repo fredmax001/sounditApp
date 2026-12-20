@@ -215,7 +215,7 @@ export default function Marketplace() {
                                         <div className="flex items-center gap-3 mb-3">
                                             <div className="w-14 h-14 rounded-xl bg-gray-800 overflow-hidden flex-shrink-0">
                                                 {vendor.logo_url ? (
-                                                    <img src={vendor.logo_url} alt={vendor.business_name} className="w-full h-full object-cover" />
+                                                    <img src={vendor.logo_url} alt={vendor.business_name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                                                 ) : (
                                                     <div className="w-full h-full flex items-center justify-center">
                                                         <Store className="w-6 h-6 text-gray-600" />

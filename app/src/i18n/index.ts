@@ -2,30 +2,10 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
-// Import translations
+// Keep ONLY English in the entry bundle (~426KB raw / ~60KB gzip).
+// French and Simplified Chinese are code-split into separate Vite chunks and
+// loaded on demand so mobile browsers / WeChat / Instagram never download unused locales.
 import en from './locales/en.json';
-import fr from './locales/fr.json';
-import zh from './locales/zh.json';
-import es from './locales/es.json';
-import pt from './locales/pt.json';
-import ru from './locales/ru.json';
-import ar from './locales/ar.json';
-import de from './locales/de.json';
-import ja from './locales/ja.json';
-import ko from './locales/ko.json';
-
-const resources = {
-  en: { translation: en },
-  fr: { translation: fr },
-  zh: { translation: zh },
-  es: { translation: es },
-  pt: { translation: pt },
-  ru: { translation: ru },
-  ar: { translation: ar },
-  de: { translation: de },
-  ja: { translation: ja },
-  ko: { translation: ko },
-};
 
 const SUPPORTED_SHORT_LANGS = new Set(['en', 'fr', 'zh']);
 
@@ -35,6 +15,41 @@ export const normalizeSupportedLanguage = (lng?: string | null): 'en' | 'fr' | '
   if (base === 'fr') return 'fr';
   return 'en';
 };
+
+const localeLoaders: Record<'fr' | 'zh', () => Promise<{ default: Record<string, unknown> }>> = {
+  fr: () => import('./locales/fr.json'),
+  zh: () => import('./locales/zh.json'),
+};
+
+const pendingLoads: Partial<Record<'fr' | 'zh', Promise<void>>> = {};
+
+export async function ensureLanguageLoaded(rawLng?: string | null): Promise<'en' | 'fr' | 'zh'> {
+  const lng = normalizeSupportedLanguage(rawLng);
+  if (lng === 'en' || i18n.hasResourceBundle(lng, 'translation')) {
+    return lng;
+  }
+
+  let loader = pendingLoads[lng];
+  if (!loader) {
+    loader = localeLoaders[lng]()
+      .then((mod) => {
+        i18n.addResourceBundle(lng, 'translation', mod.default, true, true);
+      })
+      .finally(() => {
+        delete pendingLoads[lng];
+      });
+    pendingLoads[lng] = loader;
+  }
+
+  await loader;
+  return lng;
+}
+
+export async function changeAppLanguage(rawLng?: string | null): Promise<'en' | 'fr' | 'zh'> {
+  const lng = await ensureLanguageLoaded(rawLng);
+  await i18n.changeLanguage(lng);
+  return lng;
+}
 
 // Normalize any previously persisted regional code (e.g. "zh-CN", "en-US") so i18next
 // loads cleanly on all browsers, WeChat webviews, and Capacitor mobile shells.
@@ -49,7 +64,6 @@ if (typeof window !== 'undefined') {
   }
 }
 
-// RTL languages get document.dir = 'rtl' so layout mirrors automatically
 const applyDirection = (lng: string) => {
   if (typeof document === 'undefined') return;
   document.documentElement.dir = lng === 'ar' ? 'rtl' : 'ltr';
@@ -59,14 +73,14 @@ i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources,
+    resources: {
+      en: { translation: en },
+    },
+    partialBundledLanguages: true,
     supportedLngs: ['en', 'fr', 'zh'],
     load: 'languageOnly',
     nonExplicitSupportedLngs: true,
     fallbackLng: 'en',
-    // Some older locale files contain empty strings for untranslated entries.
-    // Treat those as missing so i18next falls back to English instead of
-    // rendering a blank label.
     returnEmptyString: false,
     returnNull: false,
     debug: import.meta.env.DEV,
@@ -80,7 +94,30 @@ i18n
     },
   });
 
-applyDirection(i18n.language?.split('-')[0] || 'en');
-i18n.on('languageChanged', (lng) => applyDirection(lng?.split('-')[0] || 'en'));
+const initialLng = normalizeSupportedLanguage(i18n.resolvedLanguage || i18n.language);
+applyDirection(initialLng);
+
+i18n.on('languageChanged', (lng) => {
+  const norm = normalizeSupportedLanguage(lng);
+  applyDirection(norm);
+  if (norm !== 'en' && !i18n.hasResourceBundle(norm, 'translation')) {
+    void ensureLanguageLoaded(norm).then(() => {
+      if (normalizeSupportedLanguage(i18n.language) === norm) {
+        i18n.emit('loaded', { [norm]: true });
+      }
+    });
+  }
+});
+
+/**
+ * Resolves and preloads the initial user locale chunk ONLY if not English.
+ * Returns null synchronously for 'en' so English boots with zero extra network/task wait.
+ */
+export function preloadInitialLocale(): Promise<'en' | 'fr' | 'zh'> | null {
+  if (initialLng === 'en' || i18n.hasResourceBundle(initialLng, 'translation')) {
+    return null;
+  }
+  return ensureLanguageLoaded(initialLng);
+}
 
 export default i18n;

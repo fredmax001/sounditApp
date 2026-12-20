@@ -9,6 +9,47 @@
   "theme_color": "#060D06",
   "background_color": "#060D06",
   "description": "Sound It helps the African and international community in China discover events, buy tickets, book DJs and artists, and connect with organizers.",
+  "launch_handler": {
+    "client_mode": ["navigate-existing", "auto"]
+  },
+  "handle_links": "preferred",
+  "capture_links": "existing-client-navigate",
+  "scope_extensions": [
+    { "origin": "https://www.sounditent.com" },
+    { "origin": "https://app.sounditent.com" }
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://sounditent.com/site.webmanifest"
+    },
+    {
+      "platform": "play",
+      "id": "app.sounditent.com",
+      "url": "https://play.google.com/store/apps/details?id=app.sounditent.com"
+    }
+  ],
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Discover Events",
+      "short_name": "Events",
+      "url": "/events",
+      "icons": [{ "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "My Tickets",
+      "short_name": "Tickets",
+      "url": "/tickets",
+      "icons": [{ "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "City Guide",
+      "short_name": "Discovery",
+      "url": "/discovery",
+      "icons": [{ "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "/android-chrome-192x192.png",

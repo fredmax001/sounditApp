@@ -2,6 +2,7 @@ import MobilePageHeader from '@/components/MobilePageHeader';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { changeAppLanguage } from '@/i18n';
 import { Check, ChevronLeft, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
@@ -43,7 +44,7 @@ const LanguageSettings = () => {
             const requestedLang = String(me.preferred_language).split('-')[0];
             const lang = LANGUAGES.some(option => option.code === requestedLang) ? requestedLang : 'en';
             setSelected(lang);
-            if (i18n.language.split('-')[0] !== lang) i18n.changeLanguage(lang);
+            if (i18n.language.split('-')[0] !== lang) void changeAppLanguage(lang);
           }
         }
       } catch { /* keep current */ }
@@ -76,11 +77,11 @@ const LanguageSettings = () => {
     setSelected(lang.code);
     setIsSaving(true);
     try {
-      await i18n.changeLanguage(lang.code);
+      await changeAppLanguage(lang.code);
       await persistLanguage(lang.code);
     } catch {
       setSelected(previous);
-      i18n.changeLanguage(previous);
+      void changeAppLanguage(previous);
       toast.error(t('kit.language.saveFailed'));
     } finally {
       setIsSaving(false);

@@ -46,10 +46,6 @@ export default defineConfig(({ mode }) => {
             'react-vendor': ['react', 'react-dom', 'react-router-dom'],
             // UI & animation libraries
             'ui-vendor': ['framer-motion', 'lucide-react', 'sonner'],
-            // Data visualization & 3D (heavy)
-            'viz-3d': ['recharts', 'three', '@react-three/fiber', '@react-three/drei'],
-            // Admin dashboard pages (heavy, rarely visited)
-            'admin-vendor': ['@supabase/supabase-js'],
           },
         },
       },

@@ -48,26 +48,24 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Deep links for sounditent.com -->
+            <!-- Android App Links for all Sound It domains & routes -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="sounditent.com" />
-                <data android:pathPattern="/events/.*" />
-                <data android:pathPattern="/profiles/.*" />
-                <data android:pathPattern="/artists/.*" />
-                <data android:pathPattern="/vendors/.*" />
-                <data android:pathPattern="/city-guide" />
+                <data android:host="www.sounditent.com" />
+                <data android:host="app.sounditent.com" />
+                <data android:pathPrefix="/" />
             </intent-filter>
 
-            <!-- App link scheme for direct app opening -->
+            <!-- Custom scheme for direct app opening (soundit://open?path=..., soundit://events/...) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="soundit" android:host="open" />
+                <data android:scheme="soundit" />
             </intent-filter>
         </activity>
 

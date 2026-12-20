@@ -20,6 +20,9 @@ interface MobileQrPaymentProps {
   hideYoopay?: boolean;
   /** Render redundant standalone amount/reference boxes below (hidden in compact modals whose header shows ¥amount) */
   showAmountSummary?: boolean;
+  /** External tab control when rendered under an external Payment Methods selector */
+  controlledMethod?: 'wechat' | 'alipay';
+  hideMethodToggle?: boolean;
   /** Fired when the buyer taps a deep-link button to leave for Alipay/WeChat/Yoopay */
   onDeepLinkTap?: (method: 'alipay' | 'wechat' | 'yoopay') => void;
 }
@@ -52,11 +55,15 @@ const MobileQrPayment = ({
   paymentInstructions,
   hideYoopay = false,
   showAmountSummary = true,
+  controlledMethod,
+  hideMethodToggle = false,
   onDeepLinkTap,
 }: MobileQrPaymentProps) => {
   const { t } = useTranslation();
   const [isMobile, setIsMobile] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<'wechat' | 'alipay'>(() => (wechatQrUrl ? 'wechat' : 'alipay'));
+  const [internalTab, setInternalTab] = useState<'wechat' | 'alipay'>(() => (wechatQrUrl ? 'wechat' : 'alipay'));
+  const activeTab = controlledMethod ?? internalTab;
+  const setActiveTab = setInternalTab;
   const [showHelpTips, setShowHelpTips] = useState(false);
   const [savingQr, setSavingQr] = useState(false);
   const qrImgRef = useRef<HTMLImageElement | null>(null);
@@ -167,39 +174,39 @@ const MobileQrPayment = ({
       : null;
 
     return (
-      <div className="space-y-3">
+      <div className="space-y-2 sm:space-y-2.5">
         {/* Optional organizer note */}
         {paymentInstructions && (
-          <div className="bg-[#EBF0DC] dark:bg-[#142014] border border-[#060D06]/10 dark:border-[#D4E600]/[0.18] rounded-[12px] px-3 py-2 text-center">
-            <p className="text-[#233818] dark:text-[#D4DDD4] text-[12px] leading-snug">{paymentInstructions}</p>
+          <div className="bg-[#EBF0DC] dark:bg-[#142014] border border-[#060D06]/10 dark:border-[#D4E600]/[0.18] rounded-[10px] sm:rounded-[12px] px-2.5 py-1.5 text-center">
+            <p className="text-[#233818] dark:text-[#D4DDD4] text-[11px] sm:text-[12px] leading-snug">{paymentInstructions}</p>
           </div>
         )}
 
         {/* Segmented Payment Toggle */}
-        {wechatQrUrl && alipayQrUrl && (
-          <div className="w-full p-1 rounded-[12px] bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] grid grid-cols-2 gap-1">
+        {!hideMethodToggle && wechatQrUrl && alipayQrUrl && (
+          <div className="w-full p-1 rounded-[10px] sm:rounded-[12px] bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] grid grid-cols-2 gap-1">
             <button
               type="button"
               onClick={() => setActiveTab('wechat')}
-              className={`py-2 px-3 rounded-[9px] text-[13px] flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
+              className={`py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-[8px] sm:rounded-[9px] text-[12px] sm:text-[13px] flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
                 activeTab === 'wechat'
                   ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] font-bold shadow-sm'
                   : 'bg-transparent text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white font-medium'
               }`}
             >
-              <WeChatBrandIcon className="w-4 h-4 shrink-0" />
+              <WeChatBrandIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>{t('payment.wechatPay', 'WeChat Pay')}</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('alipay')}
-              className={`py-2 px-3 rounded-[9px] text-[13px] flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
+              className={`py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-[8px] sm:rounded-[9px] text-[12px] sm:text-[13px] flex items-center justify-center gap-1.5 transition-all whitespace-nowrap ${
                 activeTab === 'alipay'
                   ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] font-bold shadow-sm'
                   : 'bg-transparent text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white font-medium'
               }`}
             >
-              <AlipayBrandIcon className="w-4 h-4 shrink-0" />
+              <AlipayBrandIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>{t('payment.alipay', 'Alipay')}</span>
             </button>
           </div>
@@ -208,12 +215,12 @@ const MobileQrPayment = ({
         {/* Compact Crisp White QR Card */}
         {hasCurrent ? (
           <>
-            <div className="w-[210px] mx-auto p-[14px] rounded-[18px] bg-white shadow-sm border border-black/10 dark:border-transparent flex flex-col items-center">
+            <div className="w-[170px] sm:w-[196px] mx-auto p-2.5 sm:p-3 rounded-[14px] sm:rounded-[18px] bg-white shadow-sm border border-black/10 dark:border-transparent flex flex-col items-center">
               <img
                 ref={qrImgRef}
                 src={getMediaUrl(currentQrUrl)}
                 alt={activeTab === 'wechat' ? t('payment.wechatPay', 'WeChat Pay') : t('payment.alipay', 'Alipay')}
-                className="w-[150px] h-[150px] object-contain rounded-lg select-none"
+                className="w-[120px] h-[120px] sm:w-[140px] sm:h-[140px] object-contain rounded-lg select-none"
                 decoding="async"
                 onClick={() => {
                   if (isWechatWebview) {
@@ -222,16 +229,16 @@ const MobileQrPayment = ({
                 }}
               />
               <div
-                className={`mt-2.5 px-3 py-1 rounded-full inline-flex items-center gap-1.5 text-[11.5px] font-semibold whitespace-nowrap ${
+                className={`mt-1.5 sm:mt-2 px-2.5 py-0.5 sm:py-1 rounded-full inline-flex items-center gap-1 text-[10.5px] sm:text-[11px] font-semibold whitespace-nowrap ${
                   activeTab === 'wechat'
                     ? 'bg-[#07C160]/12 text-[#059648]'
                     : 'bg-[#1677FF]/12 text-[#1677FF]'
                 }`}
               >
                 {activeTab === 'wechat' ? (
-                  <WeChatBrandIcon className="w-3.5 h-3.5 shrink-0" />
+                  <WeChatBrandIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                 ) : (
-                  <AlipayBrandIcon className="w-3.5 h-3.5 shrink-0" />
+                  <AlipayBrandIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                 )}
                 <span>
                   {activeTab === 'wechat'
@@ -242,12 +249,12 @@ const MobileQrPayment = ({
             </div>
 
             {/* Equal-Width Side-by-Side Actions: Save QR + Open App */}
-            <div className="grid grid-cols-2 gap-[10px]">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={savingQr}
                 onClick={() => handleSaveQR(currentQrUrl!)}
-                className="h-[42px] px-3 rounded-[12px] bg-[#F4F6F0] dark:bg-[#142014] border border-black/15 dark:border-[#D4E600]/[0.18] text-[#060D06] dark:text-white hover:bg-[#EBF0DC] dark:hover:bg-[#1a291a] disabled:opacity-60 transition-colors text-[13px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="h-[38px] sm:h-[40px] px-2.5 rounded-[10px] sm:rounded-[12px] bg-[#F4F6F0] dark:bg-[#142014] border border-black/15 dark:border-[#D4E600]/[0.18] text-[#060D06] dark:text-white hover:bg-[#EBF0DC] dark:hover:bg-[#1a291a] disabled:opacity-60 transition-colors text-[12px] sm:text-[13px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
                 {savingQr ? (
                   <>
@@ -272,9 +279,9 @@ const MobileQrPayment = ({
                       setShowHelpTips(true);
                     }
                   }}
-                  className="h-[42px] px-3 rounded-[12px] bg-[#07C160] hover:bg-[#06a854] text-white transition-colors text-[13px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm"
+                  className="h-[38px] sm:h-[40px] px-2.5 rounded-[10px] sm:rounded-[12px] bg-[#07C160] hover:bg-[#06a854] text-white transition-colors text-[12px] sm:text-[13px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm"
                 >
-                  <ExternalLink className="w-4 h-4 shrink-0" />
+                  <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                   <span>{t('payment.openWechat', 'Open WeChat')}</span>
                 </a>
               ) : (
@@ -287,20 +294,20 @@ const MobileQrPayment = ({
                       setShowHelpTips(true);
                     }
                   }}
-                  className="h-[42px] px-3 rounded-[12px] bg-[#1677FF] hover:bg-[#0e63d8] text-white transition-colors text-[13px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm"
+                  className="h-[38px] sm:h-[40px] px-2.5 rounded-[10px] sm:rounded-[12px] bg-[#1677FF] hover:bg-[#0e63d8] text-white transition-colors text-[12px] sm:text-[13px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm"
                 >
-                  <ExternalLink className="w-4 h-4 shrink-0" />
+                  <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                   <span>{t('payment.openAlipay', 'Open Alipay')}</span>
                 </a>
               )}
             </div>
 
             {/* Centered Underlined Help Link */}
-            <div className="pt-0.5 text-center">
+            <div className="text-center">
               <button
                 type="button"
                 onClick={() => setShowHelpTips((prev) => !prev)}
-                className="text-[12.5px] text-[#4A554A] dark:text-[#9AA89A] underline underline-offset-4 hover:text-[#060D06] dark:hover:text-white transition-colors"
+                className="text-[11.5px] sm:text-[12px] text-[#4A554A] dark:text-[#9AA89A] underline underline-offset-4 hover:text-[#060D06] dark:hover:text-white transition-colors"
               >
                 {activeTab === 'wechat'
                   ? t('payment.wechatNotOpening', 'App not opening? View tips')
@@ -308,7 +315,7 @@ const MobileQrPayment = ({
               </button>
 
               {showHelpTips && (
-                <div className="mt-2 rounded-[12px] p-2.5 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-left text-[11.5px] leading-relaxed text-[#4A554A] dark:text-[#D4DDD4] space-y-1">
+                <div className="mt-1.5 rounded-[10px] sm:rounded-[12px] p-2 sm:p-2.5 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] text-left text-[11px] sm:text-[11.5px] leading-relaxed text-[#4A554A] dark:text-[#D4DDD4] space-y-1">
                   <p>{t('payment.helpTipLine1', '1. Tap "Save QR" (or long-press the QR) to save it to Photos.')}</p>
                   <p>{t('payment.helpTipLine2', '2. Open WeChat / Alipay -> Scan -> pick the QR from your album.')}</p>
                   {activeTab === 'alipay' && alipayRenderUrl && !isWechatWebview && (
@@ -326,9 +333,9 @@ const MobileQrPayment = ({
             </div>
 
             {/* Unified Single-Language 2-Step Notice */}
-            <div className="rounded-[14px] p-3 bg-[#EBF0DC] dark:bg-[#D4E600]/[0.08] border border-[#233818]/20 dark:border-[#D4E600]/[0.28] flex items-start gap-2.5 text-left">
-              <AlertTriangle className="w-4 h-4 text-[#233818] dark:text-[#D4E600] shrink-0 mt-0.5" />
-              <div className="space-y-1 text-[12px] leading-[1.42] text-[#060D06] dark:text-[#D4DDD4]">
+            <div className="rounded-[12px] sm:rounded-[14px] p-2.5 bg-[#EBF0DC] dark:bg-[#D4E600]/[0.08] border border-[#233818]/20 dark:border-[#D4E600]/[0.28] flex items-start gap-2 text-left">
+              <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#233818] dark:text-[#D4E600] shrink-0 mt-0.5" />
+              <div className="space-y-0.5 text-[11px] sm:text-[11.5px] leading-[1.38] text-[#060D06] dark:text-[#D4DDD4]">
                 <p>
                   {amount !== undefined && amount !== null
                     ? t('payment.step1Notice', '1. Pay ¥{{amount}} in {{provider}} & save a screenshot of your receipt.', {

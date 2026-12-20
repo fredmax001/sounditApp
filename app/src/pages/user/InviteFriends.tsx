@@ -61,7 +61,7 @@ const InviteFriends = () => {
   const profileUrl = (() => {
     try {
       const raw = session?.user?.id;
-      return raw ? `${WEB_ORIGIN}/profile/${raw}` : inviteUrl;
+      return raw ? `${WEB_ORIGIN}/profiles/${raw}` : inviteUrl;
     } catch {
       return inviteUrl;
     }

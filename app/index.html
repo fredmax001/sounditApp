@@ -23,7 +23,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=3" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
-    <link rel="manifest" href="/site.webmanifest?v=4" />
+    <link rel="manifest" href="/site.webmanifest?v=5" />
     <meta name="theme-color" content="#060D06" />
 
     <!-- ── Native app behavior on iOS/Android home-screen installs ── -->
@@ -190,9 +190,9 @@
         var isSocialBrowser = isWeChat || isWeiBo;
 
         if (isSocialBrowser) {
-          var path = window.location.pathname;
-          // Exclude app pages and ticket/content routes from static WeChat lock screen
-          var isAppPage = /^\/(events|artists|vendors|profiles|marketplace|city-guide|food|recaps|community|tickets|ticket|checkout|login|register|user|payment|on-site-tools|validate|scan)\b/.test(path) || path === '/';
+          // Let all web routes render directly inside WeChat/Weibo WebViews without static lock screens
+          var path = window.location.pathname || '/';
+          var isAppPage = path.startsWith('/');
           if (!isAppPage) {
             document.documentElement.setAttribute('data-wechat', '1');
           }
@@ -355,22 +355,20 @@
     </noscript>
 
     <script>
-      // Show "Open in Browser" button if WeChat browser is detected - BUT allow
-      // all content, ticket, and app routes to load normally in WeChat.
+      // Failsafe: never trap WeChat or slow WebView visitors indefinitely on #static-loader ("Loading Sound It...").
+      // Once React mounts, #static-loader is removed immediately; if JS/locale stalls > 4.5s, surface quick reload/browser recovery.
       (function() {
-        var ua = navigator.userAgent.toLowerCase();
-        if (!/micromessenger/.test(ua)) return;
-
-        var path = window.location.pathname;
-        var isAppPage = /^\/(events|artists|vendors|profiles|marketplace|city-guide|food|recaps|community|tickets|ticket|checkout|login|register|user|payment|on-site-tools|validate|scan)\b/.test(path) || path === '/';
-
-        // On content & app pages, let the SPA load normally - do NOT show interstitial
-        if (isAppPage) return;
-
-        var btn = document.getElementById('wechat-open-btn');
-        var spinner = document.getElementById('loading-spinner');
-        if (btn) btn.style.display = 'flex';
-        if (spinner) spinner.style.display = 'none';
+        var timer = window.setTimeout(function() {
+          var loader = document.getElementById('static-loader');
+          if (!loader) return;
+          var btn = document.getElementById('wechat-open-btn');
+          var spinner = document.getElementById('loading-spinner');
+          if (btn) btn.style.display = 'flex';
+          if (spinner) spinner.style.display = 'none';
+        }, 4500);
+        window.__sounditClearLoaderTimer = function() {
+          window.clearTimeout(timer);
+        };
       })();
     </script>
 

@@ -275,88 +275,52 @@ export const HolidayDecorations: React.FC<HolidayDecorationsProps> = ({
     let rafId = 0;
 
     if (isChristmas) {
-      // Natural winter snowfall mixture across the whole viewport:
-      // 11 small crisp snowflakes (5–8px), 4 occasional larger crystalline flakes (10–13px),
-      // 30 small blurred snow motes (2–4.5px), and 4 soft foreground bokeh snow orbs (7–11px)
-      const snowCount = 49;
-      const particles: SnowParticle[] = Array.from({ length: snowCount }).map((_, idx) => {
-        let kind: SnowParticle['kind'] = 'bokeh_sm';
-        let size = 2 + Math.random() * 2.5;
-        let alpha = 0.22 + Math.random() * 0.42;
-        let vy = 0.24 + Math.random() * 0.36;
+      // Lightweight 30-particle pure white falling snow overlay (2px–5px, opacity 0.30–0.85)
+      // Drifts gently downward with sinusoidal horizontal sway and recycles above the bottom snowdrift
+      const snowCount = 30;
+      const bottomLimit = Math.max(height - 32, height * 0.9);
+      const particles: SnowParticle[] = Array.from({ length: snowCount }).map((_, idx) => ({
+        kind: 'bokeh_sm',
+        x: Math.random() * width,
+        y: Math.random() * bottomLimit,
+        size: 2 + Math.random() * 3,
+        vy: 0.38 + Math.random() * 0.52,
+        vxDrift: 0,
+        swayAmp: 0.22 + Math.random() * 0.35,
+        swayFreq: 0.9 + Math.random() * 1.1,
+        swayPhase: idx * 1.17 + Math.random() * Math.PI,
+        alpha: 0.3 + Math.random() * 0.55,
+        rotation: 0,
+        rotSpeed: 0,
+      }));
 
-        if (idx < 11) {
-          kind = 'flake_sm';
-          size = 5 + Math.random() * 3.2;
-          alpha = 0.25 + Math.random() * 0.35;
-          vy = 0.34 + Math.random() * 0.36;
-        } else if (idx < 15) {
-          kind = 'flake_lg';
-          size = 10 + Math.random() * 3.5;
-          alpha = 0.34 + Math.random() * 0.3;
-          vy = 0.42 + Math.random() * 0.34;
-        } else if (idx < 19) {
-          kind = 'bokeh_lg';
-          size = 7 + Math.random() * 4;
-          alpha = 0.14 + Math.random() * 0.18;
-          vy = 0.48 + Math.random() * 0.35;
-        }
-
-        return {
-          kind,
-          x: Math.random() * width,
-          y: Math.random() * height,
-          size,
-          vy,
-          vxDrift: (Math.random() - 0.5) * 0.16,
-          swayAmp: 0.14 + Math.random() * 0.3,
-          swayFreq: 0.009 + Math.random() * 0.014,
-          swayPhase: idx * 1.13,
-          alpha,
-          rotation: Math.random() * Math.PI * 2,
-          rotSpeed: (Math.random() - 0.5) * 0.012,
-        };
-      });
-
-      let frame = 0;
-      const renderSnow = () => {
-        frame += 1;
+      const renderSnow = (now: number) => {
+        const timeSec = now * 0.001;
+        const limit = Math.max(height - 32, height * 0.9);
         ctx.clearRect(0, 0, width, height);
 
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
           p.y += p.vy;
-          p.x += p.vxDrift + Math.sin(frame * p.swayFreq + p.swayPhase) * p.swayAmp;
-          p.rotation += p.rotSpeed;
+          p.x += Math.sin(timeSec * p.swayFreq + p.swayPhase) * p.swayAmp;
 
-          if (p.y > height + 16) {
-            p.y = -14;
+          if (p.y > limit) {
+            p.y = -6 - Math.random() * 14;
             p.x = Math.random() * width;
           }
-          if (p.x > width + 16) p.x = -16;
-          if (p.x < -16) p.x = width + 16;
+          if (p.x > width + 8) p.x = -8;
+          if (p.x < -8) p.x = width + 8;
 
-          if (p.kind === 'flake_sm' || p.kind === 'flake_lg') {
-            drawMinimalSnowflake(
-              ctx,
-              p.x,
-              p.y,
-              p.size,
-              p.rotation,
-              p.alpha,
-              p.kind === 'flake_lg'
-            );
-          } else {
-            const halo = p.kind === 'bokeh_lg' ? p.size * 1.45 : p.size * 1.15;
-            const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, halo);
-            grad.addColorStop(0, `rgba(255, 255, 255, ${p.alpha})`);
-            grad.addColorStop(0.45, `rgba(255, 255, 255, ${p.alpha * 0.48})`);
-            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, halo, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          const r = p.size * 0.5;
+          const halo = r * 1.6;
+          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, halo);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${p.alpha})`);
+          grad.addColorStop(0.55, `rgba(255, 255, 255, ${(p.alpha * 0.65).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, halo, 0, Math.PI * 2);
+          ctx.fill();
         }
 
         rafId = window.requestAnimationFrame(renderSnow);

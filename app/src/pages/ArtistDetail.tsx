@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import MobileQrPayment from '@/components/MobileQrPayment';
+import PayPalCardCheckout from '@/components/PayPalCardCheckout';
 import {
   Star, MapPin, Music, Calendar, Clock, DollarSign,
   CheckCircle, MessageSquare, Play, Pause, ChevronLeft,
@@ -136,6 +137,7 @@ const BookingModal = ({
   const [showPaymentStep, setShowPaymentStep] = useState(false);
   const [bookingId, setBookingId] = useState<number | null>(null);
   const [paymentChoice, setPaymentChoice] = useState<'deposit' | 'full'>('deposit');
+  const [bookingPayMethod, setBookingPayMethod] = useState<'qr' | 'card'>('qr');
   const [paymentForm, setPaymentForm] = useState({
     payer_name: '',
     notes: '',
@@ -163,6 +165,7 @@ const BookingModal = ({
     if (isOpen) {
       setStep(1);
       setShowPaymentStep(false);
+      setBookingPayMethod('qr');
       setBookingId(null);
       setPaymentForm({ payer_name: '', notes: '', screenshot: null });
       setFormData({
@@ -355,50 +358,104 @@ const BookingModal = ({
                   </div>
                 </div>
 
-                {artist.deposit_eligible ? <MobileQrPayment
-                  amount={currentPayAmount}
-                  reference={bookingId ? `BOOK-${bookingId}` : undefined}
-                  wechatQrUrl={artist.wechat_qr_url}
-                  alipayQrUrl={artist.alipay_qr_url}
-                  wechatPayUrl={artist.wechat_pay_url}
-                  alipayPayUrl={artist.alipay_pay_url}
-                  paymentInstructions={artist.payment_instructions}
-                /> : <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300">This artist is not currently eligible to receive deposits through Sound It. You can still submit a booking request.</div>}
+                {artist.deposit_eligible ? (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-[#060D06] dark:text-white">
+                        {t('checkout.paymentMethods', 'Payment Methods')}
+                      </span>
+                      <div className="inline-flex items-center p-0.5 rounded-full bg-[#EBF0DC] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/25 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setBookingPayMethod('qr')}
+                          className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                            bookingPayMethod === 'qr'
+                              ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#1E2E1E] dark:text-[#D4E600] shadow-xs'
+                              : 'text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white'
+                          }`}
+                        >
+                          CNY
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBookingPayMethod('card')}
+                          className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                            bookingPayMethod === 'card'
+                              ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#1E2E1E] dark:text-[#D4E600] shadow-xs'
+                              : 'text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white'
+                          }`}
+                        >
+                          USD
+                        </button>
+                      </div>
+                    </div>
 
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-gray-700 dark:text-gray-300 text-sm mb-2 font-medium">{t('artistDetail.payerName')}</label>
-                    <input
-                      type="text"
-                      value={paymentForm.payer_name}
-                      onChange={(e) => setPaymentForm({ ...paymentForm, payer_name: e.target.value })}
-                      className="w-full px-4 py-3 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
-                      placeholder={t('artistDetail.payerNamePlaceholder')}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-gray-700 dark:text-gray-300 text-sm mb-2 font-medium">{t('artistDetail.paymentNotes')}</label>
-                    <textarea
-                      value={paymentForm.notes}
-                      onChange={(e) => setPaymentForm({ ...paymentForm, notes: e.target.value })}
-                      rows={3}
-                      className="w-full px-4 py-3 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none resize-none"
-                      placeholder={t('artistDetail.paymentNotesPlaceholder')}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-gray-700 dark:text-gray-300 text-sm mb-2 font-medium">{t('artistDetail.uploadScreenshot')}</label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => setPaymentForm({ ...paymentForm, screenshot: e.target.files?.[0] || null })}
-                      className="w-full text-gray-600 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-[#020b00] file:text-[#d3da0c] dark:file:bg-[#d3da0c] dark:file:text-black file:font-semibold hover:opacity-90 cursor-pointer"
-                    />
-                    {paymentForm.screenshot && (
-                      <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">{paymentForm.screenshot.name}</p>
+                    {bookingPayMethod === 'card' ? (
+                      <PayPalCardCheckout
+                        entityType="booking_request"
+                        cnyAmount={currentPayAmount || 0}
+                        orderPayload={{
+                          booking_id: bookingId,
+                          payment_choice: paymentChoice,
+                          payer_name: paymentForm.payer_name || formData.contact_name || '',
+                        }}
+                        disabled={!bookingId || !currentPayAmount || currentPayAmount <= 0}
+                        disabledReason={t('paypal.bookingAmountRequired', 'Enter a valid booking budget in Step 2 to pay by card.')}
+                        onSuccess={() => {
+                          toast.success(t('paypal.bookingPaid', 'Booking payment confirmed!'));
+                          onClose();
+                        }}
+                      />
+                    ) : (
+                      <>
+                        <MobileQrPayment
+                          amount={currentPayAmount}
+                          reference={bookingId ? `BOOK-${bookingId}` : undefined}
+                          wechatQrUrl={artist.wechat_qr_url}
+                          alipayQrUrl={artist.alipay_qr_url}
+                          wechatPayUrl={artist.wechat_pay_url}
+                          alipayPayUrl={artist.alipay_pay_url}
+                          paymentInstructions={artist.payment_instructions}
+                        />
+
+                        <div className="space-y-4">
+                          <div>
+                            <label className="block text-gray-700 dark:text-gray-300 text-sm mb-2 font-medium">{t('artistDetail.payerName')}</label>
+                            <input
+                              type="text"
+                              value={paymentForm.payer_name}
+                              onChange={(e) => setPaymentForm({ ...paymentForm, payer_name: e.target.value })}
+                              className="w-full px-4 py-3 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
+                              placeholder={t('artistDetail.payerNamePlaceholder')}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-gray-700 dark:text-gray-300 text-sm mb-2 font-medium">{t('artistDetail.paymentNotes')}</label>
+                            <textarea
+                              value={paymentForm.notes}
+                              onChange={(e) => setPaymentForm({ ...paymentForm, notes: e.target.value })}
+                              rows={3}
+                              className="w-full px-4 py-3 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none resize-none"
+                              placeholder={t('artistDetail.paymentNotesPlaceholder')}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-gray-700 dark:text-gray-300 text-sm mb-2 font-medium">{t('artistDetail.uploadScreenshot')}</label>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => setPaymentForm({ ...paymentForm, screenshot: e.target.files?.[0] || null })}
+                              className="w-full text-gray-600 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-[#020b00] file:text-[#d3da0c] dark:file:bg-[#d3da0c] dark:file:text-black file:font-semibold hover:opacity-90 cursor-pointer"
+                            />
+                            {paymentForm.screenshot && (
+                              <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">{paymentForm.screenshot.name}</p>
+                            )}
+                          </div>
+                        </div>
+                      </>
                     )}
-                  </div>
-                </div>
+                  </>
+                ) : <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300">This artist is not currently eligible to receive deposits through Sound It. You can still submit a booking request.</div>}
               </>
             )}
             {step === 1 && (
@@ -619,25 +676,27 @@ const BookingModal = ({
                 >
                   {t('artistDetail.skipForNow')}
                 </button>
-                <button
-                  onClick={handlePaymentSubmit}
-                  disabled={isSubmitting || !paymentForm.screenshot}
-                  className="px-6 py-3 bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black font-bold rounded-lg hover:opacity-90 transition-all disabled:opacity-50 flex items-center gap-2 shadow-sm"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                      {t('artistDetail.submitting')}
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-5 h-5" />
-                      {paymentChoice === 'deposit'
-                        ? (depositAmount > 0 ? `Submit Deposit (¥${depositAmount})` : 'Submit Deposit Payment')
-                        : (totalBudget > 0 ? `Submit Full Payment (¥${totalBudget})` : t('artistDetail.submitPayment'))}
-                    </>
-                  )}
-                </button>
+                {bookingPayMethod === 'qr' && (
+                  <button
+                    onClick={handlePaymentSubmit}
+                    disabled={isSubmitting || !paymentForm.screenshot}
+                    className="px-6 py-3 bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black font-bold rounded-lg hover:opacity-90 transition-all disabled:opacity-50 flex items-center gap-2 shadow-sm"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                        {t('artistDetail.submitting')}
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-5 h-5" />
+                        {paymentChoice === 'deposit'
+                          ? (depositAmount > 0 ? `Submit Deposit (¥${depositAmount})` : 'Submit Deposit Payment')
+                          : (totalBudget > 0 ? `Submit Full Payment (¥${totalBudget})` : t('artistDetail.submitPayment'))}
+                      </>
+                    )}
+                  </button>
+                )}
               </>
             ) : (
               <>

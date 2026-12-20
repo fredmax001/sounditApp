@@ -12,6 +12,8 @@ import { useSubscriptionStore } from '@/store/subscriptionStore';
 import { API_BASE_URL } from '@/config/api';
 import { lockBodyScroll } from '@/lib/scrollLock';
 import MobileQrPayment from '@/components/MobileQrPayment';
+import PayPalCardCheckout, { fetchPayPalPublicConfig, type PayPalPublicConfig } from '@/components/PayPalCardCheckout';
+import { AlipayTileIcon, WeChatPayTileIcon } from '@/components/PaymentBrandLogos';
 import axios from 'axios';
 
 interface Plan {
@@ -82,6 +84,8 @@ export default function Subscriptions() {
     details: null,
   });
   const [paymentStep, setPaymentStep] = useState<'pay' | 'upload'>('pay');
+  const [payMethod, setPayMethod] = useState<'qr' | 'card'>('qr');
+  const [subPaypalCfg, setSubPaypalCfg] = useState<PayPalPublicConfig | null>(null);
   const [payReturnPrompt, setPayReturnPrompt] = useState(false);
   const leftForPaymentAt = useRef<number | null>(null);
   const [confirmingPayment, setConfirmingPayment] = useState(false);
@@ -157,6 +161,18 @@ export default function Subscriptions() {
     fetchData();
   }, [user, token, role, isAuthLoading]);
 
+  useEffect(() => {
+    const onPayPalCaptured = (e: Event) => {
+      const detail = (e as CustomEvent<any>).detail;
+      if (!detail || detail.entity_type !== 'subscription') return;
+      closePaymentModal();
+      fetchData();
+      if (token) checkSubscription(token);
+    };
+    window.addEventListener('soundit:paypal-captured', onPayPalCaptured);
+    return () => window.removeEventListener('soundit:paypal-captured', onPayPalCaptured);
+  }, [token]);
+
   const fetchData = async () => {
     try {
       setLoadError(false);
@@ -187,6 +203,8 @@ export default function Subscriptions() {
     setScreenshot(null);
     setPaymentReference('');
     setPaymentStep('pay');
+    setPayMethod('qr');
+    fetchPayPalPublicConfig().then(setSubPaypalCfg).catch(() => {});
     setPayReturnPrompt(false);
     setPaymentModal({
       open: true,
@@ -247,6 +265,8 @@ export default function Subscriptions() {
   const closePaymentModal = () => {
     setPaymentModal({ open: false, planType: null, details: null });
     setPaymentStep('pay');
+    setPayMethod('qr');
+    fetchPayPalPublicConfig().then(setSubPaypalCfg).catch(() => {});
     setPayReturnPrompt(false);
     setScreenshot(null);
     setPaymentReference('');
@@ -666,7 +686,7 @@ export default function Subscriptions() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 data-modal-open="true"
-                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 dark:bg-black/80 backdrop-blur-sm p-4"
+                className="fixed inset-0 z-[130] flex items-center justify-center bg-black/60 dark:bg-black/80 backdrop-blur-sm p-3 sm:p-4"
                 onClick={() => setCancelModalOpen(false)}
               >
                 <motion.div
@@ -740,7 +760,7 @@ export default function Subscriptions() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 data-modal-open="true"
-                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 dark:bg-black/80 backdrop-blur-sm p-4"
+                className="fixed inset-0 z-[130] flex items-center justify-center bg-black/60 dark:bg-black/80 backdrop-blur-sm p-3 sm:p-4"
                 onClick={closePaymentModal}
               >
                 <motion.div
@@ -752,31 +772,118 @@ export default function Subscriptions() {
                 >
                   {paymentStep === 'pay' ? (
                     <>
-                      <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-xl font-bold text-[#020b00] dark:text-white">{t('subscriptions.completePayment')}</h3>
-                        <button
-                          onClick={closePaymentModal}
-                          className="p-1.5 rounded-lg text-gray-500 dark:text-white/60 hover:text-[#020b00] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-                        >
-                          <X className="w-5 h-5" />
-                        </button>
+                      <div className="flex items-center justify-between gap-3 mb-4">
+                        <div className="min-w-0">
+                          <h3 className="text-lg font-bold text-[#060D06] dark:text-white leading-tight">
+                            {t('checkout.title', 'Checkout')}
+                          </h3>
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#4A554A] dark:text-[#9AA89A] truncate">
+                            {paymentModal.planType} • {billingPeriod}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          {/* Currency Switch Pill: CNY (WeChat / Alipay) | USD (International Cards) */}
+                          <div className="inline-flex items-center p-0.5 rounded-full bg-[#EBF0DC] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/25">
+                            <button
+                              type="button"
+                              onClick={() => setPayMethod('qr')}
+                              className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                                payMethod === 'qr'
+                                  ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#1E2E1E] dark:text-[#D4E600] shadow-xs'
+                                  : 'text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white'
+                              }`}
+                            >
+                              CNY
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPayMethod('card')}
+                              className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                                payMethod === 'card'
+                                  ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#1E2E1E] dark:text-[#D4E600] shadow-xs'
+                                  : 'text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white'
+                              }`}
+                            >
+                              USD
+                            </button>
+                          </div>
+                          <button
+                            onClick={closePaymentModal}
+                            className="p-1.5 rounded-full text-gray-500 dark:text-white/60 hover:text-[#020b00] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                          >
+                            <X className="w-5 h-5" />
+                          </button>
+                        </div>
                       </div>
 
-                      <MobileQrPayment
-                        amount={paymentModal.details.amount}
-                        reference={paymentModal.details.payment_reference}
-                        yoopayLink={paymentModal.details.mobile_payment_link || 'https://yoopay.cn/tc/603316601'}
-                        yoopayQrUrl={paymentModal.details.web_qr_code_url}
-                        hideYoopay={false}
-                        onDeepLinkTap={() => { leftForPaymentAt.current = Date.now(); }}
-                      />
+                      {/* Plan Summary Breakdown Card */}
+                      <div className="rounded-2xl bg-[#F4F6F0] dark:bg-[#142014]/60 border border-black/8 dark:border-[#D4E600]/[0.14] p-3.5 mb-4 space-y-1.5 text-[13px]">
+                        <div className="flex items-center justify-between text-[#4A554A] dark:text-[#9AA89A]">
+                          <span>{t('checkout.subtotal', 'Subtotal')}</span>
+                          <span className="font-semibold text-[#060D06] dark:text-white">¥{Number(paymentModal.details.amount).toFixed(2)}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-[#4A554A] dark:text-[#9AA89A]">
+                          <span>{t('checkout.serviceFee', 'Service Fee')}:</span>
+                          <span className="font-semibold text-[#060D06] dark:text-white">¥0.00</span>
+                        </div>
+                        <div className="flex items-center justify-between pt-1.5 border-t border-black/8 dark:border-white/[0.08] text-[15px] font-extrabold">
+                          <span className="text-[#060D06] dark:text-white">{t('checkout.totalAmount', 'Total Amount')}</span>
+                          <span className="text-[#233818] dark:text-[#D4E600]">
+                            {payMethod === 'card'
+                              ? `~$${Math.max(1.0, Number(paymentModal.details.amount) * (subPaypalCfg?.cny_to_usd_rate || 0.14)).toFixed(2)} USD (¥${Number(paymentModal.details.amount).toFixed(2)})`
+                              : `¥${Number(paymentModal.details.amount).toFixed(2)}`}
+                          </span>
+                        </div>
+                      </div>
 
-                      <button
-                        onClick={() => setPaymentStep('upload')}
-                        className="w-full mt-5 py-3.5 bg-[#d3da0c] text-black font-bold rounded-xl hover:bg-[#bbc10b] transition-colors shadow-md"
-                      >
-                        {t('subscriptions.iHavePaid')}
-                      </button>
+                      <h4 className="text-[14px] font-bold text-[#060D06] dark:text-white mb-2.5">
+                        {t('checkout.paymentMethods', 'Payment Methods')}
+                      </h4>
+
+                      {payMethod === 'qr' ? (
+                        <>
+                          <div className="flex items-center gap-2.5 mb-3">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#EBF0DC]/60 dark:bg-[#142014] border border-[#233818]/25 dark:border-[#D4E600]/45">
+                              <WeChatPayTileIcon className="w-4 h-4" />
+                              <AlipayTileIcon className="w-4 h-4" />
+                            </span>
+                            <span className="text-xs text-[#4A554A] dark:text-[#9AA89A]">
+                              {t('paypal.cnyQrSubtitle', 'Pay via WeChat Pay or Alipay')}
+                            </span>
+                          </div>
+                          <MobileQrPayment
+                            amount={paymentModal.details.amount}
+                            reference={paymentModal.details.payment_reference}
+                            yoopayLink={paymentModal.details.mobile_payment_link || 'https://yoopay.cn/tc/603316601'}
+                            yoopayQrUrl={paymentModal.details.web_qr_code_url}
+                            hideYoopay={false}
+                            showAmountSummary={false}
+                            onDeepLinkTap={() => { leftForPaymentAt.current = Date.now(); }}
+                          />
+
+                          <button
+                            onClick={() => setPaymentStep('upload')}
+                            className="w-full mt-5 py-3.5 bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-black font-bold rounded-full hover:opacity-92 transition-all shadow-md"
+                          >
+                            {t('subscriptions.iHavePaid')}
+                          </button>
+                        </>
+                      ) : (
+                        <PayPalCardCheckout
+                          entityType="subscription"
+                          cnyAmount={paymentModal.details.amount}
+                          hideSummaryHeader={true}
+                          onSwitchToCny={() => setPayMethod('qr')}
+                          orderPayload={{ subscription_id: paymentModal.details.subscription_id }}
+                          onSuccess={() => {
+                            toast.success(t('subscriptions.paypalActivated', 'Payment confirmed! Your subscription is now active.'));
+                            closePaymentModal();
+                            fetchData();
+                            if (token) checkSubscription(token);
+                          }}
+                        />
+                      )}
                     </>
                   ) : (
                     <>

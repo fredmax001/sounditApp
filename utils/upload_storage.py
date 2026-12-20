@@ -1,5 +1,6 @@
 """Shared upload storage utilities for consistent local file handling."""
 import hashlib
+import io
 import os
 import uuid
 from typing import Iterable, Optional, Set, Tuple
@@ -115,6 +116,34 @@ def save_upload_with_hash(
 
     if require_image_magic or ext in SAFE_IMAGE_EXTENSIONS:
         validate_image_magic_bytes(data, ext)
+
+    # Repack static images via Pillow to strip EXIF/metadata and neutralize embedded payloads
+    if ext in {".jpg", ".jpeg", ".jfif", ".png", ".webp", ".bmp"}:
+        try:
+            from PIL import Image, ImageOps
+
+            with Image.open(io.BytesIO(data)) as img:
+                img = ImageOps.exif_transpose(img)
+                out = io.BytesIO()
+                if ext == ".png":
+                    img.save(out, format="PNG", optimize=True)
+                elif ext == ".webp":
+                    img.save(out, format="WEBP", quality=88)
+                else:
+                    if img.mode != "RGB":
+                        img = img.convert("RGB")
+                    img.save(out, format="JPEG", quality=88, optimize=True, progressive=True)
+                    ext = ".jpg"
+                repacked = out.getvalue()
+                if repacked:
+                    data = repacked
+        except Exception as exc:
+            # Fail closed on corrupted non-decodable image bytes when Pillow is available
+            try:
+                import PIL  # noqa: F401
+                raise UploadValidationError("Uploaded image could not be safely decoded.") from exc
+            except ImportError:
+                pass
 
     # Content inspection (defence in depth). Failure to load the scanner must not
     # break uploads — extension + size + magic checks above still apply.

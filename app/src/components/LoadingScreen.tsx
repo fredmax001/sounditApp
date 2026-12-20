@@ -185,6 +185,8 @@ const LoadingScreen = ({ settings, onFinish }: LoadingScreenProps) => {
       ? rawTagline
       : DEFAULT_SPLASH_TAGLINE;
 
+  const useChristmasBaseArtwork = christmasEnabled && !safeSettings.logo_url;
+
   return (
     <motion.div
       initial={{ opacity: 1 }}
@@ -199,20 +201,38 @@ const LoadingScreen = ({ settings, onFinish }: LoadingScreenProps) => {
         height: '100dvh',
       }}
     >
-      {/* GPU Canvas Ambient Snowfall / Bokeh Particle Layer (Zero Emojis) */}
+      {/* Full-Bleed Static Christmas Splash Artwork Base Layer (z-index: 1) */}
+      {useChristmasBaseArtwork && (
+        <img
+          src="/images/holiday/splash_christmas_base.png"
+          alt="Sound It Holiday Splash"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100dvh',
+            objectFit: 'cover',
+            objectPosition: 'center',
+            zIndex: 1,
+          }}
+        />
+      )}
+
+      {/* GPU Canvas Ambient Snowfall / Bokeh Particle Overlay Layer (z-index: 10, Zero Emojis) */}
       <HolidayDecorations theme={seasonalTheme} christmasMode={christmasEnabled} />
 
-      {/* Clean Top-Right Frosted Skip Pill Safely Below Status Bar */}
+      {/* Clean Top-Right Interactive Frosted Skip Pill Safely Below Status Bar (z-index: 50) */}
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           handleSkip();
         }}
-        className="fixed z-30 backdrop-blur-md active:scale-95 transition-transform cursor-pointer"
+        className="fixed backdrop-blur-md active:scale-95 transition-transform cursor-pointer"
         style={{
           top: 'calc(env(safe-area-inset-top, 0px) + 12px)',
-          right: '20px',
+          right: '16px',
+          zIndex: 50,
           backgroundColor: 'rgba(22, 24, 29, 0.78)',
           borderWidth: '1px',
           borderStyle: 'solid',
@@ -231,101 +251,92 @@ const LoadingScreen = ({ settings, onFinish }: LoadingScreenProps) => {
         Skip
       </button>
 
-      {/* Subtle Ambient Glow Layer Behind Centre Lockup */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div
-          className="w-80 h-80 sm:w-96 sm:h-96 rounded-full"
-          style={{
-            background: `radial-gradient(circle, ${glowTint} 0%, rgba(212, 230, 0, 0.06) 45%, transparent 72%)`,
-          }}
-        />
-      </div>
-
-      {/* Centered Brand Stack */}
-      <div className="relative z-20 flex-1 flex flex-col items-center justify-center px-6 max-w-md w-full text-center">
-        {/* Optional Date-Driven Seasonal Badge (Hidden during Christmas Edition) */}
-        {!christmasEnabled && <SeasonalBadge theme={seasonalTheme} />}
-
-        {/* 1. #D4E600 Vertical Djembe Drum Emblem + Optional Plush Santa Hat */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.88, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="relative flex items-center justify-center mb-5"
-        >
-          <motion.div
-            animate={{ scale: [1, 1.03, 1] }}
-            transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-            className="relative inline-flex items-center justify-center"
-          >
-            <img
-              src={logoSrc}
-              alt="Sound It Drum Emblem"
-              onError={() => {
-                if (logoSrc !== '/intro_drum.png') {
-                  setLogoSrc('/intro_drum.png');
-                }
-              }}
-              className="h-32 sm:h-36 w-auto object-contain drop-shadow-[0_0_30px_rgba(212,230,0,0.45)]"
-            />
-            {christmasEnabled && logoSrc === '/intro_drum.png' && (
-              <img
-                src="/santa_hat.png"
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none select-none absolute max-w-none"
-                style={{
-                  width: '122%',
-                  left: '-4%',
-                  top: '-29%',
-                  transform: 'rotate(2deg)',
-                  filter: 'drop-shadow(0 4px 6px rgba(6, 13, 6, 0.72))',
-                }}
-              />
-            )}
-          </motion.div>
-        </motion.div>
-
-        {/* 2. #D4E600 SOUND It Wordmark + Optional Snow Caps */}
-        <motion.div
-          initial={{ opacity: 0, y: 10, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.55, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col items-center justify-center"
-        >
-          {customTitle ? (
-            <h1 className="text-3xl sm:text-4xl font-black text-[#D4E600] tracking-wider mb-3 drop-shadow-[0_0_24px_rgba(212,230,0,0.45)]">
-              {customTitle}
-            </h1>
-          ) : (
-            <div className="relative inline-block mb-3.5">
-              <img
-                src="/intro_sound.png"
-                alt="SOUND It"
-                className="h-12 sm:h-14 w-auto object-contain drop-shadow-[0_0_24px_rgba(212,230,0,0.45)]"
-              />
-              <WordmarkSnowCaps visible={christmasEnabled} />
-            </div>
-          )}
-        </motion.div>
-
-        {/* 3. Wide-Tracked Tagline */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col items-center"
-        >
-          <p
-            className="text-[10.5px] sm:text-xs font-extrabold uppercase text-[#D4E600] px-1 leading-relaxed text-center whitespace-nowrap"
+      {/* Subtle Ambient Glow Layer Behind Centre Lockup (standard / non-static modes) */}
+      {!useChristmasBaseArtwork && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 2 }}>
+          <div
+            className="w-80 h-80 sm:w-96 sm:h-96 rounded-full"
             style={{
-              letterSpacing: '1.8px',
-              textShadow: '0 2px 12px rgba(0, 0, 0, 0.85)',
+              background: `radial-gradient(circle, ${glowTint} 0%, rgba(212, 230, 0, 0.06) 45%, transparent 72%)`,
             }}
-          >
-            {tagline}
-          </p>
-        </motion.div>
+          />
+        </div>
+      )}
+
+      {/* Centered Brand Stack (or Admin Sponsor Ad spacer when using static Christmas base) */}
+      <div className="relative z-20 flex-1 flex flex-col items-center justify-center px-6 max-w-md w-full text-center">
+        {!useChristmasBaseArtwork && (
+          <>
+            {/* Optional Date-Driven Seasonal Badge */}
+            {!christmasEnabled && <SeasonalBadge theme={seasonalTheme} />}
+
+            {/* 1. #D4E600 Vertical Djembe Drum Emblem */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.88, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              className="relative flex items-center justify-center mb-5"
+            >
+              <motion.div
+                animate={{ scale: [1, 1.03, 1] }}
+                transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                className="relative inline-flex items-center justify-center"
+              >
+                <img
+                  src={logoSrc}
+                  alt="Sound It Drum Emblem"
+                  onError={() => {
+                    if (logoSrc !== '/intro_drum.png') {
+                      setLogoSrc('/intro_drum.png');
+                    }
+                  }}
+                  className="h-32 sm:h-36 w-auto object-contain drop-shadow-[0_0_30px_rgba(212,230,0,0.45)]"
+                />
+              </motion.div>
+            </motion.div>
+
+            {/* 2. #D4E600 SOUND It Wordmark */}
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.55, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col items-center justify-center"
+            >
+              {customTitle ? (
+                <h1 className="text-3xl sm:text-4xl font-black text-[#D4E600] tracking-wider mb-3 drop-shadow-[0_0_24px_rgba(212,230,0,0.45)]">
+                  {customTitle}
+                </h1>
+              ) : (
+                <div className="relative inline-block mb-3.5">
+                  <img
+                    src="/intro_sound.png"
+                    alt="SOUND It"
+                    className="h-12 sm:h-14 w-auto object-contain drop-shadow-[0_0_24px_rgba(212,230,0,0.45)]"
+                  />
+                  <WordmarkSnowCaps visible={christmasEnabled} />
+                </div>
+              )}
+            </motion.div>
+
+            {/* 3. Wide-Tracked Tagline */}
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col items-center"
+            >
+              <p
+                className="text-[10.5px] sm:text-xs font-extrabold uppercase text-[#D4E600] px-1 leading-relaxed text-center whitespace-nowrap"
+                style={{
+                  letterSpacing: '1.8px',
+                  textShadow: '0 2px 12px rgba(0, 0, 0, 0.85)',
+                }}
+              >
+                {tagline}
+              </p>
+            </motion.div>
+          </>
+        )}
 
         {/* Optional Sponsor / Intro Ad Banner (if enabled by Admin) */}
         <AnimatePresence>
@@ -374,7 +385,7 @@ const LoadingScreen = ({ settings, onFinish }: LoadingScreenProps) => {
         className="flex flex-col items-center gap-3 z-30 pointer-events-none"
         style={{
           paddingBottom: christmasEnabled
-            ? 'calc(env(safe-area-inset-bottom, 0px) + 50px)'
+            ? 'calc(env(safe-area-inset-bottom, 0px) + 52px)'
             : 'calc(env(safe-area-inset-bottom, 0px) + 28px)',
         }}
       >
@@ -395,8 +406,8 @@ const LoadingScreen = ({ settings, onFinish }: LoadingScreenProps) => {
         </p>
       </motion.div>
 
-      {/* Bottom Gathered White Snowbank Contour (Christmas Edition) */}
-      <BottomSnowdrift visible={christmasEnabled} />
+      {/* Dynamic Snowbank only when not using the pre-composed Christmas static base artwork */}
+      <BottomSnowdrift visible={christmasEnabled && !useChristmasBaseArtwork} />
     </motion.div>
   );
 };

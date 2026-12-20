@@ -1,12 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
 import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { GoogleOAuthProvider } from '@react-oauth/google'
 import { Capacitor } from '@capacitor/core'
 import { StatusBar, Style as StatusBarStyle } from '@capacitor/status-bar'
-import { SplashScreen } from '@capacitor/splash-screen'
 import './index.css'
-import './i18n'
+import { preloadInitialLocale } from './i18n'
 import App from './App.tsx'
 import { pushManager } from './lib/pushNotifications'
 
@@ -38,10 +36,6 @@ window.addEventListener('error', (e) => {
   }
 })
 
-const GOOGLE_CLIENT_ID =
-  import.meta.env.VITE_GOOGLE_CLIENT_ID ||
-  '247782235504-cn5jtjv983t1i1isied107dlrgf1vifs.apps.googleusercontent.com'
-
 function CapacitorInit() {
   useEffect(() => {
     // Initialize native plugins when running inside Capacitor (iOS & Android)
@@ -69,12 +63,17 @@ function ServiceWorkerInit() {
       return;
     }
 
-    // Always register & refresh PWA service worker on web (even on iOS Safari tabs without PushManager).
-    navigator.serviceWorker
-      .register('/service-worker.js')
-      .then((reg) => reg.update().catch(() => {}))
-      .catch(() => {});
-    pushManager.init().catch(() => {});
+    // Defer service worker registration & push sync briefly after mount so cold boot
+    // keeps network/CPU bandwidth dedicated to the visible page data first.
+    const timer = window.setTimeout(() => {
+      navigator.serviceWorker
+        .register('/service-worker.js')
+        .then((reg) => reg.update().catch(() => {}))
+        .catch(() => {});
+      pushManager.init().catch(() => {});
+    }, 1500);
+
+    return () => window.clearTimeout(timer);
   }, [])
   return null
 }
@@ -82,14 +81,38 @@ function ServiceWorkerInit() {
 function Root() {
   return (
     <StrictMode>
-      <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-        <CapacitorInit />
-        <ServiceWorkerInit />
-        <App />
-      </GoogleOAuthProvider>
+      <CapacitorInit />
+      <ServiceWorkerInit />
+      <App />
     </StrictMode>
   )
 }
 
-createRoot(document.getElementById('root')!).render(<Root />)
+const renderApp = () => {
+  if (typeof window !== 'undefined' && typeof (window as any).__sounditClearLoaderTimer === 'function') {
+    (window as any).__sounditClearLoaderTimer()
+  }
+  createRoot(document.getElementById('root')!).render(<Root />)
+}
+
+// Preload non-English active locale chunk with a strict 900ms cap so slow
+// WeChat/mobile WebViews never hang on #static-loader ("Loading Sound It...")
+const localeWait = preloadInitialLocale()
+if (localeWait) {
+  let rendered = false
+  const renderOnce = () => {
+    if (rendered) return
+    rendered = true
+    renderApp()
+  }
+  const guardTimer = window.setTimeout(renderOnce, 900)
+  localeWait
+    .catch(() => undefined)
+    .finally(() => {
+      window.clearTimeout(guardTimer)
+      renderOnce()
+    })
+} else {
+  renderApp()
+}
 /* build: 1778355000 */

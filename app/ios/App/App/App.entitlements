@@ -4,5 +4,14 @@
 <dict>
 	<key>aps-environment</key>
 	<string>$(APS_ENVIRONMENT)</string>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:sounditent.com</string>
+		<string>applinks:www.sounditent.com</string>
+		<string>applinks:app.sounditent.com</string>
+		<string>webcredentials:sounditent.com</string>
+		<string>webcredentials:www.sounditent.com</string>
+		<string>webcredentials:app.sounditent.com</string>
+	</array>
 </dict>
 </plist>

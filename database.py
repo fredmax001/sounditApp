@@ -73,7 +73,8 @@ def init_db():
             PointsTransaction, PointsReward,
             UserActivity, UserActivityEvent, UserInterest,
             ScheduledNotification, SmartNotificationRule,
-            AgentConfiguration, AgentMessageDraft, UserEngagementProfile
+            AgentConfiguration, AgentMessageDraft, UserEngagementProfile,
+            PayPalTransaction
         )
         Base.metadata.create_all(bind=engine)
         
@@ -353,6 +354,11 @@ def init_db():
                 "CREATE INDEX IF NOT EXISTS ix_notifications_user_read_created ON notifications (user_id, is_read, created_at)",
                 "CREATE INDEX IF NOT EXISTS ix_notifications_user_type_created ON notifications (user_id, type, created_at)",
                 "CREATE INDEX IF NOT EXISTS ix_native_push_user_platform ON native_push_tokens (user_id, platform, is_active)",
+                "CREATE INDEX IF NOT EXISTS ix_messages_conv_created ON messages (conversation_id, created_at)",
+                "CREATE INDEX IF NOT EXISTS ix_messages_conv_unread ON messages (conversation_id, is_read)",
+                "CREATE INDEX IF NOT EXISTS ix_ticket_orders_event_status_created ON ticket_orders (event_id, status, created_at)",
+                "CREATE INDEX IF NOT EXISTS ix_ticket_orders_user_created ON ticket_orders (user_id, created_at)",
+                "CREATE INDEX IF NOT EXISTS ix_push_subscriptions_user_id ON push_subscriptions (user_id)",
             ]:
                 try:
                     conn.execute(text(idx_sql))
@@ -416,7 +422,8 @@ def init_db():
             PointsTransaction, PointsReward,
             UserActivity, UserActivityEvent, UserInterest,
             ScheduledNotification, SmartNotificationRule,
-            AgentConfiguration, AgentMessageDraft, UserEngagementProfile
+            AgentConfiguration, AgentMessageDraft, UserEngagementProfile,
+            PayPalTransaction
         )
         lock_conn = None
         if engine.dialect.name == "postgresql":
@@ -494,10 +501,22 @@ def init_db():
                 _ensure_pg_columns("events", [("use_default_drinks", "BOOLEAN DEFAULT TRUE")])
                 _ensure_pg_columns("staff_members", [("token_version", "INTEGER DEFAULT 0")])
 
+                # Ensure PaymentMethod PostgreSQL enum includes 'PAYPAL'
+                try:
+                    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as econn:
+                        econn.execute(text("ALTER TYPE paymentmethod ADD VALUE IF NOT EXISTS 'PAYPAL'"))
+                except Exception:
+                    pass
+
                 for tbl_name, idx_name, idx_sql in [
                     ("notifications", "ix_notifications_user_read_created", "CREATE INDEX IF NOT EXISTS ix_notifications_user_read_created ON notifications (user_id, is_read, created_at DESC)"),
                     ("notifications", "ix_notifications_user_type_created", "CREATE INDEX IF NOT EXISTS ix_notifications_user_type_created ON notifications (user_id, type, created_at DESC)"),
                     ("native_push_tokens", "ix_native_push_user_platform", "CREATE INDEX IF NOT EXISTS ix_native_push_user_platform ON native_push_tokens (user_id, platform, is_active)"),
+                    ("messages", "ix_messages_conv_created", "CREATE INDEX IF NOT EXISTS ix_messages_conv_created ON messages (conversation_id, created_at DESC)"),
+                    ("messages", "ix_messages_conv_unread", "CREATE INDEX IF NOT EXISTS ix_messages_conv_unread ON messages (conversation_id, is_read)"),
+                    ("ticket_orders", "ix_ticket_orders_event_status_created", "CREATE INDEX IF NOT EXISTS ix_ticket_orders_event_status_created ON ticket_orders (event_id, status, created_at DESC)"),
+                    ("ticket_orders", "ix_ticket_orders_user_created", "CREATE INDEX IF NOT EXISTS ix_ticket_orders_user_created ON ticket_orders (user_id, created_at DESC)"),
+                    ("push_subscriptions", "ix_push_subscriptions_user_id", "CREATE INDEX IF NOT EXISTS ix_push_subscriptions_user_id ON push_subscriptions (user_id)"),
                 ]:
                     if tbl_name in existing_tables:
                         existing_idx = {i["name"] for i in inspector.get_indexes(tbl_name)}

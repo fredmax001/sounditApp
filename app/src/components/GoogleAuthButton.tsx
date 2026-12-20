@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
-import { useGoogleLogin } from '@react-oauth/google';
+import { GoogleOAuthProvider, useGoogleLogin } from '@react-oauth/google';
 
 const WEB_GOOGLE_CLIENT_ID =
+  import.meta.env.VITE_GOOGLE_CLIENT_ID ||
   '247782235504-cn5jtjv983t1i1isied107dlrgf1vifs.apps.googleusercontent.com';
 
 let nativeGoogleInitialization: Promise<void> | undefined;
@@ -58,20 +59,17 @@ interface GoogleAuthButtonProps {
   className?: string;
 }
 
-const GoogleAuthButton = ({
+const NativeAndroidGoogleButton = ({
   buttonLabel,
   onToken,
   onError,
   disabled = false,
   className = '',
 }: GoogleAuthButtonProps) => {
-  const isAndroidNative = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
-  const [nativeReady, setNativeReady] = useState(!isAndroidNative);
+  const [nativeReady, setNativeReady] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (!isAndroidNative) return;
-
     let isMounted = true;
     initializeNativeGoogle()
       .then(() => {
@@ -85,7 +83,64 @@ const GoogleAuthButton = ({
     return () => {
       isMounted = false;
     };
-  }, [isAndroidNative]);
+  }, []);
+
+  const handleNativeLogin = async () => {
+    if (disabled || isLoading) return;
+    setIsLoading(true);
+    try {
+      await initializeNativeGoogle();
+      const { result } = await SocialLogin.login({
+        provider: 'google',
+        options: {
+          filterByAuthorizedAccounts: false,
+        },
+      });
+      const nativeResult = result as unknown as {
+        idToken?: string;
+        accessToken?: string | { token?: string };
+      };
+      const token =
+        nativeResult?.idToken ||
+        (typeof nativeResult?.accessToken === 'object' ? nativeResult.accessToken?.token : nativeResult?.accessToken) ||
+        '';
+      if (!token) {
+        throw new Error('Google did not return an authentication token.');
+      }
+      await onToken(token);
+    } catch (error) {
+      console.error('Native Google sign-in failed:', error);
+      onError(error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleNativeLogin()}
+      disabled={disabled || isLoading || !nativeReady}
+      style={{
+        backgroundColor: '#142014',
+        borderColor: 'rgba(212, 230, 0, 0.14)',
+      }}
+      className={`w-full h-[42px] px-4 rounded-full border text-white font-semibold text-[14px] flex items-center justify-center gap-2.5 transition-all hover:bg-[#1A291A] active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
+    >
+      <GoogleColorGIcon />
+      <span className="truncate">{isLoading ? '...' : buttonLabel}</span>
+    </button>
+  );
+};
+
+const WebGoogleAuthButtonInner = ({
+  buttonLabel,
+  onToken,
+  onError,
+  disabled = false,
+  className = '',
+}: GoogleAuthButtonProps) => {
+  const [isLoading, setIsLoading] = useState(false);
 
   const startWebGoogleLogin = useGoogleLogin({
     scope: 'openid email profile',
@@ -116,42 +171,8 @@ const GoogleAuthButton = ({
     },
   });
 
-  const handleNativeLogin = async () => {
-    setIsLoading(true);
-    try {
-      await initializeNativeGoogle();
-      const { result } = await SocialLogin.login({
-        provider: 'google',
-        options: {
-          filterByAuthorizedAccounts: false,
-        },
-      });
-      const nativeResult = result as unknown as {
-        idToken?: string;
-        accessToken?: string | { token?: string };
-      };
-      const token =
-        nativeResult?.idToken ||
-        (typeof nativeResult?.accessToken === 'object' ? nativeResult.accessToken?.token : nativeResult?.accessToken) ||
-        '';
-      if (!token) {
-        throw new Error('Google did not return an authentication token.');
-      }
-      await onToken(token);
-    } catch (error) {
-      console.error('Native Google sign-in failed:', error);
-      onError(error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const handlePress = () => {
     if (disabled || isLoading) return;
-    if (isAndroidNative) {
-      void handleNativeLogin();
-      return;
-    }
     setIsLoading(true);
     try {
       startWebGoogleLogin();
@@ -165,7 +186,7 @@ const GoogleAuthButton = ({
     <button
       type="button"
       onClick={handlePress}
-      disabled={disabled || isLoading || (isAndroidNative && !nativeReady)}
+      disabled={disabled || isLoading}
       style={{
         backgroundColor: '#142014',
         borderColor: 'rgba(212, 230, 0, 0.14)',
@@ -175,6 +196,19 @@ const GoogleAuthButton = ({
       <GoogleColorGIcon />
       <span className="truncate">{isLoading ? '...' : buttonLabel}</span>
     </button>
+  );
+};
+
+const GoogleAuthButton = (props: GoogleAuthButtonProps) => {
+  const isAndroidNative = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+  if (isAndroidNative) {
+    return <NativeAndroidGoogleButton {...props} />;
+  }
+
+  return (
+    <GoogleOAuthProvider clientId={WEB_GOOGLE_CLIENT_ID}>
+      <WebGoogleAuthButtonInner {...props} />
+    </GoogleOAuthProvider>
   );
 };
 

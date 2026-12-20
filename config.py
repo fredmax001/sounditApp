@@ -48,6 +48,15 @@ class Settings(BaseSettings):
     # Stripe
     STRIPE_SECRET_KEY: str = ""
     STRIPE_WEBHOOK_SECRET: str = ""
+
+    # PayPal (International Cards: Visa, Mastercard, Amex + PayPal Wallet)
+    PAYPAL_CLIENT_ID: str = ""
+    PAYPAL_CLIENT_SECRET: str = ""
+    PAYPAL_MODE: str = "live"  # live | sandbox
+    PAYPAL_WEBHOOK_ID: str = ""
+    PAYPAL_CURRENCY: str = "USD"
+    PAYPAL_CNY_TO_USD_RATE: float = 0.14
+    PAYPAL_INTERNATIONAL_TICKET_SURCHARGE_RATE: float = 0.03  # 3% addition on ticket sale price
     
     # Yoopay - Payment Link Configuration
     # Your Yoopay payment link: https://yoopay.cn/tc/603316601

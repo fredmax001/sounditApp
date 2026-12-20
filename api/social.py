@@ -1222,7 +1222,30 @@ def get_featured_items(
         query = query.filter(FeaturedItem.entity_type == entity_type)
     
     featured = query.order_by(FeaturedItem.position).all()
-    
+
+    # Batch-fetch referenced entities by type to eliminate N+1 queries
+    artist_ids = [f.entity_id for f in featured if f.entity_type == "artist"]
+    event_ids = [f.entity_id for f in featured if f.entity_type == "event"]
+    vendor_ids = [f.entity_id for f in featured if f.entity_type == "vendor"]
+    organizer_ids = [f.entity_id for f in featured if f.entity_type == "organizer"]
+
+    artists_map = (
+        {a.id: a for a in db.query(ArtistProfile).filter(ArtistProfile.id.in_(artist_ids)).all()}
+        if artist_ids else {}
+    )
+    events_map = (
+        {e.id: e for e in db.query(Event).filter(Event.id.in_(event_ids)).all()}
+        if event_ids else {}
+    )
+    vendors_map = (
+        {v.id: v for v in db.query(VendorProfile).filter(VendorProfile.id.in_(vendor_ids)).all()}
+        if vendor_ids else {}
+    )
+    organizers_map = (
+        {o.id: o for o in db.query(OrganizerProfile).filter(OrganizerProfile.id.in_(organizer_ids)).all()}
+        if organizer_ids else {}
+    )
+
     result = []
     for f in featured:
         item_data = {
@@ -1232,37 +1255,36 @@ def get_featured_items(
             "position": f.position,
             "created_at": f.created_at.isoformat() if f.created_at else None
         }
-        
-        # Get entity details
+
         if f.entity_type == "artist":
-            entity = db.query(ArtistProfile).filter(ArtistProfile.id == f.entity_id).first()
+            entity = artists_map.get(f.entity_id)
             if entity:
                 item_data["details"] = {
                     "stage_name": entity.stage_name,
                     "genre": entity.genre
                 }
         elif f.entity_type == "event":
-            entity = db.query(Event).filter(Event.id == f.entity_id).first()
+            entity = events_map.get(f.entity_id)
             if entity:
                 item_data["details"] = {
                     "title": entity.title,
                     "start_date": entity.start_date
                 }
         elif f.entity_type == "vendor":
-            entity = db.query(VendorProfile).filter(VendorProfile.id == f.entity_id).first()
+            entity = vendors_map.get(f.entity_id)
             if entity:
                 item_data["details"] = {
                     "business_name": entity.business_name
                 }
         elif f.entity_type == "organizer":
-            entity = db.query(OrganizerProfile).filter(OrganizerProfile.id == f.entity_id).first()
+            entity = organizers_map.get(f.entity_id)
             if entity:
                 item_data["details"] = {
                     "organization_name": entity.organization_name
                 }
-        
+
         result.append(item_data)
-    
+
     return result
 
 

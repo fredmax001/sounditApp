@@ -788,7 +788,7 @@ export default function Recaps() {
       <div key={comm.id} className="relative group">
         <div className="flex gap-2.5 text-xs">
           <div className={`${isReply ? 'w-6 h-6' : 'w-8 h-8'} rounded-full overflow-hidden bg-neutral-200 dark:bg-black shrink-0 border border-black/10 dark:border-[#D4E600]/[0.14] mt-0.5`}>
-            <img src={authorAvatar} alt="" className="w-full h-full object-cover" />
+            <img src={authorAvatar} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
@@ -2235,7 +2235,7 @@ export default function Recaps() {
                               key={`${url}-${idx}`}
                               className="relative w-20 h-20 rounded-xl overflow-hidden bg-black shrink-0 border border-black/10 dark:border-white/15"
                             >
-                              <img src={url} alt={`Recap ${idx + 1}`} className="w-full h-full object-cover" />
+                              <img src={url} alt={`Recap ${idx + 1}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                               <button
                                 type="button"
                                 onClick={() => handleRemovePostImage(idx)}

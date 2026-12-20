@@ -21,7 +21,8 @@ const ProtectedRoute = () => {
   if (!isAuthenticated) {
     // Unauthenticated visitors attempting to reach /admin/* go to the dedicated Admin Login portal
     const targetLogin = location.pathname.startsWith('/admin') ? '/admin/login' : '/login';
-    return <Navigate to={targetLogin} state={{ from: location.pathname }} replace />;
+    const fullFrom = `${location.pathname}${location.search || ''}${location.hash || ''}`;
+    return <Navigate to={targetLogin} state={{ from: fullFrom }} replace />;
   }
 
   // Wait for profile to load before making role checks

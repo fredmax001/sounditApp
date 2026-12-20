@@ -49,6 +49,7 @@ class PaymentMethod(str, enum.Enum):
     YOOPAY = "yoopay"
     WECHAT_PAY = "wechat_pay"
     ALIPAY = "alipay"
+    PAYPAL = "paypal"
 
 
 class PromoterTier(str, enum.Enum):
@@ -3888,5 +3889,29 @@ class ExperienceSurveySubmission(Base):
     user_agent = Column(String(400), nullable=True)
     ip_hash = Column(String(64), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+    user = relationship("User")
+
+
+class PayPalTransaction(Base):
+    """Server-authoritative PayPal / International Card payment tracking & idempotency ledger."""
+    __tablename__ = "paypal_transactions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    paypal_order_id = Column(String(64), unique=True, nullable=False, index=True)
+    capture_id = Column(String(64), unique=True, nullable=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    entity_type = Column(String(40), nullable=False, index=True)  # subscription, ticket_order, table_order, booking_request
+    entity_id = Column(Integer, nullable=True, index=True)
+    cny_amount = Column(Float, nullable=False)
+    currency = Column(String(10), nullable=False, default="USD")
+    usd_amount = Column(String(20), nullable=False)  # Exact string amount e.g. "28.00"
+    status = Column(String(30), nullable=False, default="CREATED", index=True)  # CREATED, COMPLETED, FAILED, REFUNDED
+    payment_source = Column(String(40), nullable=True)  # card, paypal
+    payer_email = Column(String(255), nullable=True)
+    payer_name = Column(String(200), nullable=True)
+    metadata_json = Column(JSON, default=dict)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    captured_at = Column(DateTime(timezone=True), nullable=True)
 
     user = relationship("User")

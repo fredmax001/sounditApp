@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '@/store/authStore';
 import { useTranslation } from 'react-i18next';
+import { changeAppLanguage } from '@/i18n';
 import {
   Menu,
   X,
@@ -87,7 +88,7 @@ const Navbar = () => {
   const { t, i18n } = useTranslation();
 
   const changeLanguage = (lng: string) => {
-    i18n.changeLanguage(lng);
+    void changeAppLanguage(lng);
   };
 
   const navLinks = [

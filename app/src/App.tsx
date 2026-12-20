@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { Toaster } from 'sonner';
 import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
@@ -17,15 +17,15 @@ import AuthLayout from './layouts/AuthLayout';
 import ResponsiveLayout from './layouts/ResponsiveLayout';
 import AdminLayout from './pages/admin/AdminLayout';
 
-// Public Pages (eager - strictly core tab entry points for fastest cold start)
+// Public Pages (Home eager; secondary entry tabs lazy-loaded to slim initial JS)
 import Home from './pages/Home';
-import Events from './pages/Events';
-import CityGuide from './pages/CityGuide';
-import NotFound from './pages/NotFound';
+const Events = lazy(() => import('./pages/Events'));
+const CityGuide = lazy(() => import('./pages/CityGuide'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
-// Auth Entry Pages (eager)
-import Login from './pages/auth/Login';
-import Register from './pages/auth/Register';
+// Auth Entry Pages (lazy-loaded)
+const Login = lazy(() => import('./pages/auth/Login'));
+const Register = lazy(() => import('./pages/auth/Register'));
 
 // Secondary Public & Detail Pages (lazy-loaded to cut initial bundle evaluation by >55%)
 const EventDetail = lazy(() => import('./pages/EventDetail'));
@@ -53,8 +53,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://sounditent.com/api/v1';
 import ErrorBoundary from './components/ErrorBoundary';
-import PWAInstallPrompt from './components/PWAInstallPrompt';
-import AndroidAppPrompt from './components/AndroidAppPrompt';
+import SmartAppBanner from './components/SmartAppBanner';
+import { DeepLinkHandler } from './components/DeepLinkHandler';
 import CookieConsent from './components/CookieConsent';
 import { MobileViewportManager } from './hooks/useMobileViewport';
 import { NavigationScrollManager, resetAllScrollContainers } from './components/NavigationScrollManager';
@@ -62,6 +62,7 @@ import RouteDefaultsManager from './components/RouteDefaultsManager';
 import SurveyPromptModal from './components/SurveyPromptModal';
 import PullToRefreshManager, { SKIP_SPLASH_ONCE_KEY } from './components/PullToRefreshManager';
 import LiveNotificationBridge from './components/notifications/LiveNotificationBridge';
+import { PayPalReturnHandler } from './components/PayPalCardCheckout';
 import UploadProgressHUD from './components/notifications/UploadProgressHUD';
 import NativeProductTour from './components/onboarding/NativeProductTour';
 import { isNativeMobileApp, isPWAInstalled } from './lib/platform';
@@ -88,6 +89,8 @@ const Validate = lazy(() => import('./pages/Validate'));
 const Profile = lazy(() => import('./pages/user/Profile'));
 const Tickets = lazy(() => import('./pages/user/Tickets'));
 const TicketReceipt = lazy(() => import('./pages/user/TicketReceipt'));
+const TicketDeepLink = lazy(() => import('./pages/user/TicketDeepLink'));
+const InviteLanding = lazy(() => import('./pages/InviteLanding'));
 const TableBookings = lazy(() => import('./pages/user/TableBookings'));
 const Favorites = lazy(() => import('./pages/user/Favorites'));
 const Followers = lazy(() => import('./pages/user/Followers'));
@@ -193,15 +196,37 @@ const PageLoader = () => {
   );
 };
 
+/**
+ * Preserves :id / :code parameters, query strings, and hash fragments when resolving alias paths.
+ */
+const RouteAliasRedirect = ({ toPrefix, paramName = 'id' }: { toPrefix: string; paramName?: string }) => {
+  const params = useParams();
+  const location = useLocation();
+  const paramVal = params[paramName];
+  const basePath = paramVal ? `${toPrefix}/${encodeURIComponent(paramVal)}` : toPrefix;
+  return <Navigate to={`${basePath}${location.search}${location.hash}`} replace />;
+};
+
 const isNativeApp = () => isNativeMobileApp();
 
 const shouldShowAppSplash = () => {
-  if (isNativeMobileApp() || isPWAInstalled()) return true;
   if (typeof window !== 'undefined') {
-    const splashParam = new URLSearchParams(window.location.search).get('splash');
+    const params = new URLSearchParams(window.location.search);
+    const splashParam = params.get('splash');
     if (splashParam === '1' || splashParam === 'true') return true;
+
+    // Never trap WeChat / social in-app WebView visitors behind a splash screen
+    const ua = navigator.userAgent || '';
+    if (/MicroMessenger|Weibo|Instagram|FBAN|FBAV|QQ\/|BytedanceWebview|TikTok/i.test(ua)) {
+      return false;
+    }
+
+    // Auto-dismiss splash immediately when landing on any shared deep link (/events/..., /invite/..., /ticket/...)
+    if (window.location.pathname && window.location.pathname !== '/') {
+      return false;
+    }
   }
-  return false;
+  return isNativeMobileApp() || isPWAInstalled();
 };
 
 // Root route handler:
@@ -324,8 +349,10 @@ function App() {
     // Re-check periodically (every 30s) to catch toggles while app is open
     const interval = setInterval(checkMaintenance, 30000);
 
+    const handleDismissSplashEvent = () => setIsLoading(false);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('focus', checkMaintenance);
+    window.addEventListener('soundit:dismiss-splash', handleDismissSplashEvent);
 
     // Safety fallback timer for animated intro if onFinish does not fire
     const timer = setTimeout(() => {
@@ -337,6 +364,7 @@ function App() {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('focus', checkMaintenance);
+      window.removeEventListener('soundit:dismiss-splash', handleDismissSplashEvent);
     };
   }, [initialize]);
 
@@ -385,10 +413,12 @@ function App() {
       <LoadingScreen settings={introScreen} onFinish={handleLoadingFinish} />
     )}
     <Router>
+      <DeepLinkHandler />
       <RouteDefaultsManager />
       <AdminSessionIsolationGuard />
       <NavigationScrollManager />
       <LiveNotificationBridge />
+      <PayPalReturnHandler />
       <UploadProgressHUD />
       <NativeProductTour />
       <GlobalAudioPlayer />
@@ -446,6 +476,7 @@ function App() {
             <Route path="/get-verified" element={<Suspense fallback={<PageLoader />}><GetVerified /></Suspense>} />
             <Route path="/profile" element={<Suspense fallback={<PageLoader />}><Profile /></Suspense>} />
             <Route path="/profile/edit" element={<Suspense fallback={<PageLoader />}><EditProfile /></Suspense>} />
+            <Route path="/profile/:id" element={<RouteAliasRedirect toPrefix="/profiles" />} />
             <Route path="/favorites" element={<Suspense fallback={<PageLoader />}><Favorites /></Suspense>} />
             <Route path="/settings" element={<Suspense fallback={<PageLoader />}><Settings /></Suspense>} />
             <Route path="/settings/notifications" element={<Suspense fallback={<PageLoader />}><NotificationSettings /></Suspense>} />
@@ -454,15 +485,21 @@ function App() {
             <Route path="/settings/invite" element={<Suspense fallback={<PageLoader />}><InviteFriends /></Suspense>} />
             <Route path="/events" element={<Events />} />
             <Route path="/events/:id" element={<EventDetail />} />
+            <Route path="/event" element={<RouteAliasRedirect toPrefix="/events" />} />
+            <Route path="/event/:id" element={<RouteAliasRedirect toPrefix="/events" />} />
             <Route path="/artists" element={<Artists />} />
             <Route path="/artists/:id" element={<ArtistDetail />} />
+            <Route path="/artist/:id" element={<RouteAliasRedirect toPrefix="/artists" />} />
             <Route path="/vendors" element={<Navigate to="/events" replace />} />
             <Route path="/vendors/:id" element={<Navigate to="/events" replace />} />
             <Route path="/marketplace" element={<Navigate to="/events" replace />} />
             <Route path="/profiles/:id" element={<PublicProfile />} />
             <Route path="/organizers/:id" element={<PublicProfile />} />
+            <Route path="/organizer/:id" element={<RouteAliasRedirect toPrefix="/organizers" />} />
             <Route path="/business/:id" element={<PublicProfile />} />
             <Route path="/venues/:id" element={<PublicProfile />} />
+            <Route path="/invite" element={<Suspense fallback={<PageLoader />}><InviteLanding /></Suspense>} />
+            <Route path="/invite/:code" element={<Suspense fallback={<PageLoader />}><InviteLanding /></Suspense>} />
             <Route path="/city-guide" element={<CityGuide />} />
             <Route path="/discovery" element={<CityGuide />} />
             <Route path="/recaps" element={<Suspense fallback={<PageLoader />}><Recaps /></Suspense>} />
@@ -494,6 +531,8 @@ function App() {
             <Route path="/checkout/:eventId" element={<Suspense fallback={<PageLoader />}><Checkout /></Suspense>} />
             <Route path="/tickets" element={<Suspense fallback={<PageLoader />}><Tickets /></Suspense>} />
             <Route path="/tickets/receipt/:orderId" element={<Suspense fallback={<PageLoader />}><TicketReceipt /></Suspense>} />
+            <Route path="/ticket" element={<RouteAliasRedirect toPrefix="/tickets" />} />
+            <Route path="/ticket/:id" element={<Suspense fallback={<PageLoader />}><TicketDeepLink /></Suspense>} />
             {/* <Route path="/assistant" element={<Suspense fallback={<PageLoader />}><Assistant /></Suspense>} /> */}
           </Route>
 
@@ -813,8 +852,7 @@ function App() {
         </Routes>
       </Suspense>
       </div>
-      <PWAInstallPrompt />
-      <AndroidAppPrompt />
+      <SmartAppBanner />
       <SurveyPromptModal />
       <PullToRefreshManager />
       <CookieConsent />

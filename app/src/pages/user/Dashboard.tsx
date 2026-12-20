@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import MobileQrPayment from '@/components/MobileQrPayment';
+import PayPalCardCheckout from '@/components/PayPalCardCheckout';
 import { useAuthStore } from '@/store/authStore';
 import { useTicketStore } from '@/store/ticketStore';
 import {
@@ -70,6 +71,8 @@ const UserDashboard = () => {
   const [uploadPayerNotes, setUploadPayerNotes] = useState('');
   const [uploadPaymentReference, setUploadPaymentReference] = useState('');
   const [uploadSubmitting, setUploadSubmitting] = useState(false);
+  const [uploadPayMethod, setUploadPayMethod] = useState<'qr' | 'card'>('qr');
+  const [uploadPayChoice, setUploadPayChoice] = useState<'deposit' | 'full'>('deposit');
 
   const fetchSavedEvents = useCallback(async () => {
     if (!session?.access_token) {
@@ -213,6 +216,8 @@ const UserDashboard = () => {
     setUploadPayerName('');
     setUploadPayerNotes('');
     setUploadPaymentReference('');
+    setUploadPayMethod('qr');
+    setUploadPayChoice('deposit');
   };
 
   const handleUploadPayment = async (e: React.FormEvent) => {
@@ -662,6 +667,91 @@ const UserDashboard = () => {
               <button onClick={closeUploadModal} className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg text-gray-700 dark:text-white transition-colors"><X className="w-5 h-5" /></button>
             </div>
 
+            {uploadModalBooking.artist?.deposit_eligible !== false && (
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <span className="text-sm font-bold text-[#060D06] dark:text-white">
+                  {t('checkout.paymentMethods', 'Payment Methods')}
+                </span>
+                <div className="inline-flex items-center p-0.5 rounded-full bg-[#EBF0DC] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/25 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setUploadPayMethod('qr')}
+                    className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                      uploadPayMethod === 'qr'
+                        ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#1E2E1E] dark:text-[#D4E600] shadow-xs'
+                        : 'text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white'
+                    }`}
+                  >
+                    CNY
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUploadPayMethod('card')}
+                    className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                      uploadPayMethod === 'card'
+                        ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#1E2E1E] dark:text-[#D4E600] shadow-xs'
+                        : 'text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white'
+                    }`}
+                  >
+                    USD
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {uploadPayMethod === 'card' && uploadModalBooking.artist?.deposit_eligible !== false ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setUploadPayChoice('deposit')}
+                    className={`p-3 rounded-xl border text-left transition-all ${
+                      uploadPayChoice === 'deposit'
+                        ? 'border-[#060D06] dark:border-[#D4E600] bg-[#EBF0DC]/60 dark:bg-[#142014]'
+                        : 'border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-white/5'
+                    }`}
+                  >
+                    <p className="text-[11px] font-bold text-[#4A554A] dark:text-[#9AA89A]">{t('artistDetail.payDeposit', '50% Deposit')}</p>
+                    <p className="text-base font-extrabold text-[#060D06] dark:text-[#D4E600]">
+                      ¥{(uploadModalBooking.deposit_amount || Math.round((uploadModalBooking.agreed_price || uploadModalBooking.budget || 0) * 0.5)).toLocaleString()}
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUploadPayChoice('full')}
+                    className={`p-3 rounded-xl border text-left transition-all ${
+                      uploadPayChoice === 'full'
+                        ? 'border-[#060D06] dark:border-[#D4E600] bg-[#EBF0DC]/60 dark:bg-[#142014]'
+                        : 'border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-white/5'
+                    }`}
+                  >
+                    <p className="text-[11px] font-bold text-[#4A554A] dark:text-[#9AA89A]">{t('artistDetail.fullPayment', 'Full Payment')}</p>
+                    <p className="text-base font-extrabold text-[#060D06] dark:text-white">
+                      ¥{Math.round(uploadModalBooking.agreed_price || uploadModalBooking.budget || 0).toLocaleString()}
+                    </p>
+                  </button>
+                </div>
+                <PayPalCardCheckout
+                  entityType="booking_request"
+                  cnyAmount={
+                    uploadPayChoice === 'deposit'
+                      ? (uploadModalBooking.deposit_amount || Math.round((uploadModalBooking.agreed_price || uploadModalBooking.budget || 0) * 0.5))
+                      : Math.round(uploadModalBooking.agreed_price || uploadModalBooking.budget || 0)
+                  }
+                  orderPayload={{
+                    booking_id: uploadModalBooking.id,
+                    payment_choice: uploadPayChoice,
+                    payer_name: uploadPayerName.trim() || `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim(),
+                  }}
+                  onSuccess={() => {
+                    toast.success(t('paypal.bookingPaid', 'Booking payment confirmed!'));
+                    closeUploadModal();
+                    fetchBookings();
+                  }}
+                />
+              </div>
+            ) : (
+              <>
             <div className="mb-6">
               <MobileQrPayment
                 amount={uploadModalBooking.deposit_amount || Math.round((uploadModalBooking.agreed_price || uploadModalBooking.budget || 0) * 0.5)}
@@ -733,6 +823,8 @@ const UserDashboard = () => {
                 {uploadSubmitting ? t('user.dashboard.uploading') : t('user.dashboard.submitPaymentProof')}
               </button>
             </form>
+              </>
+            )}
           </div>
         </div>
       )}
