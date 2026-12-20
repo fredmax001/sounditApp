@@ -75,21 +75,26 @@ def apply_indexes(target_engine=None):
     inspector = inspect(eng)
     tables = set(inspector.get_table_names())
     created_count = 0
+    cols_cache = {}
+    idx_cache = {}
 
-    with eng.connect() as conn:
-        for table, columns, idx_name in PERFORMANCE_V2_INDEXES:
-            if table not in tables:
-                continue
-            existing_cols = {c["name"] for c in inspector.get_columns(table)}
-            if not all(col in existing_cols for col in columns):
-                continue
-            cols_sql = ", ".join(columns)
-            try:
+    for table, columns, idx_name in PERFORMANCE_V2_INDEXES:
+        if table not in tables:
+            continue
+        if table not in cols_cache:
+            cols_cache[table] = {c["name"] for c in inspector.get_columns(table)}
+            idx_cache[table] = {i["name"] for i in inspector.get_indexes(table)}
+        if not all(col in cols_cache[table] for col in columns):
+            continue
+        if idx_name in idx_cache[table]:
+            continue
+        cols_sql = ", ".join(columns)
+        try:
+            with eng.begin() as conn:
                 conn.execute(text(f"CREATE INDEX IF NOT EXISTS {idx_name} ON {table} ({cols_sql})"))
-                created_count += 1
-            except Exception as exc:
-                print(f"[migrate_perf_v2] Warning creating {idx_name}: {exc}")
-        conn.commit()
+            created_count += 1
+        except Exception as exc:
+            print(f"[migrate_perf_v2] Warning creating {idx_name}: {exc}")
     return created_count
 
 
@@ -100,14 +105,13 @@ def rollback_indexes(target_engine=None):
     else:
         eng = target_engine
     dropped_count = 0
-    with eng.connect() as conn:
-        for _, _, idx_name in reversed(PERFORMANCE_V2_INDEXES):
-            try:
+    for _, _, idx_name in reversed(PERFORMANCE_V2_INDEXES):
+        try:
+            with eng.begin() as conn:
                 conn.execute(text(f"DROP INDEX IF EXISTS {idx_name}"))
-                dropped_count += 1
-            except Exception as exc:
-                print(f"[rollback_perf_v2] Warning dropping {idx_name}: {exc}")
-        conn.commit()
+            dropped_count += 1
+        except Exception as exc:
+            print(f"[rollback_perf_v2] Warning dropping {idx_name}: {exc}")
     return dropped_count
 
 

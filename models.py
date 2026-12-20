@@ -427,6 +427,7 @@ class StaffMember(Base):
     status = Column(String(20), nullable=False, default="Pending")
     
     password_hash = Column(String(255), nullable=True)
+    token_version = Column(Integer, default=0, server_default="0", nullable=False)
     
     permissions = Column(JSON, nullable=True, default=dict)
     
@@ -1348,6 +1349,8 @@ class Event(Base):
     refunds_allowed = Column(Boolean, default=False)
     # Percentage (0-100) of ONE ticket price allocated to the table, once per table booking
     table_allocation_percent = Column(Float, nullable=True)
+    # Whether the event displays the organizer's reusable default/master drink menu
+    use_default_drinks = Column(Boolean, default=True, server_default="true")
     require_id = Column(Boolean, default=False)
     
     # Payment QR codes for manual ticketing

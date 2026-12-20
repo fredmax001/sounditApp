@@ -328,7 +328,7 @@ const NotificationSettings = () => {
             {Array.from({ length: 3 }).map((_, i) => (
               <div
                 key={i}
-                className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 space-y-3 animate-pulse shadow-xs"
+                className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 space-y-3 animate-pulse shadow-xs"
               >
                 <div className="h-3 bg-black/5 dark:bg-white/5 rounded w-1/4" />
                 <div className="h-8 bg-black/5 dark:bg-white/5 rounded" />
@@ -355,7 +355,7 @@ const NotificationSettings = () => {
             <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl overflow-hidden shadow-xs dark:shadow-none"
+              className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl overflow-hidden shadow-xs dark:shadow-none"
             >
               <div className="px-5 pt-4 pb-2 flex items-center gap-2">
                 <Bell className="w-4 h-4 text-[#d3da0c]" />

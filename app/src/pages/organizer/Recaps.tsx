@@ -532,7 +532,9 @@ export default function RecapsManagement() {
             className="fixed inset-0 z-[80] bg-black flex flex-col"
           >
             {/* Top Bar */}
-            <div className="flex items-center justify-between p-4 bg-gradient-to-b from-black/80 to-transparent z-10">
+            <div
+              className="flex items-center justify-between px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] bg-gradient-to-b from-black/85 to-transparent z-10 shrink-0"
+            >
               <button
                 onClick={() => setSelectedRecap(null)}
                 className="flex items-center gap-2 text-white"

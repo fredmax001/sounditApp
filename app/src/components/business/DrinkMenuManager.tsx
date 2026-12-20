@@ -96,6 +96,8 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
   const { t } = useTranslation();
   const [master, setMaster] = useState<DrinkItem[]>([]);
   const [eventItems, setEventItems] = useState<DrinkItem[]>([]);
+  const [useDefaultDrinks, setUseDefaultDrinks] = useState<boolean>(true);
+  const [togglingDefault, setTogglingDefault] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(true);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -126,6 +128,7 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
         const data = await res.json();
         setMaster(data.master || []);
         setEventItems(data.event_items || []);
+        setUseDefaultDrinks(data.use_default_drinks !== false);
       }
     } finally {
       if (!silent) setIsLoading(false);
@@ -133,6 +136,30 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
   };
 
   useEffect(() => { fetchDrinks(); }, [eventId]);
+
+  const toggleDefaultDrinks = async () => {
+    if (!eventId || togglingDefault) return;
+    const nextValue = !useDefaultDrinks;
+    setTogglingDefault(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/tables/business/drinks/event-default-toggle`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({ event_id: eventId, use_default_drinks: nextValue }),
+      });
+      if (!res.ok) throw new Error('toggle failed');
+      setUseDefaultDrinks(nextValue);
+      toast.success(
+        nextValue
+          ? t('tables.defaultDrinksEnabledToast', 'Default drinks menu enabled for this event')
+          : t('tables.defaultDrinksDisabledToast', 'Default drinks menu disabled for this event')
+      );
+    } catch {
+      toast.error(t('kit.editProfile.saveFailed'));
+    } finally {
+      setTogglingDefault(false);
+    }
+  };
 
   const openCreate = () => {
     setEditingId(null);
@@ -308,7 +335,7 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
 
       {/* Import review (spec §4.3) */}
       {parsedItems && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-[#d3da0c]/40 dark:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-sm dark:shadow-none rounded-2xl p-4">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-[#d3da0c]/40 dark:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-sm dark:shadow-none rounded-2xl p-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-[#020b00] dark:text-white text-sm font-semibold">{t('tables.reviewImport', 'Review imported items')} ({parsedItems.length})</h3>
             <button onClick={() => setParsedItems(null)} className="p-1.5 bg-neutral-100 dark:bg-white/5 rounded-full text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"><X className="w-4 h-4" /></button>
@@ -342,7 +369,7 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
 
       {/* Create form (only when adding a new drink) */}
       {showCreateForm && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-4 space-y-3">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-4 space-y-3">
           <div className="grid grid-cols-2 gap-2">
             <input value={createForm.name} onChange={e => setCreateForm({ ...createForm, name: e.target.value })} placeholder={t('tables.drinkName', 'Drink name')} className={inputCls} />
             <select
@@ -360,7 +387,7 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
               }}
               className={inputCls}
             >
-              {CATEGORIES.map(c => <option key={c} value={c} className="bg-white dark:bg-[#111111]">{CATEGORY_LABELS[c] || c.replace(/_/g, ' ')}</option>)}
+              {CATEGORIES.map(c => <option key={c} value={c} className="bg-white dark:bg-[#0D160D]">{CATEGORY_LABELS[c] || c.replace(/_/g, ' ')}</option>)}
             </select>
             <input value={createForm.price} onChange={e => setCreateForm({ ...createForm, price: e.target.value })} placeholder={t('tables.masterPrice', 'Price ¥')} type="number" inputMode="decimal" className={inputCls} />
             {eventId && (
@@ -402,9 +429,44 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
         </motion.div>
       )}
 
+      {eventId && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-black/10 dark:border-[#D4E600]/20 bg-[#F4F6F0] dark:bg-[#0D160D] px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#060D06] dark:text-white">
+              {t('tables.useDefaultMenuTitle', 'Use Default Drinks Menu')}
+            </p>
+            <p className="text-xs text-[#4A554A] dark:text-[#9AA89A]">
+              {useDefaultDrinks
+                ? t('tables.useDefaultMenuOnDesc', 'Master & platform default drinks are shown for this event alongside event-specific items.')
+                : t('tables.useDefaultMenuOffDesc', 'Hidden for this event — only event-specific drinks below will appear for guests.')}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={useDefaultDrinks}
+            disabled={togglingDefault}
+            onClick={toggleDefaultDrinks}
+            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors disabled:opacity-50 ${
+              useDefaultDrinks
+                ? 'bg-[#060D06] border-[#060D06] dark:bg-[#D4E600] dark:border-[#D4E600]'
+                : 'bg-black/15 border-black/15 dark:bg-[#142014] dark:border-[#D4E600]/25'
+            }`}
+          >
+            <span
+              className={`inline-block h-5 w-5 transform rounded-full transition-transform ${
+                useDefaultDrinks
+                  ? 'translate-x-6 bg-[#D4E600] dark:bg-[#060D06]'
+                  : 'translate-x-1 bg-white dark:bg-[#9AA89A]'
+              }`}
+            />
+          </button>
+        </div>
+      )}
+
       {/* Lists */}
       {isLoading ? (
-        <div className="space-y-2">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-12 bg-neutral-200 dark:bg-[#111111] rounded-xl animate-pulse" />)}</div>
+        <div className="space-y-2">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-12 bg-neutral-200 dark:bg-[#0D160D] rounded-xl animate-pulse" />)}</div>
       ) : (
         <>
           {eventId && eventItems.length > 0 && (
@@ -423,20 +485,28 @@ const DrinkMenuManager = ({ eventId }: { eventId: number | null }) => {
               showEffective
             />
           )}
-          <DrinkTable
-            title={eventId ? t('tables.inheritedMaster', 'Master menu (inherited)') : t('tables.masterMenu', 'Master menu')}
-            items={master}
-            editingId={editingId}
-            editForm={editForm}
-            setEditForm={setEditForm}
-            saving={saving}
-            eventId={eventId}
-            onEdit={openEdit}
-            onCancelEdit={() => setEditingId(null)}
-            onSaveEdit={submitInlineEdit}
-            onDelete={removeItem}
-            showEffective={!eventId}
-          />
+          <div className={eventId && !useDefaultDrinks ? 'opacity-50 pointer-events-none' : ''}>
+            <DrinkTable
+              title={
+                eventId
+                  ? (useDefaultDrinks
+                      ? t('tables.inheritedMaster', 'Master menu (inherited)')
+                      : t('tables.inheritedMasterDisabled', 'Master menu (disabled for this event)'))
+                  : t('tables.masterMenu', 'Master menu')
+              }
+              items={master}
+              editingId={editingId}
+              editForm={editForm}
+              setEditForm={setEditForm}
+              saving={saving}
+              eventId={eventId}
+              onEdit={openEdit}
+              onCancelEdit={() => setEditingId(null)}
+              onSaveEdit={submitInlineEdit}
+              onDelete={removeItem}
+              showEffective={!eventId}
+            />
+          </div>
           {master.length === 0 && eventItems.length === 0 && (
             <p className="text-center text-gray-600 text-sm py-8">{t('tables.noDrinks', 'No drinks yet — add your first item or import a menu.')}</p>
           )}
@@ -502,7 +572,7 @@ const DrinkTable = ({
                 return (
                   <div
                     key={item.id}
-                    className={`bg-white dark:bg-[#111111] border shadow-xs dark:shadow-none rounded-xl px-3 py-2.5 transition-colors ${
+                    className={`bg-white dark:bg-[#0D160D] border shadow-xs dark:shadow-none rounded-xl px-3 py-2.5 transition-colors ${
                       isEditing ? 'border-[#d3da0c] ring-1 ring-[#d3da0c]/30' : 'border-black/10 dark:border-white/5'
                     }`}
                   >
@@ -606,7 +676,7 @@ const DrinkTable = ({
                             className={inputCls}
                           >
                             {CATEGORIES.map(c => (
-                              <option key={c} value={c} className="bg-white dark:bg-[#111111]">
+                              <option key={c} value={c} className="bg-white dark:bg-[#0D160D]">
                                 {CATEGORY_LABELS[c] || c.replace(/_/g, ' ')}
                               </option>
                             ))}

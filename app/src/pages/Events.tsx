@@ -170,7 +170,7 @@ export default function Events() {
   return (
     <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#060D06] dark:text-white pb-[calc(env(safe-area-inset-bottom,0px)+96px)] md:pb-8 transition-colors duration-200">
       {/* Top Filter Pills & Search Controls */}
-      <section className="sticky top-0 z-30 bg-[#F4F6F0]/95 dark:bg-[#060D06]/95 backdrop-blur-md border-b border-[rgba(6,13,6,0.08)] dark:border-[#D4E600]/[0.14]">
+      <section className="sticky top-[var(--mobile-header-height,calc(3.25rem+max(0.5rem,env(safe-area-inset-top,0px))))] md:top-20 z-30 bg-[#F4F6F0]/95 dark:bg-[#060D06]/95 backdrop-blur-md border-b border-[rgba(6,13,6,0.08)] dark:border-[#D4E600]/[0.14]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 md:py-4">
           {/* Collapsible Search Input */}
           {(showSearchBar || searchQuery) && (

@@ -343,7 +343,7 @@ const UserDashboard = () => {
         </div>
       </div>
 
-      <div className="flex w-full gap-1 lg:gap-2 mb-6 bg-neutral-100 dark:bg-[#111111] p-1.5 rounded-2xl border border-black/8 dark:border-white/5 shadow-xs dark:shadow-2xl">
+      <div className="flex w-full gap-1 lg:gap-2 mb-6 bg-neutral-100 dark:bg-[#0D160D] p-1.5 rounded-2xl border border-black/8 dark:border-white/5 shadow-xs dark:shadow-2xl">
         {[
           { id: 'explore', label: t('user.dashboard.exploreHub', 'Explore Hub'), icon: Compass },
           { id: 'tickets', label: t('user.dashboard.myTickets', 'My Tickets'), icon: Ticket },
@@ -375,7 +375,7 @@ const UserDashboard = () => {
           {activeTab === 'explore' && (
             <div className="grid lg:grid-cols-3 gap-6 lg:gap-10">
               <div className="lg:col-span-2 space-y-10">
-                <section className="relative overflow-hidden group rounded-2xl p-4 lg:p-8 bg-neutral-50 dark:bg-[#111111] border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
+                <section className="relative overflow-hidden group rounded-2xl p-4 lg:p-8 bg-neutral-50 dark:bg-[#0D160D] border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
                   {nextTicket ? (
                     <>
                       <div className="absolute top-0 right-0 w-1/2 h-full opacity-20 pointer-events-none">
@@ -427,7 +427,7 @@ const UserDashboard = () => {
                     <Link to="/events">
                       <motion.div
                         whileHover={{ scale: 1.02 }}
-                        className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 group hover:border-[#020b00]/30 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none transition-all cursor-pointer"
+                        className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 group hover:border-[#020b00]/30 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none transition-all cursor-pointer"
                       >
                         <div className="flex items-center gap-4">
                           <div className="w-11 h-11 lg:w-20 lg:h-20 rounded-xl lg:rounded-2xl bg-black/5 dark:bg-[#d3da0c]/15 flex items-center justify-center shrink-0">
@@ -443,7 +443,7 @@ const UserDashboard = () => {
                     <Link to="/artists">
                       <motion.div
                         whileHover={{ scale: 1.02 }}
-                        className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 group hover:border-[#020b00]/30 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none transition-all cursor-pointer"
+                        className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 group hover:border-[#020b00]/30 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none transition-all cursor-pointer"
                       >
                         <div className="flex items-center gap-4">
                           <div className="w-11 h-11 lg:w-20 lg:h-20 rounded-xl lg:rounded-2xl bg-black/5 dark:bg-[#d3da0c]/15 flex items-center justify-center shrink-0">
@@ -461,7 +461,7 @@ const UserDashboard = () => {
               </div>
 
               <div className="space-y-10">
-                <section className="bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 p-4 lg:p-6 shadow-xs dark:shadow-none">
+                <section className="bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 p-4 lg:p-6 shadow-xs dark:shadow-none">
                   <h3 className="text-base font-bold text-[#020b00] dark:text-white lg:text-lg mb-8 border-b border-black/8 dark:border-white/5 pb-4">{t('user.dashboard.saved')} <span className="text-[#020b00] dark:text-[#d3da0c]">{t('user.dashboard.events')}</span></h3>
                   <div className="space-y-6">
                     {loadingSaved ? (
@@ -500,7 +500,7 @@ const UserDashboard = () => {
                   </div>
                 </section>
 
-                <section className="bg-neutral-50 dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 p-6 lg:p-8 text-center relative overflow-hidden shadow-xs dark:shadow-none">
+                <section className="bg-neutral-50 dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 p-6 lg:p-8 text-center relative overflow-hidden shadow-xs dark:shadow-none">
                   <h3 className="relative z-10 text-base font-bold text-[#020b00] dark:text-white lg:text-xl mb-4">{t('user.dashboard.yourStats')}</h3>
                   <div className="grid grid-cols-2 gap-4 relative z-10">
                     <div className="bg-white dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-2xl p-4 shadow-xs">
@@ -530,7 +530,7 @@ const UserDashboard = () => {
                   <p className="text-gray-600 dark:text-gray-400 mt-4">{t('user.dashboard.loadingTickets')}</p>
                 </div>
               ) : upcomingTickets.length === 0 ? (
-                <div className="text-center py-16 lg:py-20 bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/10 shadow-xs">
+                <div className="text-center py-16 lg:py-20 bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/10 shadow-xs">
                   <Ticket className="w-16 h-16 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
                   <h3 className="text-base font-bold text-[#020b00] dark:text-white lg:text-lg mb-2">{t('user.dashboard.noTicketsYet')}</h3>
                   <p className="text-gray-600 dark:text-gray-400 mb-6">{t('user.dashboard.browseEventsAndGetTickets')}</p>
@@ -543,7 +543,7 @@ const UserDashboard = () => {
               ) : (
                 <div className="flex flex-col gap-10 w-full min-w-0">
                   {upcomingTickets.map(ticket => (
-                    <div key={ticket.id} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl overflow-hidden flex flex-col shadow-xs dark:shadow-2xl">
+                    <div key={ticket.id} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl overflow-hidden flex flex-col shadow-xs dark:shadow-2xl">
                       <div className="relative w-full aspect-video">
                         <img
                           src={ticket.flyer_image || '/event_placeholder.jpg'}
@@ -600,7 +600,7 @@ const UserDashboard = () => {
                   <p className="text-gray-600 dark:text-gray-400 mt-4">{t('user.dashboard.loadingBookings')}</p>
                 </div>
               ) : bookings.length === 0 ? (
-                <div className="text-center py-16 lg:py-20 bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/10 shadow-xs">
+                <div className="text-center py-16 lg:py-20 bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/10 shadow-xs">
                   <Calendar className="w-16 h-16 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
                   <h3 className="text-base font-bold text-[#020b00] dark:text-white lg:text-lg mb-2">{t('user.dashboard.noBookingsYet')}</h3>
                   <p className="text-gray-600 dark:text-gray-400 mb-6">{t('user.dashboard.browseArtists')}</p>
@@ -615,7 +615,7 @@ const UserDashboard = () => {
                   {bookings.map(booking => {
                     const canUpload = ['pending', 'accepted'].includes(booking.status) && ['pending', 'rejected'].includes(booking.payment_status || 'pending') && booking.artist?.deposit_eligible !== false;
                     return (
-                      <div key={booking.id} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-4 flex flex-col gap-3 lg:p-6 lg:gap-4 items-start shadow-xs dark:shadow-none">
+                      <div key={booking.id} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-4 flex flex-col gap-3 lg:p-6 lg:gap-4 items-start shadow-xs dark:shadow-none">
                         <div className="w-16 h-16 rounded-2xl bg-black/5 dark:bg-[#d3da0c]/10 flex items-center justify-center shrink-0">
                           <Calendar className="w-8 h-8 text-[#020b00] dark:text-[#d3da0c]" />
                         </div>
@@ -656,7 +656,7 @@ const UserDashboard = () => {
       {/* Booking Payment Upload Modal */}
       {uploadModalBooking && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
-          <div className="bg-white dark:bg-[#141414] rounded-2xl p-5 max-w-md w-full mx-4 border border-black/10 dark:border-white/10 max-h-[90dvh] overflow-y-auto text-[#020b00] dark:text-white shadow-2xl">
+          <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-5 max-w-md w-full mx-4 border border-black/10 dark:border-white/10 max-h-[90dvh] overflow-y-auto text-[#020b00] dark:text-white shadow-2xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xl font-bold text-[#020b00] dark:text-white">{t('user.dashboard.uploadPayment')}</h3>
               <button onClick={closeUploadModal} className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg text-gray-700 dark:text-white transition-colors"><X className="w-5 h-5" /></button>

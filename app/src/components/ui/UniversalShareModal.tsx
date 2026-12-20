@@ -341,7 +341,7 @@ export default function UniversalShareModal({
       // Background Gradient
       const bgGrad = ctx.createLinearGradient(0, 0, 1080, 1440);
       bgGrad.addColorStop(0, '#020b00');
-      bgGrad.addColorStop(0.5, '#121212');
+      bgGrad.addColorStop(0.5, '#060D06');
       bgGrad.addColorStop(1, '#050505');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, 1080, 1440);
@@ -937,7 +937,7 @@ export default function UniversalShareModal({
             {activeTab === 'poster' && (
               <div className="space-y-4">
                 {/* Visual Poster Preview Card */}
-                <div className="relative bg-gradient-to-br from-[#181818] via-[#101010] to-[#080808] border border-[#233818]/25 dark:border-[#D4E600]/30 rounded-2xl overflow-hidden p-4 shadow-[0_0_35px_rgba(0,0,0,0.8)]">
+                <div className="relative bg-gradient-to-br from-[#0D160D] via-[#101010] to-[#080808] border border-[#233818]/25 dark:border-[#D4E600]/30 rounded-2xl overflow-hidden p-4 shadow-[0_0_35px_rgba(0,0,0,0.8)]">
                   {/* Neon top accent line */}
                   <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#d3da0c] to-transparent opacity-80" />
 

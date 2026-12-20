@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Users, Mail, Bell, AlertCircle, Loader2, MapPin, Clock, Info, Calendar } from 'lucide-react';
+import { ArrowLeft, Check, X, Send, Users, Mail, Bell, AlertCircle, Loader2, MapPin, Clock, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/store/authStore';
@@ -118,7 +119,7 @@ export default function BroadcastAnnouncementModal({
     fetchRecipientCount();
   }, [isOpen, target, selectedEventId, token]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   // Active event object
   const activeEvent = myEvents.find((e) => String(e.id) === selectedEventId);
@@ -206,252 +207,281 @@ export default function BroadcastAnnouncementModal({
     }
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
-      <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/60 dark:bg-black/80 backdrop-blur-sm overflow-y-auto">
+      <div className="fixed inset-0 z-[130] flex sm:items-center sm:justify-center sm:p-4 bg-black/75 dark:bg-[rgba(6,13,6,0.84)] backdrop-blur-sm">
         <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          className="relative w-full max-w-xl bg-white dark:bg-[#121212] border border-black/10 dark:border-white/10 rounded-2xl p-6 shadow-2xl my-8 overflow-hidden"
+          exit={{ opacity: 0, scale: 0.97 }}
+          className="relative flex flex-col w-full h-full sm:h-auto sm:max-h-[90dvh] sm:max-w-xl bg-[#F4F6F0] dark:bg-[#060D06] sm:border border-black/10 dark:border-[#D4E600]/[0.16] sm:rounded-2xl shadow-2xl overflow-hidden text-[#060D06] dark:text-white"
         >
-          {/* Header */}
-          <div className="flex items-start justify-between pb-4 border-b border-black/10 dark:border-white/10">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <h3 className="text-xl font-bold text-[#020b00] dark:text-white">
-                  {t('organizer.broadcast.modalTitle', 'Broadcast Announcement')}
-                </h3>
-              </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+          {/* Sticky Safe-Area Header */}
+          <div className="sticky top-0 z-50 shrink-0 bg-[#F4F6F0] dark:bg-[#060D06] px-4 pt-[calc(env(safe-area-inset-top,0px)+8px)] sm:pt-4 pb-3 border-b border-black/10 dark:border-[#D4E600]/[0.14] flex items-start gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t('common.back', 'Back')}
+              className="w-9 h-9 rounded-full bg-white/90 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/25 flex items-center justify-center shrink-0 mt-0.5 text-[#060D06] dark:text-white hover:opacity-85 transition-opacity"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-lg font-bold text-[#060D06] dark:text-white leading-tight break-words">
+                {t('organizer.broadcast.modalTitle', 'Broadcast Announcement')}
+              </h3>
+              <p className="text-[13px] text-[#4A554A] dark:text-[#9AA89A] leading-snug break-words mt-0.5">
                 {selectedEventId && activeEvent
                   ? t('organizer.broadcast.notifyEventHolders', 'Notify ticket holders & attendees for {{title}}', { title: activeEvent.title })
                   : t('organizer.broadcast.modalSubtitleGeneral', 'Notify your attendees & followers via Email & App')}
               </p>
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              aria-label={t('common.close', 'Close')}
+              className="hidden sm:flex w-8 h-8 rounded-full bg-black/5 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/20 items-center justify-center shrink-0 text-[#4A554A] dark:text-[#9AA89A] hover:text-[#060D06] dark:hover:text-white transition-colors"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
-          <form onSubmit={handleSend} className="mt-5 space-y-5">
-            {/* Event Selector Dropdown */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5 flex items-center justify-between">
-                <span>{t('organizer.broadcast.selectEventLabel', 'Select Event to Target')}</span>
-                {isLoadingEvents && (
-                  <span className="flex items-center gap-1 text-[#233818] dark:text-[#d3da0c] text-[0.6875rem]">
-                    <Loader2 className="w-3 h-3 animate-spin" /> {t('organizer.broadcast.loadingEvents', 'Loading events...')}
-                  </span>
-                )}
-              </label>
-              <select
-                value={selectedEventId}
-                onChange={(e) => {
-                  const newId = e.target.value;
-                  setSelectedEventId(newId);
-                  if (newId && target === 'followers') {
-                    setTarget('event_attendees');
-                  }
-                }}
-                className="w-full px-4 py-2.5 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white focus:outline-none focus:border-[#d3da0c] transition-colors text-sm"
-              >
-                <option value="" className="bg-white dark:bg-[#181818] text-gray-600 dark:text-gray-400">
-                  {t('organizer.broadcast.generalBroadcastOption', 'General Broadcast (All Profile Followers)')}
-                </option>
-                {myEvents.map((ev) => (
-                  <option key={ev.id} value={String(ev.id)} className="bg-white dark:bg-[#181818] text-[#020b00] dark:text-white">
-                    {ev.title} {ev.city ? `(${ev.city})` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Target Selection */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2">
-                {t('organizer.broadcast.targetAudienceLabel', 'Target Audience')}
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!selectedEventId) {
-                      toast.info(t('organizer.broadcast.selectEventPrompt', 'Please select an event above to target ticket holders'));
-                      return;
-                    }
-                    setTarget('event_attendees');
-                  }}
-                  className={`flex items-center justify-center gap-2 p-3 rounded-xl border text-xs font-medium transition-all ${
-                    target === 'event_attendees'
-                      ? 'bg-[#d3da0c]/20 border-[#d3da0c] text-[#233818] dark:text-[#d3da0c]'
-                      : 'bg-neutral-100 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-neutral-200 dark:hover:bg-white/10'
-                  } ${!selectedEventId ? 'opacity-60 cursor-pointer' : ''}`}
-                >
-                  <Users className="w-4 h-4" />
-                  {t('organizer.broadcast.targetAttendees', 'Ticket Holders')}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setTarget('followers')}
-                  className={`flex items-center justify-center gap-2 p-3 rounded-xl border text-xs font-medium transition-all ${
-                    target === 'followers'
-                      ? 'bg-[#d3da0c]/20 border-[#d3da0c] text-[#233818] dark:text-[#d3da0c]'
-                      : 'bg-neutral-100 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-neutral-200 dark:hover:bg-white/10'
-                  }`}
-                >
-                  <Bell className="w-4 h-4" />
-                  {t('organizer.broadcast.targetFollowers', 'Profile Followers')}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!selectedEventId) {
-                      toast.info(t('organizer.broadcast.selectEventPrompt', 'Please select an event above to include ticket holders'));
-                      return;
-                    }
-                    setTarget('both');
-                  }}
-                  className={`flex items-center justify-center gap-2 p-3 rounded-xl border text-xs font-medium transition-all ${
-                    target === 'both'
-                      ? 'bg-[#d3da0c]/20 border-[#d3da0c] text-[#233818] dark:text-[#d3da0c]'
-                      : 'bg-neutral-100 dark:bg-white/5 border-black/10 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-neutral-200 dark:hover:bg-white/10'
-                  } ${!selectedEventId ? 'opacity-60 cursor-pointer' : ''}`}
-                >
-                  {t('organizer.broadcast.targetBoth', 'Holders & Followers')}
-                </button>
-              </div>
-
-              {/* Recipient estimate badge */}
-              <div className="mt-2.5 flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400 bg-neutral-100 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-lg px-3 py-1.5">
-                <Info className="w-3.5 h-3.5 text-[#233818] dark:text-[#d3da0c]" />
-                {isLoadingCount ? (
-                  <span className="flex items-center gap-1.5">
-                    <Loader2 className="w-3 h-3 animate-spin text-[#233818] dark:text-[#d3da0c]" />
-                    {t('organizer.broadcast.calculatingRecipients', 'Estimating recipients...')}
-                  </span>
-                ) : (
-                  <span>
-                    {t('organizer.broadcast.estimatedRecipients', {
-                      count: recipientCount !== null ? recipientCount : 0
-                    }) || `Estimated Recipients: ${recipientCount !== null ? recipientCount : 0} users`}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Quick Presets */}
-            {selectedEventId && (
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2">
-                  {t('organizer.broadcast.quickPresetsLabel', 'Quick Presets')}
+          <form onSubmit={handleSend} className="flex-1 flex flex-col min-h-0">
+            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 pb-[100px] sm:pb-6">
+              {/* Event Selector Dropdown */}
+              <div className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.16] rounded-2xl p-4 space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-[#233818] dark:text-[#9AA89A] flex items-center justify-between">
+                  <span>{t('organizer.broadcast.selectEventLabel', 'Select Event to Target')}</span>
+                  {isLoadingEvents && (
+                    <span className="flex items-center gap-1 text-[#233818] dark:text-[#D4E600] text-[0.6875rem]">
+                      <Loader2 className="w-3 h-3 animate-spin" /> {t('organizer.broadcast.loadingEvents', 'Loading events...')}
+                    </span>
+                  )}
                 </label>
-                <div className="flex flex-wrap gap-2">
+                <select
+                  value={selectedEventId}
+                  onChange={(e) => {
+                    const newId = e.target.value;
+                    setSelectedEventId(newId);
+                    if (newId && target === 'followers') {
+                      setTarget('event_attendees');
+                    }
+                  }}
+                  className="w-full px-3.5 py-2.5 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.16] rounded-xl text-[#060D06] dark:text-white focus:outline-none focus:border-[#060D06] dark:focus:border-[#D4E600] transition-colors text-[16px]"
+                >
+                  <option value="" className="bg-white dark:bg-[#0D160D] text-[#4A554A] dark:text-[#9AA89A]">
+                    {t('organizer.broadcast.generalBroadcastOption', 'General Broadcast (All Profile Followers)')}
+                  </option>
+                  {myEvents.map((ev) => (
+                    <option key={ev.id} value={String(ev.id)} className="bg-white dark:bg-[#0D160D] text-[#060D06] dark:text-white">
+                      {ev.title} {ev.city ? `(${ev.city})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Target Selection */}
+              <div className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.16] rounded-2xl p-4 space-y-2.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#233818] dark:text-[#9AA89A]">
+                  {t('organizer.broadcast.targetAudienceLabel', 'Target Audience')}
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <button
                     type="button"
-                    onClick={() => applyPreset('venue')}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-100 dark:bg-white/5 hover:bg-neutral-200 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 rounded-lg text-xs text-gray-700 dark:text-gray-300 transition-colors"
+                    onClick={() => {
+                      if (!selectedEventId) {
+                        toast.info(t('organizer.broadcast.selectEventPrompt', 'Please select an event above to target ticket holders'));
+                        return;
+                      }
+                      setTarget('event_attendees');
+                    }}
+                    className={`flex items-center justify-center gap-2 p-3 rounded-xl border text-xs font-semibold transition-all ${
+                      target === 'event_attendees'
+                        ? 'bg-[#EBF0DC] dark:bg-[#D4E600]/15 border-[#060D06] dark:border-[#D4E600] text-[#060D06] dark:text-[#D4E600]'
+                        : 'bg-[#F4F6F0] dark:bg-[#142014] border-black/10 dark:border-[#D4E600]/[0.16] text-[#4A554A] dark:text-[#D4DDD4]'
+                    } ${!selectedEventId ? 'opacity-60 cursor-pointer' : ''}`}
                   >
-                    <MapPin className="w-3.5 h-3.5 text-yellow-600 dark:text-yellow-400" />
-                    {t('organizer.broadcast.presetVenueBtn', 'Venue Change')}
+                    <Users className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{t('organizer.broadcast.targetAttendees', 'Ticket Holders')}</span>
                   </button>
+
                   <button
                     type="button"
-                    onClick={() => applyPreset('time')}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-100 dark:bg-white/5 hover:bg-neutral-200 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 rounded-lg text-xs text-gray-700 dark:text-gray-300 transition-colors"
+                    onClick={() => setTarget('followers')}
+                    className={`flex items-center justify-center gap-2 p-3 rounded-xl border text-xs font-semibold transition-all ${
+                      target === 'followers'
+                        ? 'bg-[#EBF0DC] dark:bg-[#D4E600]/15 border-[#060D06] dark:border-[#D4E600] text-[#060D06] dark:text-[#D4E600]'
+                        : 'bg-[#F4F6F0] dark:bg-[#142014] border-black/10 dark:border-[#D4E600]/[0.16] text-[#4A554A] dark:text-[#D4DDD4]'
+                    }`}
                   >
-                    <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                    {t('organizer.broadcast.presetTimeBtn', 'Time Update')}
+                    <Bell className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{t('organizer.broadcast.targetFollowers', 'Profile Followers')}</span>
                   </button>
+
                   <button
                     type="button"
-                    onClick={() => applyPreset('notice')}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-100 dark:bg-white/5 hover:bg-neutral-200 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 rounded-lg text-xs text-gray-700 dark:text-gray-300 transition-colors"
+                    onClick={() => {
+                      if (!selectedEventId) {
+                        toast.info(t('organizer.broadcast.selectEventPrompt', 'Please select an event above to include ticket holders'));
+                        return;
+                      }
+                      setTarget('both');
+                    }}
+                    className={`flex items-center justify-center gap-2 p-3 rounded-xl border text-xs font-semibold transition-all ${
+                      target === 'both'
+                        ? 'bg-[#EBF0DC] dark:bg-[#D4E600]/15 border-[#060D06] dark:border-[#D4E600] text-[#060D06] dark:text-[#D4E600]'
+                        : 'bg-[#F4F6F0] dark:bg-[#142014] border-black/10 dark:border-[#D4E600]/[0.16] text-[#4A554A] dark:text-[#D4DDD4]'
+                    } ${!selectedEventId ? 'opacity-60 cursor-pointer' : ''}`}
                   >
-                    <AlertCircle className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
-                    {t('organizer.broadcast.presetNoticeBtn', 'General Notice')}
+                    <span className="truncate">{t('organizer.broadcast.targetBoth', 'Holders & Followers')}</span>
                   </button>
                 </div>
+
+                {/* Recipient estimate badge */}
+                <div className="flex items-center gap-2 text-xs text-[#4A554A] dark:text-[#D4DDD4] bg-[#F4F6F0] dark:bg-[#142014] border border-black/8 dark:border-[#D4E600]/[0.14] rounded-xl px-3 py-2">
+                  <Info className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600] shrink-0" />
+                  {isLoadingCount ? (
+                    <span className="flex items-center gap-1.5">
+                      <Loader2 className="w-3 h-3 animate-spin text-[#233818] dark:text-[#D4E600]" />
+                      {t('organizer.broadcast.calculatingRecipients', 'Estimating recipients...')}
+                    </span>
+                  ) : (
+                    <span>
+                      {t('organizer.broadcast.estimatedRecipients', {
+                        count: recipientCount !== null ? recipientCount : 0
+                      }) || `Estimated Recipients: ${recipientCount !== null ? recipientCount : 0} users`}
+                    </span>
+                  )}
+                </div>
               </div>
-            )}
 
-            {/* Title / Subject */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5">
-                {t('organizer.broadcast.titleLabel', 'Announcement Title / Subject')} *
-              </label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={t('organizer.broadcast.titlePlaceholder', 'e.g. Venue Location Update for The Tour') || ''}
-                className="w-full px-4 py-2.5 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c] transition-colors"
-                maxLength={200}
-                required
-              />
-            </div>
+              {/* Quick Presets */}
+              {selectedEventId && (
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#233818] dark:text-[#9AA89A] mb-2">
+                    {t('organizer.broadcast.quickPresetsLabel', 'Quick Presets')}
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => applyPreset('venue')}
+                      className="flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.16] rounded-xl text-xs font-medium text-[#060D06] dark:text-[#D4DDD4] hover:border-[#D4E600] transition-colors"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600]" />
+                      {t('organizer.broadcast.presetVenueBtn', 'Venue Change')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyPreset('time')}
+                      className="flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.16] rounded-xl text-xs font-medium text-[#060D06] dark:text-[#D4DDD4] hover:border-[#D4E600] transition-colors"
+                    >
+                      <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                      {t('organizer.broadcast.presetTimeBtn', 'Time Update')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyPreset('notice')}
+                      className="flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.16] rounded-xl text-xs font-medium text-[#060D06] dark:text-[#D4DDD4] hover:border-[#D4E600] transition-colors"
+                    >
+                      <AlertCircle className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
+                      {t('organizer.broadcast.presetNoticeBtn', 'General Notice')}
+                    </button>
+                  </div>
+                </div>
+              )}
 
-            {/* Message Body */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1.5">
-                {t('organizer.broadcast.messageLabel', 'Message Content')} *
-              </label>
-              <textarea
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                rows={5}
-                placeholder={t('organizer.broadcast.messagePlaceholder', 'Write your message here... Include all important details like new address, dates, or entrance instructions.') || ''}
-                className="w-full px-4 py-2.5 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c] transition-colors resize-none text-sm"
-                maxLength={5000}
-                required
-              />
-              <div className="text-right text-[0.6875rem] text-gray-500 mt-1">
-                {message.length} / 5000
-              </div>
-            </div>
-
-            {/* Delivery Channels */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2">
-                {t('organizer.broadcast.channelsLabel', 'Delivery Channels')}
-              </label>
-              <div className="flex items-center gap-6">
-                <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
+              {/* Title & Message */}
+              <div className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.16] rounded-2xl p-4 space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#233818] dark:text-[#9AA89A] mb-1.5">
+                    {t('organizer.broadcast.titleLabel', 'Announcement Title / Subject')} *
+                  </label>
                   <input
-                    type="checkbox"
-                    checked={sendEmail}
-                    onChange={(e) => setSendEmail(e.target.checked)}
-                    className="w-4 h-4 rounded border-black/20 dark:border-white/20 bg-neutral-100 dark:bg-white/5 text-[#d3da0c] focus:ring-0 focus:ring-offset-0"
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder={t('organizer.broadcast.titlePlaceholder', 'e.g. Venue Location Update for The Tour') || ''}
+                    className="w-full px-3.5 py-2.5 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.16] rounded-xl text-[#060D06] dark:text-white placeholder:text-[#4A554A]/70 dark:placeholder:text-[#9AA89A]/70 focus:outline-none focus:border-[#060D06] dark:focus:border-[#D4E600] transition-colors text-[16px]"
+                    maxLength={200}
+                    required
                   />
-                  <Mail className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                  {t('organizer.broadcast.channelEmail', 'Email Broadcast')}
-                </label>
+                </div>
 
-                <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-                  <input
-                    type="checkbox"
-                    checked={sendInApp}
-                    onChange={(e) => setSendInApp(e.target.checked)}
-                    className="w-4 h-4 rounded border-black/20 dark:border-white/20 bg-neutral-100 dark:bg-white/5 text-[#d3da0c] focus:ring-0 focus:ring-offset-0"
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#233818] dark:text-[#9AA89A] mb-1.5">
+                    {t('organizer.broadcast.messageLabel', 'Message Content')} *
+                  </label>
+                  <textarea
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    rows={5}
+                    placeholder={t('organizer.broadcast.messagePlaceholder', 'Write your message here... Include all important details like new address, dates, or entrance instructions.') || ''}
+                    className="w-full px-3.5 py-2.5 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.16] rounded-xl text-[#060D06] dark:text-white placeholder:text-[#4A554A]/70 dark:placeholder:text-[#9AA89A]/70 focus:outline-none focus:border-[#060D06] dark:focus:border-[#D4E600] transition-colors resize-none text-[16px]"
+                    maxLength={5000}
+                    required
                   />
-                  <Bell className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                  {t('organizer.broadcast.channelInApp', 'In-App & Push')}
+                  <div className="text-right text-[0.6875rem] text-[#4A554A] dark:text-[#9AA89A] mt-1">
+                    {message.length} / 5000
+                  </div>
+                </div>
+              </div>
+
+              {/* Delivery Channels with Custom Sound It Checkboxes (no OS blue checkbox) */}
+              <div className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.16] rounded-2xl p-4">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#233818] dark:text-[#9AA89A] mb-3">
+                  {t('organizer.broadcast.channelsLabel', 'Delivery Channels')}
                 </label>
+                <div className="flex flex-wrap items-center gap-5">
+                  <label className="flex items-center gap-2.5 cursor-pointer select-none text-sm font-medium text-[#060D06] dark:text-white">
+                    <input
+                      type="checkbox"
+                      checked={sendEmail}
+                      onChange={(e) => setSendEmail(e.target.checked)}
+                      className="sr-only"
+                    />
+                    <span
+                      className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors shrink-0 ${
+                        sendEmail
+                          ? 'bg-[#D4E600] border-[#D4E600] text-[#060D06]'
+                          : 'bg-[#F4F6F0] dark:bg-[#142014] border-black/25 dark:border-[#D4E600]/30 text-transparent'
+                      }`}
+                    >
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    </span>
+                    <Mail className="w-4 h-4 text-[#233818] dark:text-[#D4E600] shrink-0" />
+                    <span>{t('organizer.broadcast.channelEmail', 'Email Broadcast')}</span>
+                  </label>
+
+                  <label className="flex items-center gap-2.5 cursor-pointer select-none text-sm font-medium text-[#060D06] dark:text-white">
+                    <input
+                      type="checkbox"
+                      checked={sendInApp}
+                      onChange={(e) => setSendInApp(e.target.checked)}
+                      className="sr-only"
+                    />
+                    <span
+                      className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors shrink-0 ${
+                        sendInApp
+                          ? 'bg-[#D4E600] border-[#D4E600] text-[#060D06]'
+                          : 'bg-[#F4F6F0] dark:bg-[#142014] border-black/25 dark:border-[#D4E600]/30 text-transparent'
+                      }`}
+                    >
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    </span>
+                    <Bell className="w-4 h-4 text-[#233818] dark:text-[#D4E600] shrink-0" />
+                    <span>{t('organizer.broadcast.channelInApp', 'In-App & Push')}</span>
+                  </label>
+                </div>
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-black/10 dark:border-white/10">
+            {/* Sticky Bottom Footer with Safe-Area Clearance */}
+            <div className="sticky bottom-0 z-50 shrink-0 bg-[#F4F6F0] dark:bg-[#060D06] border-t border-black/10 dark:border-[#D4E600]/[0.14] px-4 pt-3 pb-[max(env(safe-area-inset-bottom,0px),16px)] flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={isSending}
-                className="px-5 py-2.5 rounded-xl border border-black/10 dark:border-white/10 text-gray-700 dark:text-gray-300 font-medium text-sm hover:bg-neutral-100 dark:hover:bg-white/5 transition-colors"
+                className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/20 text-[#060D06] dark:text-[#D4DDD4] font-semibold text-sm hover:opacity-90 transition-opacity"
               >
                 {t('common.cancel', 'Cancel')}
               </button>
@@ -459,7 +489,7 @@ export default function BroadcastAnnouncementModal({
               <button
                 type="submit"
                 disabled={isSending}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#d3da0c] text-black font-semibold text-sm hover:bg-[#c2c80b] transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-[#d3da0c]/20"
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] font-bold text-sm hover:opacity-90 transition-opacity disabled:opacity-50 shadow-md"
               >
                 {isSending ? (
                   <>
@@ -477,6 +507,7 @@ export default function BroadcastAnnouncementModal({
           </form>
         </motion.div>
       </div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

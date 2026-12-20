@@ -122,7 +122,7 @@ const UpgradeModal = ({
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
-            className="relative w-full max-w-md max-h-[88dvh] overflow-y-auto bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl p-6 shadow-2xl my-auto"
+            className="relative w-full max-w-md max-h-[88dvh] overflow-y-auto bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-6 shadow-2xl my-auto"
           >
             <button
               onClick={onClose}

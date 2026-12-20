@@ -418,104 +418,149 @@ def init_db():
             ScheduledNotification, SmartNotificationRule,
             AgentConfiguration, AgentMessageDraft, UserEngagementProfile
         )
-        try:
-            Base.metadata.create_all(bind=engine)
-        except Exception as e:
-            # Ignore race-condition errors when multiple workers create enums/tables simultaneously
-            if "already exists" in str(e).lower() or "duplicate key" in str(e).lower():
-                pass
-            else:
-                raise
-        # Verify the connection
-        with engine.connect() as conn:
-            if engine.dialect.name == "postgresql":
-                for col, col_type in [
-                    ("deposit_amount", "DOUBLE PRECISION"),
-                    ("payment_currency", "VARCHAR(3) DEFAULT 'CNY'"),
-                    ("payment_submitted_at", "TIMESTAMP WITH TIME ZONE"),
-                    ("payment_reviewed_at", "TIMESTAMP WITH TIME ZONE"),
-                    ("payment_verified_at", "TIMESTAMP WITH TIME ZONE"),
-                ]:
-                    conn.execute(text(f"ALTER TABLE booking_requests ADD COLUMN IF NOT EXISTS {col} {col_type}"))
-                for col, col_type in [
-                    ("profile_data", "JSON"),
-                    ("points_balance", "INTEGER DEFAULT 0"),
-                ]:
-                    conn.execute(text(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {col} {col_type}"))
-                for col, col_type in [
-                    ("device_id", "VARCHAR(128)"),
-                    ("app_version", "VARCHAR(32)"),
-                    ("failure_count", "INTEGER NOT NULL DEFAULT 0"),
-                    ("last_used_at", "TIMESTAMP WITH TIME ZONE"),
-                ]:
-                    conn.execute(text(f"ALTER TABLE native_push_tokens ADD COLUMN IF NOT EXISTS {col} {col_type}"))
-                for col, col_type in [
-                    ("event_invitations", "BOOLEAN DEFAULT TRUE"),
-                    ("event_reminders", "BOOLEAN DEFAULT TRUE"),
-                    ("business_enquiries", "BOOLEAN DEFAULT TRUE"),
-                    ("system_alerts", "BOOLEAN DEFAULT TRUE"),
-                    ("in_app_enabled", "BOOLEAN DEFAULT TRUE"),
-                    ("quiet_hours_enabled", "BOOLEAN DEFAULT TRUE"),
-                    ("morning_reminders_enabled", "BOOLEAN DEFAULT TRUE"),
-                    ("weekly_digest_enabled", "BOOLEAN DEFAULT TRUE"),
-                ]:
-                    conn.execute(text(f"ALTER TABLE notification_preferences ADD COLUMN IF NOT EXISTS {col} {col_type}"))
-                conn.execute(text("ALTER TABLE engagement_agent_drafts ADD COLUMN IF NOT EXISTS payload_json JSON"))
-                for idx_sql in [
-                    "CREATE INDEX IF NOT EXISTS ix_notifications_user_read_created ON notifications (user_id, is_read, created_at DESC)",
-                    "CREATE INDEX IF NOT EXISTS ix_notifications_user_type_created ON notifications (user_id, type, created_at DESC)",
-                    "CREATE INDEX IF NOT EXISTS ix_native_push_user_platform ON native_push_tokens (user_id, platform, is_active)",
-                ]:
-                    conn.execute(text(idx_sql))
-            conn.execute(text("UPDATE booking_requests SET payment_status = 'submitted' WHERE payment_status = 'paid'"))
-            conn.execute(text("SELECT 1"))
-            conn.commit()
+        lock_conn = None
+        if engine.dialect.name == "postgresql":
+            # Serialize DDL/index migrations across multi-worker startups (uvicorn --workers N)
+            lock_conn = engine.connect().execution_options(isolation_level="AUTOCOMMIT")
+            lock_conn.execute(text("SELECT pg_advisory_lock(884201)"))
 
-        # Disable legacy vendor role in an isolated transaction so enum/dialect differences never poison init_db
         try:
-            with engine.begin() as vconn:
-                if engine.dialect.name == "postgresql":
-                    vconn.execute(text("UPDATE users SET role = 'USER' WHERE lower(role::text) = 'vendor'"))
-                    vconn.execute(text("UPDATE subscription_plan_configs SET is_active = FALSE WHERE lower(role::text) = 'vendor'"))
+            try:
+                Base.metadata.create_all(bind=engine)
+            except Exception as e:
+                # Ignore race-condition errors when multiple workers create enums/tables simultaneously
+                if "already exists" in str(e).lower() or "duplicate key" in str(e).lower():
+                    pass
                 else:
-                    vconn.execute(text("UPDATE users SET role = 'user' WHERE lower(role) = 'vendor'"))
-                    vconn.execute(text("UPDATE subscription_plan_configs SET is_active = 0 WHERE lower(role) = 'vendor'"))
-                vconn.execute(text("UPDATE vendor_profiles SET is_approved = FALSE, is_verified = FALSE"))
-        except Exception:
-            pass
+                    raise
 
-    # Purge any non-active / legacy notification engine drafts, schedules, and configs
-    try:
-        with engine.begin() as pconn:
-            pconn.execute(
-                text(
-                    "DELETE FROM scheduled_notifications WHERE id IN ("
-                    "SELECT scheduled_notification_id FROM engagement_agent_drafts "
-                    "WHERE agent_key NOT IN ('morning_reminder', 'weekly_digest') "
-                    "AND scheduled_notification_id IS NOT NULL)"
-                )
-            )
-            pconn.execute(
-                text(
-                    "DELETE FROM engagement_agent_drafts "
-                    "WHERE agent_key NOT IN ('morning_reminder', 'weekly_digest')"
-                )
-            )
-            pconn.execute(
-                text(
-                    "DELETE FROM engagement_agent_configs "
-                    "WHERE agent_key NOT IN ('morning_reminder', 'weekly_digest')"
-                )
-            )
-    except Exception:
-        pass
+            # Apply missing columns/indexes only when absent so restarts take zero ACCESS EXCLUSIVE table locks
+            if engine.dialect.name == "postgresql":
+                from sqlalchemy import inspect as sa_inspect
+                inspector = sa_inspect(engine)
+                existing_tables = set(inspector.get_table_names())
 
-    # Ensure all Performance v2 single-column and composite indexes exist on both SQLite & PostgreSQL
-    try:
-        from scripts.migrate_performance_v2 import apply_indexes
-        apply_indexes(engine)
-    except Exception:
-        pass
+                def _ensure_pg_columns(table_name: str, columns_spec: list[tuple[str, str]]) -> None:
+                    if table_name not in existing_tables:
+                        return
+                    existing_cols = {c["name"] for c in inspector.get_columns(table_name)}
+                    for col, col_type in columns_spec:
+                        if col not in existing_cols:
+                            with engine.begin() as ddl_conn:
+                                ddl_conn.execute(
+                                    text(f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {col} {col_type}")
+                                )
+
+                _ensure_pg_columns(
+                    "booking_requests",
+                    [
+                        ("deposit_amount", "DOUBLE PRECISION"),
+                        ("payment_currency", "VARCHAR(3) DEFAULT 'CNY'"),
+                        ("payment_submitted_at", "TIMESTAMP WITH TIME ZONE"),
+                        ("payment_reviewed_at", "TIMESTAMP WITH TIME ZONE"),
+                        ("payment_verified_at", "TIMESTAMP WITH TIME ZONE"),
+                    ],
+                )
+                _ensure_pg_columns(
+                    "users",
+                    [
+                        ("profile_data", "JSON"),
+                        ("points_balance", "INTEGER DEFAULT 0"),
+                    ],
+                )
+                _ensure_pg_columns(
+                    "native_push_tokens",
+                    [
+                        ("device_id", "VARCHAR(128)"),
+                        ("app_version", "VARCHAR(32)"),
+                        ("failure_count", "INTEGER NOT NULL DEFAULT 0"),
+                        ("last_used_at", "TIMESTAMP WITH TIME ZONE"),
+                    ],
+                )
+                _ensure_pg_columns(
+                    "notification_preferences",
+                    [
+                        ("event_invitations", "BOOLEAN DEFAULT TRUE"),
+                        ("event_reminders", "BOOLEAN DEFAULT TRUE"),
+                        ("business_enquiries", "BOOLEAN DEFAULT TRUE"),
+                        ("system_alerts", "BOOLEAN DEFAULT TRUE"),
+                        ("in_app_enabled", "BOOLEAN DEFAULT TRUE"),
+                        ("quiet_hours_enabled", "BOOLEAN DEFAULT TRUE"),
+                        ("morning_reminders_enabled", "BOOLEAN DEFAULT TRUE"),
+                        ("weekly_digest_enabled", "BOOLEAN DEFAULT TRUE"),
+                    ],
+                )
+                _ensure_pg_columns("engagement_agent_drafts", [("payload_json", "JSON")])
+                _ensure_pg_columns("events", [("use_default_drinks", "BOOLEAN DEFAULT TRUE")])
+                _ensure_pg_columns("staff_members", [("token_version", "INTEGER DEFAULT 0")])
+
+                for tbl_name, idx_name, idx_sql in [
+                    ("notifications", "ix_notifications_user_read_created", "CREATE INDEX IF NOT EXISTS ix_notifications_user_read_created ON notifications (user_id, is_read, created_at DESC)"),
+                    ("notifications", "ix_notifications_user_type_created", "CREATE INDEX IF NOT EXISTS ix_notifications_user_type_created ON notifications (user_id, type, created_at DESC)"),
+                    ("native_push_tokens", "ix_native_push_user_platform", "CREATE INDEX IF NOT EXISTS ix_native_push_user_platform ON native_push_tokens (user_id, platform, is_active)"),
+                ]:
+                    if tbl_name in existing_tables:
+                        existing_idx = {i["name"] for i in inspector.get_indexes(tbl_name)}
+                        if idx_name not in existing_idx:
+                            with engine.begin() as ddl_conn:
+                                ddl_conn.execute(text(idx_sql))
+
+            with engine.begin() as conn:
+                conn.execute(text("UPDATE booking_requests SET payment_status = 'submitted' WHERE payment_status = 'paid'"))
+                conn.execute(text("SELECT 1"))
+
+            # Disable legacy vendor role in an isolated transaction so enum/dialect differences never poison init_db
+            try:
+                with engine.begin() as vconn:
+                    if engine.dialect.name == "postgresql":
+                        vconn.execute(text("UPDATE users SET role = 'USER' WHERE lower(role::text) = 'vendor'"))
+                        vconn.execute(text("UPDATE subscription_plan_configs SET is_active = FALSE WHERE lower(role::text) = 'vendor'"))
+                    else:
+                        vconn.execute(text("UPDATE users SET role = 'user' WHERE lower(role) = 'vendor'"))
+                        vconn.execute(text("UPDATE subscription_plan_configs SET is_active = 0 WHERE lower(role) = 'vendor'"))
+                    vconn.execute(text("UPDATE vendor_profiles SET is_approved = FALSE, is_verified = FALSE"))
+            except Exception:
+                pass
+
+            # Purge any non-active / legacy notification engine drafts, schedules, and configs
+            try:
+                with engine.begin() as pconn:
+                    pconn.execute(
+                        text(
+                            "DELETE FROM scheduled_notifications WHERE id IN ("
+                            "SELECT scheduled_notification_id FROM engagement_agent_drafts "
+                            "WHERE agent_key NOT IN ('morning_reminder', 'weekly_digest') "
+                            "AND scheduled_notification_id IS NOT NULL)"
+                        )
+                    )
+                    pconn.execute(
+                        text(
+                            "DELETE FROM engagement_agent_drafts "
+                            "WHERE agent_key NOT IN ('morning_reminder', 'weekly_digest')"
+                        )
+                    )
+                    pconn.execute(
+                        text(
+                            "DELETE FROM engagement_agent_configs "
+                            "WHERE agent_key NOT IN ('morning_reminder', 'weekly_digest')"
+                        )
+                    )
+            except Exception:
+                pass
+
+            # Ensure all Performance v2 single-column and composite indexes exist on both SQLite & PostgreSQL
+            try:
+                from scripts.migrate_performance_v2 import apply_indexes
+                apply_indexes(engine)
+            except Exception:
+                pass
+        finally:
+            if lock_conn is not None:
+                try:
+                    lock_conn.execute(text("SELECT pg_advisory_unlock(884201)"))
+                except Exception:
+                    pass
+                lock_conn.close()
 
 
 def cleanup_old_data(db: Session, days: int = 90) -> dict:

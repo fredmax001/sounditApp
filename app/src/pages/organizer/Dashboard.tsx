@@ -127,7 +127,7 @@ const OrganizerDashboard = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
-              className="bg-white dark:bg-[#111111] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none"
+              className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none"
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/10 flex items-center justify-center">
@@ -147,7 +147,7 @@ const OrganizerDashboard = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4 }}
-        className="bg-white dark:bg-[#111111] rounded-2xl p-6 mb-8 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none"
+        className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 mb-8 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none"
       >
         <h2 className="text-xl font-semibold text-[#020b00] dark:text-white mb-4">{t('organizer.dashboard.quickActionsTitle')}</h2>
         <div className="grid sm:grid-cols-3 gap-4">
@@ -195,7 +195,7 @@ const OrganizerDashboard = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.5 }}
-        className="bg-white dark:bg-[#111111] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none"
+        className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none"
       >
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('organizer.dashboard.recentEventsTitle')}</h2>

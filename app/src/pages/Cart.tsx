@@ -86,7 +86,7 @@ export default function Cart() {
                             key={item.id}
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="bg-white dark:bg-[#141414] rounded-2xl p-4 sm:p-6 border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none"
+                            className="bg-white dark:bg-[#0D160D] rounded-2xl p-4 sm:p-6 border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none"
                         >
                             <div className="flex flex-col sm:flex-row gap-4 sm:gap-6">
                                 <div className="flex gap-4 flex-1 min-w-0">
@@ -145,7 +145,7 @@ export default function Cart() {
                     ))}
                 </div>
 
-                <div className="mt-8 bg-white dark:bg-[#141414] rounded-2xl p-6 border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none">
+                <div className="mt-8 bg-white dark:bg-[#0D160D] rounded-2xl p-6 border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none">
                     <div className="flex justify-between items-center text-lg font-semibold">
                         <span className="text-[#020b00] dark:text-white">{t('cart.total')}</span>
                         <span className="text-[#233818] dark:text-[#d3da0c]">¥{total}</span>

@@ -274,7 +274,7 @@ export default function BusinessPromoters() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: idx * 0.1 }}
-            className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-lg p-2 lg:rounded-xl lg:p-4"
+            className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-lg p-2 lg:rounded-xl lg:p-4"
           >
             <div className="flex items-center gap-1.5 mb-1">
               <div className={`p-1 bg-black/5 dark:bg-white/5 rounded ${stat.color}`}>
@@ -296,7 +296,7 @@ export default function BusinessPromoters() {
       {loading ? (
         <div className="text-center py-12"><Loader2 className="w-8 h-8 animate-spin text-[#233818] dark:text-[#d3da0c] mx-auto" /></div>
       ) : enabledEvents.length === 0 ? (
-        <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl p-8 text-center mb-8">
+        <div className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl p-8 text-center mb-8">
           <Users className="w-12 h-12 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
           <h3 className="text-[#020b00] dark:text-white font-bold mb-2">{t('business.promoters.noPrograms') || 'No promoter programs enabled'}</h3>
           <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">{t('business.promoters.noProgramsDesc') || 'Enable promoters on your events to start tracking referral sales.'}</p>
@@ -304,7 +304,7 @@ export default function BusinessPromoters() {
       ) : (
         <div className="space-y-6 mb-8">
           {enabledEvents.map(({ event, promoters: eventPromoters }) => (
-            <div key={event.id} className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl p-3 lg:p-5">
+            <div key={event.id} className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl p-3 lg:p-5">
               {/* Event header */}
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-lg overflow-hidden bg-neutral-100 dark:bg-gray-800 flex items-center justify-center shrink-0">
@@ -424,7 +424,7 @@ export default function BusinessPromoters() {
           </h2>
           <div className="space-y-3">
             {disabledEvents.map(({ event }) => (
-              <div key={event.id} className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl p-3 flex items-center gap-3">
+              <div key={event.id} className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-xl p-3 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg overflow-hidden bg-neutral-100 dark:bg-gray-800 flex items-center justify-center shrink-0">
                   {event.flyer_image ? (
                     <img src={event.flyer_image} alt={event.title} className="w-full h-full object-cover" />
@@ -459,7 +459,7 @@ export default function BusinessPromoters() {
       {/* QR Modal */}
       {showQrModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4" onClick={() => setShowQrModal(null)}>
-          <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl p-6 max-w-sm w-full shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-6 max-w-sm w-full shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-[#020b00] dark:text-white font-bold">{t('business.promoters.referralQr') || 'Referral QR'}</h3>
               <button onClick={() => setShowQrModal(null)} className="text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"><X className="w-5 h-5" /></button>
@@ -486,7 +486,7 @@ export default function BusinessPromoters() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl p-6 max-w-md w-full shadow-xl"
+              className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-6 max-w-md w-full shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-6">
@@ -508,9 +508,9 @@ export default function BusinessPromoters() {
                     onChange={(e) => setSelectedEventId(e.target.value)}
                     className="w-full bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg px-3 py-2.5 text-[#020b00] dark:text-white text-sm focus:border-[#d3da0c] focus:outline-none"
                   >
-                    <option value="" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">, {t('business.promoters.chooseEvent') || 'Choose an event'}, </option>
+                    <option value="" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">, {t('business.promoters.chooseEvent') || 'Choose an event'}, </option>
                     {events.map(({ event }) => (
-                      <option key={event.id} value={event.id} className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">
+                      <option key={event.id} value={event.id} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">
                         {event.title}
                       </option>
                     ))}

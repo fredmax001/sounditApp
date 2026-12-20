@@ -130,9 +130,13 @@ async def _auto_cancel_worker():
             db = SessionLocal()
             try:
                 from services.ticketing_service import cancel_stale_orders
+                from services.subscription_service import SubscriptionService
                 count = cancel_stale_orders(db, hours=24)
                 if count > 0:
                     logger.info(f"[auto-cancel] Cancelled {count} stale ticket order(s)")
+                expired_subs = SubscriptionService.check_expired_subscriptions(db)
+                if expired_subs:
+                    logger.info(f"[subscriptions] Expired {len(expired_subs)} subscription(s)")
             finally:
                 db.close()
         except Exception as e:

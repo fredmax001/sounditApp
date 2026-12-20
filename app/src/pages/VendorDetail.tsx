@@ -125,7 +125,7 @@ export default function VendorDetail() {
   return (
     <div className="min-h-dvh pt-20 pb-24 bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white transition-colors duration-200">
       {/* Hero */}
-      <div className="relative h-[300px] md:h-[400px] overflow-hidden bg-neutral-900 dark:bg-[#141414]">
+      <div className="relative h-[300px] md:h-[400px] overflow-hidden bg-neutral-900 dark:bg-[#0D160D]">
         {vendor.banner_url || vendor.logo_url ? (
           <img
             src={vendor.banner_url || vendor.logo_url}
@@ -271,7 +271,7 @@ export default function VendorDetail() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 min-w-0">
           {/* Left Column */}
           <div className="lg:col-span-2 space-y-8 min-w-0">
-            <section className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-6 shadow-xs dark:shadow-none min-w-0">
+            <section className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-6 shadow-xs dark:shadow-none min-w-0">
               <h2 className="text-xl font-bold text-[#020b00] dark:text-white mb-4">{t('vendorDetail.about') || 'About'}</h2>
               <p className="text-gray-700 dark:text-gray-300 leading-relaxed break-words [overflow-wrap:anywhere]">{vendor.description || t('vendorDetail.noDescription') || 'No description available.'}</p>
             </section>
@@ -281,7 +281,7 @@ export default function VendorDetail() {
               {vendor.products && vendor.products.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
                   {vendor.products.map((product) => (
-                    <div key={product.id} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-xl p-4 flex gap-4 shadow-xs dark:shadow-none">
+                    <div key={product.id} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-xl p-4 flex gap-4 shadow-xs dark:shadow-none">
                       <div className="w-20 h-20 rounded-lg bg-neutral-100 dark:bg-gray-800 flex-shrink-0 overflow-hidden">
                         {product.image_url ? (
                           <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
@@ -309,7 +309,7 @@ export default function VendorDetail() {
 
           {/* Right Column */}
           <div className="space-y-6">
-            <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-6 shadow-xs dark:shadow-none">
+            <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-6 shadow-xs dark:shadow-none">
               <h3 className="text-[#020b00] dark:text-white font-bold mb-4">{t('vendorDetail.contact') || 'Contact'}</h3>
               <div className="space-y-3">
                 {vendor.email && (

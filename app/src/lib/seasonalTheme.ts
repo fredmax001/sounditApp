@@ -13,14 +13,52 @@ export interface SeasonalTheme {
 
 export const DEFAULT_SPLASH_ACCENT = '#D4E600';
 
+/**
+ * December holiday window for the Christmas / Winter Holiday splash edition.
+ * Can also be overridden via remote config (`christmas_splash_enabled`) or `?holiday=`.
+ */
+export const CHRISTMAS_SPLASH_WINDOW = {
+  startMonthDay: 1201,
+  endMonthDay: 1226,
+} as const;
+
+export interface ChristmasSplashConfig {
+  christmas_splash_enabled?: boolean | null;
+}
+
+export function isChristmasSplashEnabled(
+  date: Date = new Date(),
+  remoteConfig?: ChristmasSplashConfig | null,
+  override?: string | null
+): boolean {
+  let explicit = override?.trim().toLowerCase() || '';
+  if (!explicit && typeof window !== 'undefined') {
+    const param = new URLSearchParams(window.location.search).get('holiday');
+    if (param) explicit = param.trim().toLowerCase();
+  }
+
+  if (explicit === 'none' || explicit === 'off' || explicit === 'standard') return false;
+  if (explicit === 'christmas') return true;
+  if (explicit && explicit in SEASONAL_THEMES) return false;
+
+  if (typeof remoteConfig?.christmas_splash_enabled === 'boolean') {
+    return remoteConfig.christmas_splash_enabled;
+  }
+
+  const md = (date.getMonth() + 1) * 100 + date.getDate();
+  return md >= CHRISTMAS_SPLASH_WINDOW.startMonthDay && md <= CHRISTMAS_SPLASH_WINDOW.endMonthDay;
+}
+
+export const CHRISTMAS_SPLASH_ENABLED = isChristmasSplashEnabled();
+
 const SEASONAL_THEMES: Record<SeasonalThemeId, SeasonalTheme> = {
   christmas: {
     id: 'christmas',
     label: 'MERRY CHRISTMAS • HOLIDAY EDITION',
-    accentColor: '#F5D076',
-    particleColor: '#F5D076',
-    glowRgba: 'rgba(245, 208, 118, 0.22)',
-    borderRgba: 'rgba(245, 208, 118, 0.45)',
+    accentColor: '#D4E600',
+    particleColor: '#FFFFFF',
+    glowRgba: 'rgba(212, 230, 0, 0.24)',
+    borderRgba: 'rgba(212, 230, 0, 0.45)',
   },
   nye: {
     id: 'nye',
@@ -108,7 +146,7 @@ export function getActiveSeasonalTheme(
     if (param) explicit = param.trim().toLowerCase();
   }
 
-  if (explicit === 'none') return null;
+  if (explicit === 'none' || explicit === 'off' || explicit === 'standard') return null;
   if (explicit === 'cny') explicit = 'spring_festival';
   if (explicit === 'newyear') explicit = 'nye';
   if (explicit && explicit in SEASONAL_THEMES) {
@@ -119,8 +157,8 @@ export function getActiveSeasonalTheme(
   const day = date.getDate();
   const md = month * 100 + day;
 
-  // 1. Christmas: Dec 15 – Dec 26
-  if (md >= 1215 && md <= 1226) {
+  // 1. Christmas: Dec 1 – Dec 26
+  if (md >= CHRISTMAS_SPLASH_WINDOW.startMonthDay && md <= CHRISTMAS_SPLASH_WINDOW.endMonthDay) {
     return SEASONAL_THEMES.christmas;
   }
 

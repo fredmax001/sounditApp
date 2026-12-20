@@ -1650,7 +1650,9 @@
       "unlockRevenueDesc": "输入您的账户密码即可查看总收入。",
       "enterPasswordPlaceholder": "输入密码",
       "verifying": "正在验证...",
-      "unlockButton": "开锁"
+      "unlockButton": "开锁",
+      "pendingTableBookingsTitle": "{{count}} 笔卡座预订待审核",
+      "reviewTableBookingsCta": "立即审核"
     },
     "ticketOrders": {
       "addGuestTicket": "添加客人门票",
@@ -1713,7 +1715,13 @@
       "badgeUsed": "用过的",
       "badgeActive": "积极的",
       "ticketQrNumberAlt": "门票二维码#{{number}}",
-      "noQr": "无二维码"
+      "noQr": "无二维码",
+      "ticketOrdersTab": "门票订单",
+      "tableBookingsTab": "卡座预订",
+      "tableOrdersSubtitle": "查看付款凭证并审批 VIP 卡座预订。",
+      "managePackages": "管理套餐",
+      "noTableOrdersFound": "暂无卡座预订",
+      "noTableOrdersHint": "符合筛选条件的 VIP 卡座预订将显示在这里。"
     },
     "profile": {
       "businessProfileUpdated": "更新了业务简介",
@@ -1996,10 +2004,10 @@
       "deletePackageConfirm": "您确定要删除这个包吗？",
       "packageDeleted": "包裹已删除",
       "failedToDeletePackage": "删除包失败",
-      "orderApproved": "订单已获批准",
+      "orderApproved": "卡座预订已批准",
       "failedToApproveOrder": "无法批准订单",
       "rejectionReasonPrompt": "输入拒绝原因：",
-      "orderRejected": "订单被拒绝",
+      "orderRejected": "卡座预订已拒绝",
       "failedToRejectOrder": "拒绝订单失败",
       "title": "餐桌预订",
       "subtitle": "管理 VIP 餐桌套餐和预订",
@@ -2062,7 +2070,14 @@
       "upgradePaymentPaidOnline": "网上付费",
       "upgradePaymentAtVenue": "在场地",
       "upgradePaymentWaived": "豁免",
-      "noQrAvailable": "没有可用的二维码"
+      "noQrAvailable": "没有可用的二维码",
+      "tablesRemainingOfTotal": "剩余 {{remaining}} / 共 {{total}} 桌",
+      "pendingBookingsBannerTitle": "有 {{count}} 笔卡座预订待审核",
+      "pendingBookingsBannerSubtitle": "请在预订标签页查看付款凭证并批准或拒绝。",
+      "reviewBookingsCta": "查看预订",
+      "failedToApprove": "批准卡座预订失败",
+      "rejectReasonPrompt": "请输入拒绝原因：",
+      "failedToReject": "拒绝卡座预订失败"
     },
     "followers": {
       "failedToLoadFollowers": "无法加载关注者",
@@ -2180,7 +2195,11 @@
       "addPhotosNow": "立即添加照片",
       "photoOfTotal": "{{total}} 的照片 {{current}}",
       "previewAlt": "预览",
-      "mediaManagerFooter": "Sound It 媒体经理"
+      "mediaManagerFooter": "Sound It 媒体经理",
+      "tapToUploadPhotos": "点击上传照片",
+      "dropMultiplePhotos": "将多张照片拖放到此处",
+      "uploadFormatsLimit": "JPG、PNG 或 WebP • 已使用 {{count}} / 24",
+      "selectPhotosBtn": "选择照片"
     },
     "finance": {
       "workspace": "财务工作区",
@@ -2687,7 +2706,15 @@
       "discardEventDesc": "您在此页面上输入的任何内容都将丢失。",
       "keepEditing": "继续编辑",
       "discard": "丢弃",
-      "cloudAlbumEditHint": "与会者可以直接从活动页面和回顾页面打开此云链接以查看和下载照片。"
+      "cloudAlbumEditHint": "与会者可以直接从活动页面和回顾页面打开此云链接以查看和下载照片。",
+      "qrCardTitle": "活动专属分享二维码海报",
+      "generatingCard": "正在生成 1080×1440 海报...",
+      "downloadQrCard": "下载二维码海报",
+      "shareCard": "分享海报",
+      "qrCardDownloaded": "活动二维码海报已保存",
+      "qrCardSavedPhotos": "活动二维码海报已保存至相册",
+      "wechatLongPressCard": "长按上方海报即可保存或转发",
+      "qrCardError": "无法生成二维码海报"
     },
     "eventPromoters": {
       "title": "推广员管理",
@@ -2836,7 +2863,8 @@
       "publishEventNow": "立即发布活动",
       "eventQrAlt": "事件二维码",
       "linkCopied": "链接已复制",
-      "copyEventLink": "复制活动链接"
+      "copyEventLink": "复制活动链接",
+      "qrCardBtn": "二维码海报"
     },
     "broadcast": {
       "modalTitle": "广播公告",
@@ -3493,7 +3521,17 @@
       "uploadProofBtn": "上传付款截图",
       "uploadProofTitle": "上传付款截图凭证",
       "uploadProofSubtitle": "请为订单 #{{id}} 上传微信支付或支付宝付款成功截图，主办方核实后将为您批准出票。",
-      "submitProofBtn": "提交付款截图"
+      "submitProofBtn": "提交付款截图",
+      "applyForRefund": "申请退款",
+      "refundPolicy": "退款政策",
+      "paymentUnderReview": "付款凭证审核中",
+      "refundOrganizerDirectDesc": "退款由活动主办方直接处理。请查看下方退款政策并直接联系主办方。",
+      "refundPolicyTitle": "活动退款政策",
+      "contactOrganizerDirect": "直接联系活动主办方",
+      "copiedOrganizerContact": "已复制到剪贴板",
+      "tableDetails": "卡座与酒水",
+      "tableUnderReviewTitle": "卡座预订审核中",
+      "viewTablePassAndDrinks": "查看 VIP 卡座通行证与酒水"
     },
     "favorites": {
       "failedToLoadFavorites": "无法加载收藏夹",
@@ -7657,7 +7695,16 @@
     "tierEarlyBird": "早鸟票",
     "tierVip": "VIP票",
     "tierDoor": "现场票",
-    "tierGeneral": "普通票"
+    "tierGeneral": "普通票",
+    "paymentReferenceOptional": "交易单号 / 付款参考号（选填）",
+    "paymentReferencePlaceholder": "输入流水号或转账单号",
+    "openInMaps": "在地图中打开场地位置",
+    "amapOption": "高德地图",
+    "baiduMapsOption": "百度地图",
+    "appleMapsOption": "Apple 地图",
+    "copyAddress": "复制场地地址",
+    "addressCopied": "场地地址已复制",
+    "clickToUploadScreenshot": "点击上传付款成功截图"
   },
   "contact": {
     "facebook": "Facebook",
@@ -8270,7 +8317,13 @@
     "upgradeRequest": "升级请求",
     "used": "用过的",
     "iPaid": "我已完成付款",
-    "mixersIncluded": "包括 {{count}} 搅拌机"
+    "mixersIncluded": "包括 {{count}} 搅拌机",
+    "useDefaultMenuTitle": "启用默认酒水单",
+    "useDefaultMenuOnDesc": "此活动将同时展示您的通用酒水单及活动专属酒水。",
+    "useDefaultMenuOffDesc": "已为此活动关闭 — 嘉宾仅可查看下方活动专属酒水。",
+    "defaultDrinksEnabledToast": "已开启此活动的默认酒水单",
+    "defaultDrinksDisabledToast": "已关闭此活动的默认酒水单",
+    "inheritedMasterDisabled": "通用酒水单（此活动已禁用）"
   },
   "roles": {
     "business": "商业",

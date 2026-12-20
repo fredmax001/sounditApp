@@ -87,3 +87,22 @@ def test_guest_count_is_organizer_controlled():
     assert _derive_guest_count(SimpleNamespace(ticket_quantity=0, max_people=8)) == 8
     # at least one guest even on a bare package
     assert _derive_guest_count(SimpleNamespace(ticket_quantity=0, max_people=None)) == 1
+
+
+# Tiered events (ticket_price=None) resolve price from active available tiers
+def test_tiered_event_resolves_lowest_available_tier():
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    tiered_event = SimpleNamespace(
+        ticket_price=None,
+        table_allocation_percent=20,
+        ticket_tiers=[
+            SimpleNamespace(price=88.0, status="available", quantity=15, quantity_sold=3, sale_end=now - timedelta(days=5)),
+            SimpleNamespace(price=120.0, status="available", quantity=250, quantity_sold=4, sale_end=now + timedelta(days=10)),
+        ],
+    )
+    fin = _calc_table_financials(tiered_event, pkg(2800), 8)
+    assert fin["ticket_price"] == 120.0
+    assert fin["ticket_total"] == 960.0
+    assert fin["allocation_amount"] == 24.0
+    assert fin["drink_allowance"] == 1816.0

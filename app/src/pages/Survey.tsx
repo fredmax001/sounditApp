@@ -237,7 +237,7 @@ const Survey = () => {
   if (!surveyEnabled) {
     return (
       <div className="min-h-[70dvh] bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white flex items-center justify-center px-4 py-16">
-        <div className="max-w-lg w-full text-center rounded-3xl border border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#111111] p-8">
+        <div className="max-w-lg w-full text-center rounded-3xl border border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#0D160D] p-8">
           <Sparkles className="w-10 h-10 text-[#233818] dark:text-[#d3da0c] mx-auto mb-4" />
           <h1 className="text-2xl font-bold mb-2">
             {t('survey.closedTitle', 'The 2026 Experience Survey is Closed')}
@@ -387,7 +387,7 @@ const Survey = () => {
         {/* Form Sections 1–5 */}
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* SECTION 1 – ABOUT YOU */}
-          <section className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#111111] p-5 sm:p-7 space-y-6 shadow-xs dark:shadow-none">
+          <section className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#0D160D] p-5 sm:p-7 space-y-6 shadow-xs dark:shadow-none">
             <div className="border-b border-black/8 dark:border-white/10 pb-3">
               <p className="text-xs font-bold uppercase tracking-widest text-[#233818] dark:text-[#d3da0c]">
                 {t('survey.section1Tag', 'Section 1')}
@@ -477,7 +477,7 @@ const Survey = () => {
           </section>
 
           {/* SECTION 2 – OUR EVENTS */}
-          <section className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#111111] p-5 sm:p-7 space-y-6 shadow-xs dark:shadow-none">
+          <section className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#0D160D] p-5 sm:p-7 space-y-6 shadow-xs dark:shadow-none">
             <div className="border-b border-black/8 dark:border-white/10 pb-3">
               <p className="text-xs font-bold uppercase tracking-widest text-[#233818] dark:text-[#d3da0c]">
                 {t('survey.section2Tag', 'Section 2')}
@@ -651,7 +651,7 @@ const Survey = () => {
           </section>
 
           {/* SECTION 3 – YOUR HONEST OPINION */}
-          <section className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#111111] p-5 sm:p-7 space-y-6 shadow-xs dark:shadow-none">
+          <section className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#0D160D] p-5 sm:p-7 space-y-6 shadow-xs dark:shadow-none">
             <div className="border-b border-black/8 dark:border-white/10 pb-3">
               <p className="text-xs font-bold uppercase tracking-widest text-[#233818] dark:text-[#d3da0c]">
                 {t('survey.section3Tag', 'Section 3')}
@@ -755,7 +755,7 @@ const Survey = () => {
           </section>
 
           {/* SECTION 4 – LOOKING AHEAD TO 2027 */}
-          <section className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#111111] p-5 sm:p-7 space-y-6 shadow-xs dark:shadow-none">
+          <section className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#0D160D] p-5 sm:p-7 space-y-6 shadow-xs dark:shadow-none">
             <div className="border-b border-black/8 dark:border-white/10 pb-3">
               <p className="text-xs font-bold uppercase tracking-widest text-[#233818] dark:text-[#d3da0c]">
                 {t('survey.section4Tag', 'Section 4')}
@@ -866,7 +866,7 @@ const Survey = () => {
           </section>
 
           {/* SECTION 5 – ONE LAST THING */}
-          <section className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#111111] p-5 sm:p-7 space-y-6 shadow-xs dark:shadow-none">
+          <section className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#0D160D] p-5 sm:p-7 space-y-6 shadow-xs dark:shadow-none">
             <div className="border-b border-black/8 dark:border-white/10 pb-3">
               <p className="text-xs font-bold uppercase tracking-widest text-[#233818] dark:text-[#d3da0c]">
                 {t('survey.section5Tag', 'Section 5')}

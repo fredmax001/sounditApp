@@ -269,7 +269,7 @@ const Analytics = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
-              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6"
+              className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6"
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="w-12 h-12 rounded-xl bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center">
@@ -290,7 +290,7 @@ const Analytics = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
-          className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6"
+          className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6"
         >
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('organizer.analytics.monthlyRevenueTitle')}</h2>
@@ -327,7 +327,7 @@ const Analytics = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5 }}
-          className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6"
+          className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6"
         >
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('organizer.analytics.topEventsTitle')}</h2>

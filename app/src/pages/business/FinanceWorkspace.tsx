@@ -343,7 +343,7 @@ const FinanceWorkspace = () => {
       />
 
       {/* Role Workspace Banner (modeled after Sound It Platform Finance Role) */}
-      <div className="bg-gradient-to-r from-emerald-500/10 via-neutral-50 to-white dark:from-emerald-500/15 dark:via-[#111111] dark:to-[#111111] rounded-2xl p-6 border border-emerald-500/30 shadow-xs dark:shadow-none">
+      <div className="bg-gradient-to-r from-emerald-500/10 via-neutral-50 to-white dark:from-emerald-500/15 dark:via-[#0D160D] dark:to-[#0D160D] rounded-2xl p-6 border border-emerald-500/30 shadow-xs dark:shadow-none">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2.5 mb-2">
@@ -463,7 +463,7 @@ const FinanceWorkspace = () => {
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Revenue by Category (matches Platform Finance Role) */}
-          <div className="bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 p-6 space-y-5 shadow-xs dark:shadow-none">
+          <div className="bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 p-6 space-y-5 shadow-xs dark:shadow-none">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('business.financeWorkspace.revenueByCategory', 'Revenue by Category')}</h2>
               <DollarSign className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
@@ -530,7 +530,7 @@ const FinanceWorkspace = () => {
           </div>
 
           {/* Revenue by Event Table */}
-          <div className="lg:col-span-2 bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 overflow-hidden shadow-xs dark:shadow-none">
+          <div className="lg:col-span-2 bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 overflow-hidden shadow-xs dark:shadow-none">
             <div className="p-6 border-b border-black/5 dark:border-white/5 flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('business.financeWorkspace.eventFinancialBreakdown', 'Event Financial Breakdown')}</h2>
@@ -608,7 +608,7 @@ const FinanceWorkspace = () => {
       {activeTab === 'approvals' && canApproveOrders && (
         <div className="space-y-6">
           {/* Pending Ticket Orders */}
-          <div className="bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 overflow-hidden shadow-xs dark:shadow-none">
+          <div className="bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 overflow-hidden shadow-xs dark:shadow-none">
             <div className="p-6 border-b border-black/5 dark:border-white/5 flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-semibold text-[#020b00] dark:text-white">
@@ -680,7 +680,7 @@ const FinanceWorkspace = () => {
           </div>
 
           {/* Pending VIP Table Bookings */}
-          <div className="bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 overflow-hidden shadow-xs dark:shadow-none">
+          <div className="bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 overflow-hidden shadow-xs dark:shadow-none">
             <div className="p-6 border-b border-black/5 dark:border-white/5 flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-semibold text-[#020b00] dark:text-white">
@@ -755,7 +755,7 @@ const FinanceWorkspace = () => {
 
       {/* TAB 3: Payouts & Withdrawals */}
       {activeTab === 'payouts' && canManagePayouts && (
-        <div className="bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 overflow-hidden shadow-xs dark:shadow-none">
+        <div className="bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 overflow-hidden shadow-xs dark:shadow-none">
           <div className="p-6 border-b border-black/5 dark:border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('business.financeWorkspace.payoutsHistoryTitle', 'Payouts & Settlement History')}</h3>

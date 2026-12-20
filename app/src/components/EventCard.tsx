@@ -145,7 +145,7 @@ const EventCard = ({ event, variant = 'default' }: EventCardProps) => {
     <Link to={`/events/${eventSlug}`}>
       <motion.div
         whileHover={{ y: -5 }}
-        className={`group relative bg-white dark:bg-[#111111] rounded-2xl overflow-hidden border border-black/8 dark:border-white/5 hover:border-[#d3da0c]/40 transition-all duration-300 shadow-sm dark:shadow-none ${isCompact ? 'h-full' : ''}`}
+        className={`group relative bg-white dark:bg-[#0D160D] rounded-2xl overflow-hidden border border-black/8 dark:border-white/5 hover:border-[#d3da0c]/40 transition-all duration-300 shadow-sm dark:shadow-none ${isCompact ? 'h-full' : ''}`}
       >
         <div className={`relative overflow-hidden ${isCompact ? 'h-36 md:h-40' : 'h-44 md:h-56'}`}>
           <img
@@ -155,7 +155,7 @@ const EventCard = ({ event, variant = 'default' }: EventCardProps) => {
             loading="lazy"
             decoding="async"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-white dark:from-[#111111] via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-white dark:from-[#0D160D] via-transparent to-transparent" />
 
           {event.is_featured && (
             <div className="absolute top-4 left-4 px-3 py-1 bg-[#d3da0c] text-black text-xs font-semibold rounded-full shadow-xs">
@@ -231,7 +231,7 @@ const EventCard = ({ event, variant = 'default' }: EventCardProps) => {
                     key={dj.id}
                     src={dj.avatar_url || '/default-avatar.png'}
                     alt={dj.stage_name}
-                    className="w-8 h-8 rounded-full border-2 border-white dark:border-[#111111] object-cover"
+                    className="w-8 h-8 rounded-full border-2 border-white dark:border-[#0D160D] object-cover"
                     loading="lazy"
                     decoding="async"
                   />

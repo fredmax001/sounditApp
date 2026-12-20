@@ -165,7 +165,7 @@ export default function ReviewsSection({ entityId, entityType, entityName }: Rev
 
   if (loading) {
     return (
-      <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-8">
+      <div className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-8">
         <div className="flex items-center justify-center">
           <Loader2 className="w-6 h-6 text-[#233818] dark:text-[#d3da0c] animate-spin" />
         </div>
@@ -193,7 +193,7 @@ export default function ReviewsSection({ entityId, entityType, entityName }: Rev
       </div>
 
       {/* Rating Summary */}
-      <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-6">
+      <div className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-6">
         <div className="flex flex-col sm:flex-row items-center gap-6">
           <div className="text-center">
             <p className="text-5xl font-bold text-[#020b00] dark:text-white">{averageRating.toFixed(1)}</p>
@@ -225,7 +225,7 @@ export default function ReviewsSection({ entityId, entityType, entityName }: Rev
 
       {/* Write Review Form */}
       {showForm && canWriteReview(entityType) && (
-        <form onSubmit={handleSubmit} className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-6 space-y-4">
           <h3 className="text-[#020b00] dark:text-white font-semibold">{t('reviews.rate') || 'Rate'} {entityName}</h3>
           <div>
             <label className="block text-gray-600 dark:text-gray-400 text-sm mb-2">{t('reviews.yourRating') || 'Your Rating'}</label>
@@ -266,7 +266,7 @@ export default function ReviewsSection({ entityId, entityType, entityName }: Rev
       {/* Reviews List */}
       <div className="space-y-4">
         {reviews.length === 0 ? (
-          <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-8 text-center">
+          <div className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-8 text-center">
             <Star className="w-10 h-10 text-gray-400 dark:text-gray-600 mx-auto mb-3" />
             <p className="text-gray-600 dark:text-gray-400">{t('reviews.noReviews') || 'No reviews yet.'}</p>
             {canWriteReview(entityType) && session?.access_token && (
@@ -275,7 +275,7 @@ export default function ReviewsSection({ entityId, entityType, entityName }: Rev
           </div>
         ) : (
           reviews.map((review) => (
-            <div key={review.id} className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-5">
+            <div key={review.id} className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-5">
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-3">
                   {review.reviewer?.avatar_url ? (

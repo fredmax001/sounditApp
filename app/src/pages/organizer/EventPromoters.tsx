@@ -249,7 +249,7 @@ export default function EventPromoters() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6 mb-8"
+          className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6 mb-8"
         >
           <div className="flex items-center gap-2 mb-4">
             <Share2 className="w-5 h-5 text-purple-600 dark:text-purple-400" />
@@ -327,7 +327,7 @@ export default function EventPromoters() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.1 }}
-              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-5"
+              className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-5"
             >
               <div className="flex items-center gap-2 mb-2">
                 <stat.icon className="w-4 h-4 text-purple-600 dark:text-purple-400" />
@@ -343,7 +343,7 @@ export default function EventPromoters() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl overflow-hidden"
+          className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl overflow-hidden"
         >
           <div className="flex items-center justify-between p-6 border-b border-black/10 dark:border-white/10">
             <h2 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('organizer.eventPromoters.assignedPromoters')}</h2>
@@ -453,7 +453,7 @@ export default function EventPromoters() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl"
+              className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl"
             >
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 rounded-xl bg-purple-500/15 dark:bg-purple-500/20 flex items-center justify-center">
@@ -542,7 +542,7 @@ export default function EventPromoters() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl max-w-sm w-full p-6 shadow-2xl"
+              className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl max-w-sm w-full p-6 shadow-2xl"
             >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-bold text-[#020b00] dark:text-white">{t('organizer.eventPromoters.qrCodeTitle')}</h3>

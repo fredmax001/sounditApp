@@ -94,12 +94,12 @@ export default function OrderTracking() {
             <div className="max-w-lg mx-auto px-4 pt-6">
 
                 {/* Status Tracker */}
-                <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-5 mb-6 shadow-xs dark:shadow-none">
+                <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-5 mb-6 shadow-xs dark:shadow-none">
                     <OrderStatusTracker status={order.status} />
                 </div>
 
                 {/* Order Details */}
-                <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-5 mb-6 shadow-xs dark:shadow-none">
+                <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-5 mb-6 shadow-xs dark:shadow-none">
                     <h2 className="text-[#020b00] dark:text-white font-bold text-lg mb-3">{t('user.orderTracking.orderDetails', 'Order Details')}</h2>
                     <div className="space-y-3">
                         {order.items.map((item) => (
@@ -121,7 +121,7 @@ export default function OrderTracking() {
                 </div>
 
                 {/* Customer Info */}
-                <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-5 shadow-xs dark:shadow-none">
+                <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-5 shadow-xs dark:shadow-none">
                     <h2 className="text-[#020b00] dark:text-white font-bold text-lg mb-3">{t('user.orderTracking.customer', 'Customer')}</h2>
                     <div className="space-y-2">
                         <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 text-sm">

@@ -101,7 +101,7 @@ const TableBookings = () => {
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
         {isLoading && (
-          <div className="space-y-3">{Array.from({ length: 2 }).map((_, i) => <div key={i} className="h-40 bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 animate-pulse shadow-xs" />)}</div>
+          <div className="space-y-3">{Array.from({ length: 2 }).map((_, i) => <div key={i} className="h-40 bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 animate-pulse shadow-xs" />)}</div>
         )}
 
         {!isLoading && orders.length === 0 && (
@@ -114,7 +114,7 @@ const TableBookings = () => {
 
         {orders.map((o, i) => (
           <motion.div key={o.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.05, 0.3) }}
-            className="bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 overflow-hidden shadow-xs">
+            className="bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 overflow-hidden shadow-xs">
             {/* Header */}
             <div className="p-4 pb-3 flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -235,7 +235,7 @@ const TableBookings = () => {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-sm p-6" onClick={() => setQrTicket(null)}>
               <motion.div initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }}
-                className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl p-6 w-full max-w-xs text-center shadow-2xl text-[#020b00] dark:text-white" onClick={e => e.stopPropagation()}>
+                className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-6 w-full max-w-xs text-center shadow-2xl text-[#020b00] dark:text-white" onClick={e => e.stopPropagation()}>
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-[#020b00] dark:text-white font-bold">{t('tables.guestTicket', 'Guest ticket')}</h3>
                   <button onClick={() => setQrTicket(null)} className="p-1.5 bg-neutral-100 dark:bg-white/5 rounded-full text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"><X className="w-4 h-4" /></button>

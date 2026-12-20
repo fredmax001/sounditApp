@@ -157,7 +157,7 @@ interface SectionProps {
 }
 
 const Section = ({ id, icon: Icon, title, summary, done, open, onToggle, children }: SectionProps) => (
-  <section className="min-w-0 overflow-hidden rounded-2xl border border-black/10 bg-white dark:border-white/10 dark:bg-[#111111]">
+  <section className="min-w-0 overflow-hidden rounded-2xl border border-black/10 bg-white dark:border-white/10 dark:bg-[#0D160D]">
     <button
       type="button"
       onClick={() => onToggle(id)}
@@ -826,7 +826,7 @@ const CreateEventMobile = (p: CreateEventMobileProps) => {
       </div>
 
       {/* ───────── Form actions (in-flow below all cards so it never overlaps content) ───────── */}
-      <div className="mt-5 mb-[calc(2rem+env(safe-area-inset-bottom,0px))] rounded-2xl border border-black/10 bg-white p-3 dark:border-white/10 dark:bg-[#111111]">
+      <div className="mt-5 mb-[calc(2rem+env(safe-area-inset-bottom,0px))] rounded-2xl border border-black/10 bg-white p-3 dark:border-white/10 dark:bg-[#0D160D]">
         {blockingIssue && !overAllocated && <p className="mb-2 text-xs font-medium text-red-500">{blockingIssue}</p>}
         <div className="flex items-stretch gap-2">
           <button

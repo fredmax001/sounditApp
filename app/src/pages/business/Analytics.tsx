@@ -230,7 +230,7 @@ export default function BusinessAnalytics() {
             { label: t('business.analytics.liveEvents', 'Live Events'), value: realtime.live_events, icon: Calendar },
           ].map((s, i) => (
             <motion.div key={s.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-              className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-3 shadow-xs dark:shadow-none">
+              className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-3 shadow-xs dark:shadow-none">
               <div className="flex items-center gap-2 mb-1">
                 <s.icon className="w-3.5 h-3.5 text-[#d3da0c]" />
                 <span className="text-gray-500 dark:text-gray-400 text-[0.625rem]">{s.label}</span>
@@ -245,7 +245,7 @@ export default function BusinessAnalytics() {
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
         {statCards.map((s, i) => (
           <motion.div key={s.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-            className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 shadow-xs dark:shadow-none">
+            className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 shadow-xs dark:shadow-none">
             <div className="flex items-center justify-between mb-3">
               <div className="w-9 h-9 rounded-xl bg-[#d3da0c]/10 flex items-center justify-center">
                 <s.icon className="w-4 h-4 text-[#d3da0c]" />
@@ -261,7 +261,7 @@ export default function BusinessAnalytics() {
 
       {/* Daily Sales Chart */}
       {sales && sales.daily_sales.length > 0 && (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
           <h3 className="text-[#020b00] dark:text-white font-bold mb-4">{t('business.analytics.dailyRevenueAndTickets', 'Daily Revenue & Tickets')}</h3>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -296,7 +296,7 @@ export default function BusinessAnalytics() {
         <>
           {/* Daily Sales Bar Chart */}
           {sales.daily_sales.length > 0 ? (
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
               <h3 className="text-[#020b00] dark:text-white font-bold mb-4">{t('business.analytics.dailySales', 'Daily Sales')}</h3>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
@@ -313,7 +313,7 @@ export default function BusinessAnalytics() {
               </div>
             </motion.div>
           ) : (
-            <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-8 text-center shadow-xs dark:shadow-none">
+            <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-8 text-center shadow-xs dark:shadow-none">
               <BarChart3 className="w-10 h-10 text-gray-400 dark:text-gray-600 mx-auto mb-3" />
               <p className="text-gray-500 dark:text-gray-400">{t('business.analytics.noSalesInPeriod', 'No sales in this period')}</p>
             </div>
@@ -322,7 +322,7 @@ export default function BusinessAnalytics() {
           {/* Tier Revenue & Status Breakdown */}
           <div className="grid lg:grid-cols-2 gap-4">
             {sales.tier_revenue.length > 0 ? (
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
                 <h3 className="text-[#020b00] dark:text-white font-bold mb-4">{t('business.analytics.revenueByTicketTier', 'Revenue by Ticket Tier')}</h3>
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
@@ -336,14 +336,14 @@ export default function BusinessAnalytics() {
                 </div>
               </motion.div>
             ) : (
-              <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-8 text-center shadow-xs dark:shadow-none">
+              <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-8 text-center shadow-xs dark:shadow-none">
                 <PieChartIcon className="w-10 h-10 text-gray-400 dark:text-gray-600 mx-auto mb-3" />
                 <p className="text-gray-500 dark:text-gray-400">{t('business.analytics.noTierData', 'No tier data')}</p>
               </div>
             )}
 
             {sales.status_breakdown.length > 0 ? (
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
                 <h3 className="text-[#020b00] dark:text-white font-bold mb-4">{t('business.analytics.ordersByStatus', 'Orders by Status')}</h3>
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
@@ -357,7 +357,7 @@ export default function BusinessAnalytics() {
                 </div>
               </motion.div>
             ) : (
-              <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-8 text-center shadow-xs dark:shadow-none">
+              <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-8 text-center shadow-xs dark:shadow-none">
                 <PieChartIcon className="w-10 h-10 text-gray-400 dark:text-gray-600 mx-auto mb-3" />
                 <p className="text-gray-500 dark:text-gray-400">{t('business.analytics.noOrderStatusData', 'No order status data')}</p>
               </div>
@@ -371,7 +371,7 @@ export default function BusinessAnalytics() {
   const renderEvents = () => (
     <div className="space-y-6">
       {eventsPerf.length > 0 && (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl shadow-xs dark:shadow-none overflow-hidden">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl shadow-xs dark:shadow-none overflow-hidden">
           <div className="p-4 lg:p-6 border-b border-black/5 dark:border-white/5">
             <h3 className="text-[#020b00] dark:text-white font-bold">{t('business.analytics.eventPerformance', 'Event Performance')}</h3>
           </div>
@@ -427,7 +427,7 @@ export default function BusinessAnalytics() {
 
       {/* Event Views Bar Chart */}
       {eventsPerf.length > 0 && (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
           <h3 className="text-[#020b00] dark:text-white font-bold mb-4">{t('business.analytics.eventViewsVsTicketsSold', 'Event Views vs Tickets Sold')}</h3>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -459,7 +459,7 @@ export default function BusinessAnalytics() {
               { label: t('business.analytics.returningAttendees', 'Returning'), value: audience.returning_attendees, icon: RefreshCw },
             ].map((s, i) => (
               <motion.div key={s.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-                className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 text-center shadow-xs dark:shadow-none">
+                className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 text-center shadow-xs dark:shadow-none">
                 <s.icon className="w-5 h-5 text-[#d3da0c] mx-auto mb-2" />
                 <p className="text-[#020b00] dark:text-white font-bold text-xl">{s.value}</p>
                 <p className="text-gray-500 dark:text-gray-400 text-xs">{s.label}</p>
@@ -470,7 +470,7 @@ export default function BusinessAnalytics() {
           <div className="grid lg:grid-cols-2 gap-4">
             {/* Cities */}
             {audience.cities.length > 0 && (
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
                 <h3 className="text-[#020b00] dark:text-white font-bold mb-4 flex items-center gap-2"><MapPin className="w-4 h-4 text-[#d3da0c]" /> {t('business.analytics.attendeesByCity', 'Attendees by City')}</h3>
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
@@ -488,7 +488,7 @@ export default function BusinessAnalytics() {
 
             {/* Gender */}
             {Object.keys(audience.demographics.gender).length > 0 && (
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
                 <h3 className="text-[#020b00] dark:text-white font-bold mb-4 flex items-center gap-2"><PieChartIcon className="w-4 h-4 text-[#d3da0c]" /> {t('business.analytics.genderDistribution', 'Gender Distribution')}</h3>
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
@@ -507,7 +507,7 @@ export default function BusinessAnalytics() {
 
           {/* Age Groups */}
           {Object.keys(audience.demographics.age_groups).length > 0 && (
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 lg:p-6 shadow-xs dark:shadow-none">
               <h3 className="text-[#020b00] dark:text-white font-bold mb-4">{t('business.analytics.ageGroups', 'Age Groups')}</h3>
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
@@ -542,7 +542,7 @@ export default function BusinessAnalytics() {
               { label: t('business.analytics.promoterRevenue', 'Promoter Revenue'), value: `¥${promoters.total_revenue.toLocaleString()}`, icon: DollarSign },
             ].map((s, i) => (
               <motion.div key={s.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-                className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 shadow-xs dark:shadow-none">
+                className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 shadow-xs dark:shadow-none">
                 <s.icon className="w-5 h-5 text-[#d3da0c] mb-2" />
                 <p className="text-[#020b00] dark:text-white font-bold text-lg">{s.value}</p>
                 <p className="text-gray-500 dark:text-gray-400 text-xs">{s.label}</p>
@@ -552,7 +552,7 @@ export default function BusinessAnalytics() {
 
           {/* Top Promoters Table */}
           {promoters.top_promoters.length > 0 ? (
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl shadow-xs dark:shadow-none overflow-hidden">
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl shadow-xs dark:shadow-none overflow-hidden">
               <div className="p-4 lg:p-6 border-b border-black/5 dark:border-white/5">
                 <h3 className="text-[#020b00] dark:text-white font-bold">{t('business.analytics.topPromoters', 'Top Promoters')}</h3>
               </div>
@@ -584,7 +584,7 @@ export default function BusinessAnalytics() {
               </div>
             </motion.div>
           ) : (
-            <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-8 text-center shadow-xs dark:shadow-none">
+            <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-8 text-center shadow-xs dark:shadow-none">
               <Share2 className="w-10 h-10 text-gray-400 dark:text-gray-600 mx-auto mb-3" />
               <p className="text-gray-500 dark:text-gray-400">{t('business.analytics.noPromotersAssigned', 'No promoters assigned yet')}</p>
               <p className="text-gray-400 dark:text-gray-500 text-sm mt-1">{t('business.analytics.noPromotersAssignedHint', 'Assign promoters to your events to see their performance here')}</p>
@@ -609,10 +609,10 @@ export default function BusinessAnalytics() {
             <select
               value={period}
               onChange={(e) => setPeriod(Number(e.target.value))}
-              className="appearance-none bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white text-sm rounded-xl px-3 py-2 pr-8 focus:border-[#d3da0c] focus:outline-none cursor-pointer"
+              className="appearance-none bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white text-sm rounded-xl px-3 py-2 pr-8 focus:border-[#d3da0c] focus:outline-none cursor-pointer"
             >
               {PERIOD_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value} className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t(o.labelKey, o.defaultLabel)}</option>
+                <option key={o.value} value={o.value} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t(o.labelKey, o.defaultLabel)}</option>
               ))}
             </select>
             <ChevronDown className="w-4 h-4 text-gray-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -620,7 +620,7 @@ export default function BusinessAnalytics() {
           <button
             onClick={fetchAll}
             disabled={refreshing}
-            className="p-2 bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50 transition-colors"
+            className="p-2 bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50 transition-colors"
           >
             <RefreshCw className={`w-4 h-4 text-gray-600 dark:text-gray-400 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
@@ -634,7 +634,7 @@ export default function BusinessAnalytics() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-1 mb-6 overflow-x-auto shadow-xs dark:shadow-none">
+      <div className="flex gap-1 bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-1 mb-6 overflow-x-auto shadow-xs dark:shadow-none">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.key;

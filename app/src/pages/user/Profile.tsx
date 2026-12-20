@@ -470,7 +470,7 @@ const Profile = () => {
               initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.92, opacity: 0 }}
-              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl p-6 w-full max-w-sm shadow-2xl text-[#020b00] dark:text-white"
+              className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-6 w-full max-w-sm shadow-2xl text-[#020b00] dark:text-white"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-3">

@@ -118,6 +118,78 @@ async function renderQrToPaddedPngBlob(
 }
 
 /**
+ * Saves an already-generated PNG Blob to the user's device across:
+ * - WeChat WebView: returns 'wechat' so UI prompts long-press on the rendered <img>
+ * - Native iOS/Android (Capacitor): saves directly to Photos/Gallery via SoundItMedia plugin
+ * - iOS Safari / Standalone PWA: triggers Web Share Sheet via File API
+ * - Desktop / Android Chrome: triggers PNG Blob download with clean revocation
+ */
+export async function savePngBlobToDevice(
+  pngBlob: Blob,
+  options: { filename?: string; title?: string; fallbackUrl?: string } = {}
+): Promise<SaveQrOutcome> {
+  const filename = options.filename || 'soundit-qr-card.png';
+  const shareTitle = options.title || 'Sound It QR Card';
+
+  if (/micromessenger/i.test(navigator.userAgent)) {
+    return 'wechat';
+  }
+
+  if (Capacitor.isNativePlatform()) {
+    const base64Data = await blobToDataUrl(pngBlob);
+    try {
+      await SoundItMedia.saveToPhotos({
+        base64Data,
+        imageUrl: options.fallbackUrl,
+        filename,
+      });
+      return 'native';
+    } catch (err: any) {
+      const msg = String(err?.message || err || '');
+      if (msg.includes('PERMISSION_DENIED')) {
+        throw new Error('PERMISSION_DENIED');
+      }
+      throw new Error(msg || 'NATIVE_SAVE_FAILED');
+    }
+  }
+
+  try {
+    const file = new File([pngBlob], filename, { type: 'image/png' });
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [file] }) &&
+      typeof navigator.share === 'function'
+    ) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: shareTitle,
+        });
+        return 'share';
+      } catch (err: any) {
+        if (err?.name === 'AbortError' || String(err?.message || '').toLowerCase().includes('cancel')) {
+          return 'cancelled';
+        }
+      }
+    }
+  } catch {
+    // Continue to anchor download fallback
+  }
+
+  const objectUrl = URL.createObjectURL(pngBlob);
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  return 'download';
+}
+
+/**
  * Cross-platform QR code saver:
  * - WeChat WebView: instructs native long-press on the rendered <img>
  * - Native iOS/Android (Capacitor): saves padded PNG directly to Photos/Gallery via native plugin
@@ -144,15 +216,18 @@ export async function saveQrCodeToDevice(
   // 2. Generate padded PNG Blob (24px white quiet zone)
   const pngBlob = await renderQrToPaddedPngBlob(qrUrl, options.imgElement, quietZonePx);
 
-  // 3. Native iOS & Android via Capacitor bridge plugin -> Photos / Gallery
+  if (pngBlob) {
+    return savePngBlobToDevice(pngBlob, {
+      filename,
+      title: shareTitle,
+      fallbackUrl: qrUrl,
+    });
+  }
+
+  // 3. Native iOS & Android fallback when Blob decode is CORS-blocked
   if (Capacitor.isNativePlatform()) {
-    let base64Data: string | undefined;
-    if (pngBlob) {
-      base64Data = await blobToDataUrl(pngBlob);
-    }
     try {
       await SoundItMedia.saveToPhotos({
-        base64Data,
         imageUrl: qrUrl,
         filename,
       });
@@ -166,56 +241,16 @@ export async function saveQrCodeToDevice(
     }
   }
 
-  // Without a Blob (CORS-blocked remote host on web), fall back to opening image URL
-  if (!pngBlob) {
-    const anchor = document.createElement('a');
-    anchor.href = qrUrl;
-    anchor.download = filename;
-    anchor.target = '_blank';
-    anchor.rel = 'noopener noreferrer';
-    anchor.style.display = 'none';
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
-    return 'download';
-  }
-
-  // 4. iOS Safari & Standalone PWA Share Sheet (`navigator.canShare({ files })`)
-  try {
-    const file = new File([pngBlob], filename, { type: 'image/png' });
-    if (
-      typeof navigator !== 'undefined' &&
-      typeof navigator.canShare === 'function' &&
-      navigator.canShare({ files: [file] }) &&
-      typeof navigator.share === 'function'
-    ) {
-      try {
-        await navigator.share({
-          files: [file],
-          title: shareTitle,
-        });
-        return 'share';
-      } catch (err: any) {
-        if (err?.name === 'AbortError' || String(err?.message || '').toLowerCase().includes('cancel')) {
-          return 'cancelled';
-        }
-        // Fall through to standard anchor download if share failed unexpectedly
-      }
-    }
-  } catch {
-    // File constructor or canShare unavailable — continue to anchor fallback
-  }
-
-  // 5. Standard Browser / Android Chrome Blob Download Fallback
-  const objectUrl = URL.createObjectURL(pngBlob);
+  // 4. Web fallback when Blob (CORS-blocked remote host) could not be rasterized
   const anchor = document.createElement('a');
-  anchor.href = objectUrl;
+  anchor.href = qrUrl;
   anchor.download = filename;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
   anchor.style.display = 'none';
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   return 'download';
 }
 

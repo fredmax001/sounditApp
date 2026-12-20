@@ -63,7 +63,7 @@ export default function EventDraftCard({ draft, onUpdated }: EventDraftCardProps
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white dark:bg-[#111111] border border-[#233818]/30 dark:border-[#233818]/25 dark:border-[#D4E600]/30 rounded-xl p-4 space-y-3 shadow-sm dark:shadow-none"
+      className="bg-white dark:bg-[#0D160D] border border-[#233818]/30 dark:border-[#233818]/25 dark:border-[#D4E600]/30 rounded-xl p-4 space-y-3 shadow-sm dark:shadow-none"
     >
       <div className="flex items-start justify-between gap-3">
         <div>

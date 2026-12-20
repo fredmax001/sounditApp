@@ -1650,7 +1650,9 @@
       "unlockRevenueDesc": "Enter your account password to view total revenue.",
       "enterPasswordPlaceholder": "Enter password",
       "verifying": "Verifying...",
-      "unlockButton": "Unlock"
+      "unlockButton": "Unlock",
+      "pendingTableBookingsTitle": "{{count}} Table Booking Awaiting Approval",
+      "reviewTableBookingsCta": "Review & Approve"
     },
     "ticketOrders": {
       "addGuestTicket": "Add Guest Ticket",
@@ -1713,7 +1715,13 @@
       "badgeUsed": "USED",
       "badgeActive": "ACTIVE",
       "ticketQrNumberAlt": "Ticket QR #{{number}}",
-      "noQr": "No QR"
+      "noQr": "No QR",
+      "ticketOrdersTab": "Ticket Orders",
+      "tableBookingsTab": "Table Bookings",
+      "tableOrdersSubtitle": "Review payment proof and approve or reject VIP table bookings.",
+      "managePackages": "Manage Packages",
+      "noTableOrdersFound": "No table bookings found",
+      "noTableOrdersHint": "VIP table bookings matching your filters will appear here."
     },
     "profile": {
       "businessProfileUpdated": "Business profile updated",
@@ -1996,10 +2004,10 @@
       "deletePackageConfirm": "Are you sure you want to delete this package?",
       "packageDeleted": "Package deleted",
       "failedToDeletePackage": "Failed to delete package",
-      "orderApproved": "Order approved",
+      "orderApproved": "Table booking approved",
       "failedToApproveOrder": "Failed to approve order",
       "rejectionReasonPrompt": "Enter rejection reason:",
-      "orderRejected": "Order rejected",
+      "orderRejected": "Table booking rejected",
       "failedToRejectOrder": "Failed to reject order",
       "title": "Table Reservations",
       "subtitle": "Manage VIP table packages and bookings",
@@ -2062,7 +2070,14 @@
       "upgradePaymentPaidOnline": "Paid Online",
       "upgradePaymentAtVenue": "At Venue",
       "upgradePaymentWaived": "Waived",
-      "noQrAvailable": "No QR available"
+      "noQrAvailable": "No QR available",
+      "tablesRemainingOfTotal": "{{remaining}} / {{total}} tables",
+      "pendingBookingsBannerTitle": "{{count}} pending table booking awaiting approval",
+      "pendingBookingsBannerSubtitle": "Review payment proof and approve or reject in the Bookings tab.",
+      "reviewBookingsCta": "Review Bookings",
+      "failedToApprove": "Failed to approve table booking",
+      "rejectReasonPrompt": "Enter rejection reason:",
+      "failedToReject": "Failed to reject table booking"
     },
     "followers": {
       "failedToLoadFollowers": "Failed to load followers",
@@ -2180,7 +2195,11 @@
       "addPhotosNow": "Add Photos Now",
       "photoOfTotal": "Photo {{current}} of {{total}}",
       "previewAlt": "Preview",
-      "mediaManagerFooter": "Sound It Media Manager"
+      "mediaManagerFooter": "Sound It Media Manager",
+      "tapToUploadPhotos": "Tap to Upload Photos",
+      "dropMultiplePhotos": "Drop multiple photos here",
+      "uploadFormatsLimit": "JPG, PNG or WebP • {{count}} / 24 used",
+      "selectPhotosBtn": "Select Photos"
     },
     "finance": {
       "workspace": "Finance Workspace",
@@ -2687,7 +2706,15 @@
       "discardEventDesc": "Anything you entered on this page will be lost.",
       "keepEditing": "Keep editing",
       "discard": "Discard",
-      "cloudAlbumEditHint": "Attendees can open this cloud link directly from the event page and recaps page to view & download photos."
+      "cloudAlbumEditHint": "Attendees can open this cloud link directly from the event page and recaps page to view & download photos.",
+      "qrCardTitle": "Event Shareable QR Card",
+      "generatingCard": "Generating 1080×1440 card...",
+      "downloadQrCard": "Download QR Card",
+      "shareCard": "Share Card",
+      "qrCardDownloaded": "Event QR card ready",
+      "qrCardSavedPhotos": "Event QR card saved to Photos",
+      "wechatLongPressCard": "Long-press the card to save or forward",
+      "qrCardError": "Could not generate QR card preview"
     },
     "eventPromoters": {
       "title": "Promoter Management",
@@ -2836,7 +2863,8 @@
       "publishEventNow": "Publish Event Now",
       "eventQrAlt": "Event QR",
       "linkCopied": "Link copied",
-      "copyEventLink": "Copy Event Link"
+      "copyEventLink": "Copy Event Link",
+      "qrCardBtn": "QR Card"
     },
     "broadcast": {
       "modalTitle": "Broadcast Announcement",
@@ -3493,7 +3521,17 @@
       "uploadProofBtn": "Upload Screenshot",
       "uploadProofTitle": "Upload Payment Screenshot",
       "uploadProofSubtitle": "Upload your WeChat Pay or Alipay payment screenshot for Order #{{id}} so the organizer can verify and approve your ticket.",
-      "submitProofBtn": "Submit Proof"
+      "submitProofBtn": "Submit Proof",
+      "applyForRefund": "Apply for Refund",
+      "refundPolicy": "Refund Policy",
+      "paymentUnderReview": "Payment Proof Under Review",
+      "refundOrganizerDirectDesc": "Refunds are handled directly by the event organizer. Review the refund policy and contact them below.",
+      "refundPolicyTitle": "Event Refund Policy",
+      "contactOrganizerDirect": "Contact Organizer Directly",
+      "copiedOrganizerContact": "Copied to clipboard",
+      "tableDetails": "Table & Drinks",
+      "tableUnderReviewTitle": "Table Booking Under Review",
+      "viewTablePassAndDrinks": "View VIP Table Pass & Drinks"
     },
     "favorites": {
       "failedToLoadFavorites": "Failed to load favorites",
@@ -7657,7 +7695,16 @@
     "tierEarlyBird": "Early Bird",
     "tierVip": "VIP",
     "tierDoor": "At Door",
-    "tierGeneral": "General Admission"
+    "tierGeneral": "General Admission",
+    "paymentReferenceOptional": "Transaction / Reference ID (optional)",
+    "paymentReferencePlaceholder": "Last 4 digits or transfer ID",
+    "openInMaps": "Open Venue Location",
+    "amapOption": "Amap / 高德地图",
+    "baiduMapsOption": "Baidu Maps / 百度地图",
+    "appleMapsOption": "Apple Maps",
+    "copyAddress": "Copy Address",
+    "addressCopied": "Venue address copied",
+    "clickToUploadScreenshot": "Click to upload payment screenshot"
   },
   "contact": {
     "facebook": "Facebook",
@@ -8270,7 +8317,13 @@
     "upgradeRequest": "Upgrade request",
     "used": "Used",
     "iPaid": "I've completed the payment",
-    "mixersIncluded": "{{count}} mixers included"
+    "mixersIncluded": "{{count}} mixers included",
+    "useDefaultMenuTitle": "Use Default Drinks Menu",
+    "useDefaultMenuOnDesc": "Master & platform default drinks are shown for this event alongside event-specific items.",
+    "useDefaultMenuOffDesc": "Hidden for this event — only event-specific drinks below will appear for guests.",
+    "defaultDrinksEnabledToast": "Default drinks menu enabled for this event",
+    "defaultDrinksDisabledToast": "Default drinks menu disabled for this event",
+    "inheritedMasterDisabled": "Master menu (disabled for this event)"
   },
   "roles": {
     "business": "Business",

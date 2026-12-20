@@ -1,11 +1,19 @@
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Calendar, MapPin, Clock, Users, DollarSign, Plus, X, Upload, Loader2, AlertCircle,
   Ticket, ChevronLeft, Shield, Music, ImageIcon, CreditCard, Tag, Trash2, Pencil,
-  Copy, Check, QrCode, Share2, Percent
+  Copy, Check, QrCode, Share2, Percent, Download
 } from 'lucide-react';
+import {
+  renderEventShareQrCardPng,
+  getCanonicalEventUrl,
+  type EventQrCardData,
+} from '@/lib/eventQrCardCanvas';
+import { savePngBlobToDevice } from '@/lib/downloadImage';
+import { slugify } from '@/lib/slug';
 import { useEventStore } from '@/store/eventStore';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from 'sonner';
@@ -62,7 +70,7 @@ const MUSIC_GENRES = ['Afrobeats', 'Amapiano', 'Afro House', 'Afro Tech', 'Gqom'
 const MAX_TICKET_TIERS = 4;
 
 const SectionCard = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
-  <div className={`bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-xs dark:shadow-none ${className}`}>
+  <div className={`bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-xs dark:shadow-none ${className}`}>
     {children}
   </div>
 );
@@ -216,7 +224,11 @@ const CreateEvent = () => {
   const [isUploadingGallery, setIsUploadingGallery] = useState(false);
 
   const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [createdEvent, setCreatedEvent] = useState<{ id: string | number; title: string; flyer_image?: string; qr_code?: string; share_url?: string } | null>(null);
+  const [createdEvent, setCreatedEvent] = useState<EventQrCardData | null>(null);
+  const [qrCardBlob, setQrCardBlob] = useState<Blob | null>(null);
+  const [qrCardPreviewUrl, setQrCardPreviewUrl] = useState<string | null>(null);
+  const [generatingQrCard, setGeneratingQrCard] = useState(false);
+  const [downloadingQrCard, setDownloadingQrCard] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [wechatQrFile, setWechatQrFile] = useState<File | null>(null);
   const [alipayQrFile, setAlipayQrFile] = useState<File | null>(null);
@@ -620,7 +632,33 @@ const CreateEvent = () => {
         }
 
         toast.success(status === 'draft' ? t('organizer.createEvent.draftSuccess') : t('organizer.createEvent.publishSuccess'));
-        setCreatedEvent(event);
+        const enrichedCardEvent: EventQrCardData = {
+          ...(event as any),
+          id: event.id,
+          title: event.title || formData.title.trim(),
+          start_date: (event as any).start_date || startLocal.toISOString(),
+          venue_name: (event as any).venue_name || formData.venue.trim(),
+          address: (event as any).address || formData.address.trim() || formData.venue.trim(),
+          city: (event as any).city || formData.city.trim(),
+          event_type: (event as any).event_type || formData.eventType || undefined,
+          tags: (event as any).tags || (formData.tags.length > 0 ? formData.tags : undefined),
+          organizer_name:
+            (event as any).organizer_name ||
+            businessProfile?.business_name ||
+            undefined,
+          ticket_price:
+            (event as any).ticket_price ??
+            (formData.ticketPrice ? parseFloat(formData.ticketPrice) : undefined),
+          ticket_tiers: ticketTiers.map((tier) => ({
+            id: tier.id,
+            name: tier.name,
+            price: parseFloat(tier.price || '0') || 0,
+            quantity: parseInt(tier.quantity || '0', 10) || 0,
+            quantity_sold: 0,
+            status: 'available',
+          })),
+        };
+        setCreatedEvent(enrichedCardEvent);
         setShowSuccessModal(true);
 
         // Upload payment QR codes
@@ -633,6 +671,32 @@ const CreateEvent = () => {
   };
 
   const isSubmitting = isLoading || isUploadingImage || isUploadingGallery;
+
+  useEffect(() => {
+    if (!showSuccessModal || !createdEvent) {
+      setQrCardBlob(null);
+      setQrCardPreviewUrl(null);
+      return;
+    }
+    let cancelled = false;
+    let objUrl: string | null = null;
+    setGeneratingQrCard(true);
+    renderEventShareQrCardPng(createdEvent)
+      .then((blob) => {
+        if (cancelled) return;
+        objUrl = URL.createObjectURL(blob);
+        setQrCardBlob(blob);
+        setQrCardPreviewUrl(objUrl);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setGeneratingQrCard(false);
+      });
+    return () => {
+      cancelled = true;
+      if (objUrl) URL.revokeObjectURL(objUrl);
+    };
+  }, [showSuccessModal, createdEvent]);
 
   const formatPreviewDate = () => {
     if (!formData.date || !formData.time) return null;
@@ -877,9 +941,9 @@ const CreateEvent = () => {
                   <div>
                     <Label>{t('organizer.createEvent.eventType')}</Label>
                     <Select name="eventType" value={formData.eventType} onChange={handleChange}>
-                      <option value="" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('organizer.createEvent.selectType')}</option>
+                      <option value="" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('organizer.createEvent.selectType')}</option>
                       {EVENT_TYPES.map(type => (
-                        <option key={type} value={type} className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{type}</option>
+                        <option key={type} value={type} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{type}</option>
                       ))}
                     </Select>
                   </div>
@@ -887,7 +951,7 @@ const CreateEvent = () => {
                     <Label>{t('organizer.createEvent.refundPolicy')}</Label>
                     <Select name="refundPolicy" value={formData.refundPolicy} onChange={handleChange}>
                       {REFUND_POLICIES.map(policy => (
-                        <option key={policy} value={policy} className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{policy}</option>
+                        <option key={policy} value={policy} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{policy}</option>
                       ))}
                     </Select>
                   </div>
@@ -1587,132 +1651,171 @@ const CreateEvent = () => {
       </>
       )}
 
-      {/* Success Modal */}
-      {showSuccessModal && createdEvent && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+      {/* Success Modal (Works on both Mobile & Desktop via portal) */}
+      {showSuccessModal && createdEvent && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[130] flex items-center justify-center p-3 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] bg-black/80 dark:bg-[rgba(6,13,6,0.86)] backdrop-blur-sm">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl"
+            className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/20 rounded-[24px] max-w-[420px] w-full max-h-[92dvh] overflow-y-auto p-5 shadow-2xl text-[#060D06] dark:text-white space-y-4"
           >
-            <div className="text-center mb-6">
-              <div className="w-16 h-16 bg-[#d3da0c]/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Check className="w-8 h-8 text-[#d3da0c]" />
+            <div className="text-center">
+              <div className="w-12 h-12 bg-[#D4E600]/20 rounded-full flex items-center justify-center mx-auto mb-2.5">
+                <Check className="w-6 h-6 text-[#233818] dark:text-[#D4E600]" />
               </div>
-              <h2 className="text-2xl font-bold text-[#020b00] dark:text-white mb-1">{t('organizer.createEvent.eventCreated')}</h2>
-              <p className="text-gray-600 dark:text-gray-400 text-sm">{t('organizer.createEvent.eventCreatedDesc')}</p>
+              <h2 className="text-xl font-bold mb-0.5">{t('organizer.createEvent.eventCreated', 'Event Published!')}</h2>
+              <p className="text-[#4A554A] dark:text-[#9AA89A] text-xs">{t('organizer.createEvent.eventCreatedDesc', 'Share your branded 1080×1440 promotional QR card below.')}</p>
             </div>
 
-            {/* Event Preview */}
-            <div className="rounded-xl overflow-hidden border border-black/10 dark:border-white/10 mb-6 bg-neutral-50 dark:bg-transparent">
-              {createdEvent.flyer_image ? (
+            {/* Branded 3:4 Shareable QR Card Preview */}
+            <div className="w-full aspect-[3/4] rounded-2xl overflow-hidden bg-[#060D06] border border-black/10 dark:border-[#D4E600]/25 flex items-center justify-center">
+              {generatingQrCard ? (
+                <div className="flex flex-col items-center gap-2 text-[#9AA89A] text-xs">
+                  <Loader2 className="w-7 h-7 animate-spin text-[#D4E600]" />
+                  <span>{t('organizer.createEvent.generatingCard', 'Generating 1080×1440 card...')}</span>
+                </div>
+              ) : qrCardPreviewUrl ? (
                 <img
-                  src={createdEvent.flyer_image}
-                  alt=""
-                  className="w-full h-40 object-cover"
+                  src={qrCardPreviewUrl}
+                  alt={createdEvent.title || 'Event QR Card'}
+                  className="w-full h-full object-contain select-none"
                 />
-              ) : (
-                <div className="w-full h-40 bg-black/5 dark:bg-white/5 flex items-center justify-center">
-                  <ImageIcon className="w-10 h-10 text-black/20 dark:text-white/20" />
-                </div>
-              )}
-              <div className="p-4">
-                <h3 className="text-[#020b00] dark:text-white font-semibold line-clamp-1">{createdEvent.title}</h3>
-              </div>
+              ) : null}
             </div>
 
-            {/* QR Code */}
-            {createdEvent.qr_code && (
-              <div className="mb-6 text-center">
-                <p className="text-gray-500 dark:text-gray-400 text-sm mb-3">{t('organizer.createEvent.shareEvent')}</p>
-                <div className="bg-white rounded-xl p-4 inline-block border border-black/10">
-                  <img src={createdEvent.qr_code} alt="QR" className="w-40 h-40" />
-                </div>
-              </div>
-            )}
-
-            {/* Share Link */}
-            <div className="mb-6">
-              <label className="block text-gray-700 dark:text-gray-400 text-sm mb-2">{t('organizer.createEvent.eventLink')}</label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value={createdEvent.share_url || `${WEB_ORIGIN}/events/${createdEvent.id}`}
-                  className="flex-1 px-4 py-3 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white text-sm"
-                />
-                <button
-                  onClick={() => {
-                    const url = createdEvent.share_url || `${WEB_ORIGIN}/events/${createdEvent.id}`;
-                    navigator.clipboard.writeText(url);
-                    setLinkCopied(true);
-                    toast.success(t('organizer.createEvent.linkCopied'));
-                    setTimeout(() => setLinkCopied(false), 2000);
-                  }}
-                  className="px-4 py-3 bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white hover:bg-black/10 dark:hover:bg-white/10 transition-colors flex items-center gap-2"
-                >
-                  {linkCopied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
-                  {t('organizer.createEvent.copyLink')}
-                </button>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="space-y-3">
-              {createdEvent.qr_code && (
-                <a
-                  href={createdEvent.qr_code}
-                  download={`event-${createdEvent.id}-qr.png`}
-                  className="w-full py-3 bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors flex items-center justify-center gap-2 font-medium"
-                >
-                  <QrCode className="w-4 h-4" />
-                  {t('organizer.createEvent.downloadQrCode')}
-                </a>
-              )}
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  onClick={() => {
-                    setShowSuccessModal(false);
-                    setCreatedEvent(null);
-                    // Reset form
-                    setFormData({
-                      title: '', titleCN: '', description: '', date: '', time: '', endDate: '', endTime: '',
-                      venue: '', address: '', city: '', capacity: '', image: '', tags: [], eventType: '',
-                      refundPolicy: 'Non-refundable', refundsAllowed: false, requireId: false, showRemainingTickets: true, ticketPrice: '',
-                      promoterEnabled: false, commissionRate: '10', discountPercent: '5', maxDiscountAmount: '',
-                    });
-                    setTicketTiers([{ id: '1', name: 'General Admission', price: '', quantity: '', description: '', saleStartDate: '', saleEndDate: '', maxPerPerson: '10' }]);
-                    setImageFile(null);
-                    setGalleryFiles([]);
-                    setGalleryPreviews([]);
-                    setWechatQrFile(null);
-                    setAlipayQrFile(null);
-                    setWechatQrPreview('');
-                    setAlipayQrPreview('');
-                    setPaymentInstructions('');
-                    setSelectedDjs([]);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="py-3 bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors font-medium"
-                >
-                  {t('organizer.createEvent.createAnotherEvent')}
-                </button>
-                <button
-                  onClick={() => navigate('/dashboard/business/events')}
-                  className="py-3 bg-[#020b00] dark:bg-[#d3da0c] text-[#d3da0c] dark:text-black rounded-lg hover:bg-black dark:hover:bg-[#bbc10b] transition-colors font-semibold shadow-xs"
-                >
-                  {t('organizer.createEvent.goToMyEvents')}
-                </button>
-              </div>
+            {/* Primary Download QR Card & Secondary Share Card */}
+            <div className="flex gap-2">
               <button
-                onClick={() => navigate(`/events/${createdEvent.id}`)}
-                className="w-full py-3 text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white transition-colors text-sm"
+                type="button"
+                disabled={generatingQrCard || downloadingQrCard}
+                onClick={async () => {
+                  if (downloadingQrCard) return;
+                  setDownloadingQrCard(true);
+                  try {
+                    const blob = qrCardBlob || await renderEventShareQrCardPng(createdEvent);
+                    const safeSlug = slugify(createdEvent.slug || createdEvent.title || String(createdEvent.id)) || String(createdEvent.id);
+                    const outcome = await savePngBlobToDevice(blob, {
+                      filename: `soundit-event-${safeSlug}-qr.png`,
+                      title: createdEvent.title || 'Sound It Event',
+                      fallbackUrl: getCanonicalEventUrl(createdEvent),
+                    });
+                    if (outcome === 'wechat') {
+                      toast.info(t('organizer.createEvent.wechatLongPressCard', 'Long-press the card to save or forward'));
+                    } else if (outcome === 'native') {
+                      toast.success(t('organizer.createEvent.qrCardSavedPhotos', 'Event QR card saved to Photos'));
+                    } else if (outcome === 'download' || outcome === 'share') {
+                      toast.success(t('organizer.createEvent.qrCardDownloaded', 'Event QR card ready'));
+                    }
+                  } catch {
+                    toast.error(t('organizer.createEvent.qrCardError', 'Failed to download QR card'));
+                  } finally {
+                    setDownloadingQrCard(false);
+                  }
+                }}
+                className="flex-1 h-11 rounded-full bg-[#D4E600] text-[#060D06] font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                {t('organizer.createEvent.viewEvent')}
+                {downloadingQrCard ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                <span>{t('organizer.createEvent.downloadQrCard', 'Download QR Card')}</span>
+              </button>
+              <button
+                type="button"
+                disabled={generatingQrCard}
+                onClick={async () => {
+                  const canonicalUrl = getCanonicalEventUrl(createdEvent);
+                  const safeSlug = slugify(createdEvent.slug || createdEvent.title || String(createdEvent.id)) || String(createdEvent.id);
+                  try {
+                    const blob = qrCardBlob || await renderEventShareQrCardPng(createdEvent);
+                    const file = new File([blob], `soundit-event-${safeSlug}-qr.png`, { type: 'image/png' });
+                    if (typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] }) && typeof navigator.share === 'function') {
+                      await navigator.share({ files: [file], title: createdEvent.title || 'Sound It Event', text: canonicalUrl });
+                      return;
+                    }
+                    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+                      await navigator.share({ title: createdEvent.title || 'Sound It Event', url: canonicalUrl });
+                      return;
+                    }
+                  } catch (err: any) {
+                    if (err?.name === 'AbortError') return;
+                  }
+                  navigator.clipboard?.writeText(canonicalUrl);
+                  toast.success(t('organizer.createEvent.linkCopied', 'Event link copied'));
+                }}
+                className="h-11 px-4 rounded-full bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/25 text-[#060D06] dark:text-white font-semibold text-sm flex items-center justify-center gap-1.5 disabled:opacity-50"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>{t('organizer.createEvent.shareCard', 'Share Card')}</span>
               </button>
             </div>
+
+            {/* Share Link */}
+            <div className="flex gap-2">
+              <input
+                type="text"
+                readOnly
+                value={getCanonicalEventUrl(createdEvent)}
+                className="flex-1 min-w-0 px-3 py-2.5 bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/20 rounded-xl text-[#060D06] dark:text-white text-base"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(getCanonicalEventUrl(createdEvent));
+                  setLinkCopied(true);
+                  toast.success(t('organizer.createEvent.linkCopied'));
+                  setTimeout(() => setLinkCopied(false), 2000);
+                }}
+                className="px-3.5 py-2.5 bg-[#EBF0DC] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/20 rounded-xl text-[#233818] dark:text-[#D4E600] text-xs font-semibold flex items-center gap-1.5 shrink-0"
+              >
+                {linkCopied ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                {t('organizer.createEvent.copyLink')}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSuccessModal(false);
+                  setCreatedEvent(null);
+                  setFormData({
+                    title: '', titleCN: '', description: '', date: '', time: '', endDate: '', endTime: '',
+                    venue: '', address: '', city: '', capacity: '', image: '', tags: [], eventType: '',
+                    refundPolicy: 'Non-refundable', refundsAllowed: false, requireId: false, showRemainingTickets: true, ticketPrice: '',
+                    promoterEnabled: false, commissionRate: '10', discountPercent: '5', maxDiscountAmount: '',
+                  });
+                  setTicketTiers([{ id: '1', name: 'General Admission', price: '', quantity: '', description: '', saleStartDate: '', saleEndDate: '', maxPerPerson: '10' }]);
+                  setImageFile(null);
+                  setGalleryFiles([]);
+                  setGalleryPreviews([]);
+                  setWechatQrFile(null);
+                  setAlipayQrFile(null);
+                  setWechatQrPreview('');
+                  setAlipayQrPreview('');
+                  setPaymentInstructions('');
+                  setSelectedDjs([]);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="h-10 rounded-xl bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/20 text-[#060D06] dark:text-white text-xs font-semibold"
+              >
+                {t('organizer.createEvent.createAnotherEvent')}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard/business/events')}
+                className="h-10 rounded-xl bg-[#060D06] dark:bg-[#142014] text-[#D4E600] border border-[#060D06] dark:border-[#D4E600]/40 text-xs font-bold"
+              >
+                {t('organizer.createEvent.goToMyEvents')}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate(`/events/${createdEvent.id}`)}
+              className="w-full py-2 text-[#4A554A] dark:text-[#9AA89A] text-xs font-medium hover:underline"
+            >
+              {t('organizer.createEvent.viewEvent')}
+            </button>
           </motion.div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

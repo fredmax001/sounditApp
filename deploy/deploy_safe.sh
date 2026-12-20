@@ -72,8 +72,7 @@ remote_rsync() {
     --exclude='.DS_Store'
     --exclude='__pycache__/'
     --exclude='*.pyc'
-    --exclude='.env'
-    --exclude='.env.local'
+    --exclude='.env*'
     --exclude='soundit_local.db'
     --exclude='test.db'
     --exclude='*.log'
@@ -246,11 +245,11 @@ remote "
   # Final health check
   HEALTH_OK=''
   for i in \$(seq 1 12); do
-    if curl -4 -fsS --max-time 10 http://127.0.0.1:8000/health >/dev/null 2>&1; then
+    if curl -4 -fsS --max-time 10 http://127.0.0.1:8000/health >/dev/null 2>&1 && curl -4 -fsS --max-time 10 'http://127.0.0.1:8000/api/v1/events?limit=1' >/dev/null 2>&1; then
       HEALTH_OK=1
       break
     fi
-    echo '  ... waiting for app to come up'
+    echo '  ... waiting for app + DB query check to come up'
     sleep 5
   done
   if [ -z \"\$HEALTH_OK\" ]; then

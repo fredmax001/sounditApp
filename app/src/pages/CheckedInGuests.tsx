@@ -80,7 +80,7 @@ export default function CheckedInGuests() {
   return (
     <PageContainer className="bg-neutral-50 dark:bg-[#020b00]">
       {/* Header */}
-      <div className="bg-white dark:bg-[#111111] border-b border-black/10 dark:border-white/5 px-4 py-4">
+      <div className="bg-white dark:bg-[#0D160D] border-b border-black/10 dark:border-white/5 px-4 py-4">
         <div className="max-w-lg mx-auto flex items-center gap-3">
           <button
             onClick={() => window.history.back()}
@@ -127,7 +127,7 @@ export default function CheckedInGuests() {
                 key={guest.id}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="flex items-center gap-3 p-3 bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl"
+                className="flex items-center gap-3 p-3 bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl"
               >
                 {guest.status === 'checked_in' ? (
                   <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-400 shrink-0" />

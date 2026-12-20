@@ -178,7 +178,27 @@ export default function TableBooking({
       axios.get(`${API_BASE_URL}/events/${eventId}`).catch(() => ({ data: {} })),
     ]).then(([drinksRes, eventRes]) => {
       setEventDrinks(drinksRes.data?.items || []);
-      setEventTicketPrice(eventRes.data?.ticket_price ?? null);
+      let resolvedPrice: number | null = eventRes.data?.ticket_price ?? null;
+      if ((resolvedPrice == null || resolvedPrice <= 0) && Array.isArray(eventRes.data?.ticket_tiers)) {
+        const nowMs = Date.now();
+        const positiveTiers = (eventRes.data.ticket_tiers as any[]).filter((tier) => Number(tier?.price) > 0);
+        const availableTiers = positiveTiers.filter((tier) => {
+          const st = String(tier?.status || '').toLowerCase();
+          if (st === 'sold_out' || st === 'closed' || st === 'ended') return false;
+          if (tier?.sale_end && !Number.isNaN(Date.parse(tier.sale_end)) && nowMs > Date.parse(tier.sale_end)) {
+            return false;
+          }
+          if (tier?.quantity > 0 && Number(tier?.quantity_sold || 0) >= Number(tier.quantity)) {
+            return false;
+          }
+          return true;
+        });
+        const pool = availableTiers.length > 0 ? availableTiers : positiveTiers;
+        if (pool.length > 0) {
+          resolvedPrice = Math.min(...pool.map((tier) => Number(tier.price)));
+        }
+      }
+      setEventTicketPrice(resolvedPrice);
       setAllocationPercent(eventRes.data?.table_allocation_percent ?? null);
     });
   }, [eventId]);
@@ -273,8 +293,8 @@ export default function TableBooking({
       toast.error(t('tableBooking.fillContact', 'Please enter your name and phone number'));
       return;
     }
-    if (!buyerConfirmed && !screenshot) {
-      toast.error(t('eventDetail.uploadScreenshotError', 'Please upload a payment screenshot'));
+    if ((selectedPackage.price || 0) > 0 && !screenshot) {
+      toast.error(t('eventDetail.uploadScreenshotRequired', 'Please upload your payment screenshot! Without a screenshot, the organizer cannot verify and approve your booking.'));
       return;
     }
 
@@ -313,16 +333,17 @@ export default function TableBooking({
         { headers: { Authorization: `Bearer ${authToken}` } }
       );
 
-      toast.success(buyerConfirmed
-        ? (t('eventDetail.paymentReported') || 'Payment reported, organizer notified')
-        : t('tableBooking.submitted', 'Table booking submitted!'));
+      toast.success(t('tableBooking.submitted', 'Table booking submitted!'));
 
       clearPendingTablePayment();
       setShowOrderModal(false);
       setShowSuccessModal(true);
       resetForm();
     } catch (error) {
-      const msg = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      const respData = (error as {
+        response?: { data?: { detail?: string; error?: { message?: string }; message?: string } };
+      })?.response?.data;
+      const msg = respData?.detail || respData?.error?.message || respData?.message;
       toast.error(msg || t('tableBooking.failed', 'Failed to submit booking'));
     } finally {
       setSubmitting(false);
@@ -411,7 +432,7 @@ export default function TableBooking({
             key={pkg.id}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white dark:bg-[#141414] border border-black/8 dark:border-white/10 rounded-2xl overflow-hidden hover:border-[#020b00]/30 dark:hover:border-[#d3da0c]/50 transition-all flex flex-col shadow-sm dark:shadow-none"
+            className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl overflow-hidden hover:border-[#020b00]/30 dark:hover:border-[#d3da0c]/50 transition-all flex flex-col shadow-sm dark:shadow-none"
           >
             {pkg.image_url && (
               <div 
@@ -514,7 +535,7 @@ export default function TableBooking({
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto shadow-2xl"
+                className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto shadow-2xl"
               >
                 {/* Header */}
                 <div className="p-6 border-b border-black/10 dark:border-white/10">
@@ -819,6 +840,19 @@ export default function TableBooking({
                   showAmountSummary={false}
                   onDeepLinkTap={() => { leftForPaymentAt.current = Date.now(); }}
                 />
+
+                <div className="mt-3 pt-3 border-t border-black/8 dark:border-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowQrModal(false);
+                      setShowOrderModal(true);
+                    }}
+                    className="w-full h-[48px] bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] rounded-full font-bold text-[15px] hover:opacity-92 active:scale-[0.99] transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap"
+                  >
+                    <span>{t('eventDetail.iHavePaidUploadNow', 'I Have Paid — Upload Screenshot')}</span>
+                  </button>
+                </div>
               </motion.div>
             </div>
           )}
@@ -835,7 +869,7 @@ export default function TableBooking({
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-white dark:bg-[#141414] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-white/10 text-center shadow-2xl"
+                className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-white/10 text-center shadow-2xl"
               >
                 <div className="w-16 h-16 bg-[#d3da0c]/20 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Smartphone className="w-8 h-8 text-[#233818] dark:text-[#d3da0c]" />
@@ -887,7 +921,7 @@ export default function TableBooking({
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-white dark:bg-[#141414] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-white/10 text-center shadow-2xl"
+                className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-white/10 text-center shadow-2xl"
               >
                 <div className="w-16 h-16 bg-amber-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Clock className="w-8 h-8 text-amber-600 dark:text-amber-400" />
@@ -944,7 +978,7 @@ export default function TableBooking({
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-white dark:bg-[#141414] rounded-2xl p-6 max-w-md w-full border border-black/10 dark:border-white/10 max-h-[90dvh] overflow-y-auto shadow-2xl"
+                className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-md w-full border border-black/10 dark:border-white/10 max-h-[90dvh] overflow-y-auto shadow-2xl"
               >
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('eventDetail.confirmPayment', 'Confirm Payment')}</h3>
@@ -989,21 +1023,16 @@ export default function TableBooking({
                     )}
                   </div>
 
-                  {/* Payment Screenshot (Optional when buyerConfirmed) */}
+                  {/* Payment Screenshot (Required for paid table packages) */}
                   <div>
-                    <label className="text-gray-600 dark:text-white/60 text-sm block mb-1.5">
-                      {t('eventDetail.paymentScreenshot', 'Payment Screenshot')}{buyerConfirmed ? '' : ' *'}
+                    <label className="text-gray-700 dark:text-[#D4DDD4] text-sm block mb-1.5 font-medium">
+                      {t('eventDetail.paymentScreenshot', 'Payment Screenshot')}{(selectedPackage.price || 0) > 0 ? ' *' : ''}
                     </label>
-                    {buyerConfirmed && (
-                      <p className="text-[#233818] dark:text-[#d3da0c]/80 text-xs mb-2">
-                        {t('eventDetail.screenshotOptionalHint', 'Optional, your payment confirmation was already sent to the organizer.')}
-                      </p>
-                    )}
                     <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-black/20 dark:border-white/20 rounded-xl cursor-pointer hover:border-[#d3da0c]/60 transition-colors">
                       <div className="flex flex-col items-center justify-center pt-5 pb-6">
                         <Upload className="w-8 h-8 text-gray-500 dark:text-white/50 mb-2" />
                         <p className="text-sm text-gray-600 dark:text-white/60 px-2 text-center truncate max-w-xs">
-                          {screenshot ? screenshot.name : t('eventDetail.clickToUpload', 'Click to upload screenshot (optional)')}
+                          {screenshot ? screenshot.name : t('eventDetail.clickToUploadScreenshot', 'Click to upload payment screenshot')}
                         </p>
                       </div>
                       <input
@@ -1011,7 +1040,7 @@ export default function TableBooking({
                         accept="image/*"
                         onChange={(e) => setScreenshot(e.target.files?.[0] || null)}
                         className="hidden"
-                        required={!buyerConfirmed}
+                        required={(selectedPackage.price || 0) > 0}
                       />
                     </label>
                   </div>
@@ -1047,7 +1076,7 @@ export default function TableBooking({
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl"
+                className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl"
               >
                 <div className="w-16 h-16 rounded-full bg-[#d3da0c]/20 border border-[#d3da0c]/40 flex items-center justify-center mx-auto mb-4">
                   <Check className="w-8 h-8 text-[#233818] dark:text-[#d3da0c]" />

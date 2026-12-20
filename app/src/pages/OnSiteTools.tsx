@@ -151,7 +151,7 @@ export default function OnSiteTools() {
   return (
     <PageContainer className="bg-neutral-50 dark:bg-[#020b00]">
       {/* Header */}
-      <div className="bg-white dark:bg-[#111111] border-b border-black/10 dark:border-white/5 px-4 py-4">
+      <div className="bg-white dark:bg-[#0D160D] border-b border-black/10 dark:border-white/5 px-4 py-4">
         <div className="max-w-lg mx-auto flex items-center justify-between">
           <div>
             <h1 className="text-[#020b00] dark:text-white font-bold text-lg">{t('onSite.title', 'On Site Tools')}</h1>
@@ -172,7 +172,7 @@ export default function OnSiteTools() {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white dark:bg-[#111111] rounded-2xl border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none overflow-hidden"
+          className="bg-white dark:bg-[#0D160D] rounded-2xl border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none overflow-hidden"
         >
           {event?.flyer_image && (
             <div className="h-32 bg-cover bg-center" style={{ backgroundImage: `url(${event.flyer_image})` }} />
@@ -210,7 +210,7 @@ export default function OnSiteTools() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 onClick={() => navigate('/scan')}
-                className="flex items-center gap-4 p-5 bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-2xl hover:border-[#233818]/40 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-colors text-left group"
+                className="flex items-center gap-4 p-5 bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-2xl hover:border-[#233818]/40 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-colors text-left group"
               >
                 <div className="w-14 h-14 rounded-xl bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center group-hover:bg-[#d3da0c]/25 dark:group-hover:bg-[#d3da0c]/20 transition-colors">
                   <QrCode className="w-7 h-7 text-[#233818] dark:text-[#d3da0c]" />
@@ -228,7 +228,7 @@ export default function OnSiteTools() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 onClick={() => navigate(`/on-site-tools/guests?event=${event?.id}`)}
-                className="flex items-center gap-4 p-5 bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-2xl hover:border-[#233818]/40 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-colors text-left group"
+                className="flex items-center gap-4 p-5 bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-2xl hover:border-[#233818]/40 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-colors text-left group"
               >
                 <div className="w-14 h-14 rounded-xl bg-blue-500/10 flex items-center justify-center group-hover:bg-blue-500/20 transition-colors">
                   <ClipboardList className="w-7 h-7 text-blue-600 dark:text-blue-400" />
@@ -245,7 +245,7 @@ export default function OnSiteTools() {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="text-center py-12 bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-2xl"
+                className="text-center py-12 bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-2xl"
               >
                 <AlertCircle className="w-12 h-12 text-yellow-600 dark:text-yellow-400 mx-auto mb-3" />
                 <h3 className="text-[#020b00] dark:text-white font-bold">{t('onSite.noPermissions', 'No Permissions')}</h3>
@@ -259,12 +259,12 @@ export default function OnSiteTools() {
 
         {/* Quick Stats */}
         <div className="grid grid-cols-2 gap-4">
-          <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-4 text-center">
+          <div className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-4 text-center">
             <Ticket className="w-6 h-6 text-[#233818] dark:text-[#d3da0c] mx-auto mb-2" />
             <p className="text-2xl font-bold text-[#020b00] dark:text-white">—</p>
             <p className="text-gray-500 text-xs">{t('onSite.ticketsScanned', 'Tickets Scanned')}</p>
           </div>
-          <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-4 text-center">
+          <div className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/5 shadow-sm dark:shadow-none rounded-xl p-4 text-center">
             <CheckCircle className="w-6 h-6 text-green-600 dark:text-green-400 mx-auto mb-2" />
             <p className="text-2xl font-bold text-[#020b00] dark:text-white">—</p>
             <p className="text-gray-500 text-xs">{t('onSite.checkedIn', 'Checked In')}</p>

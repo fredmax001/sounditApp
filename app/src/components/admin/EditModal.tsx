@@ -89,7 +89,7 @@ export const EditModal = ({
           initial={{ opacity: 0, y: 36 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 36 }}
-          className="relative w-full sm:max-w-lg max-h-[92dvh] flex flex-col bg-white dark:bg-[#111111] border-t sm:border border-black/10 dark:border-white/10 rounded-t-3xl sm:rounded-2xl overflow-hidden shadow-2xl"
+          className="relative w-full sm:max-w-lg max-h-[92dvh] flex flex-col bg-white dark:bg-[#0D160D] border-t sm:border border-black/10 dark:border-white/10 rounded-t-3xl sm:rounded-2xl overflow-hidden shadow-2xl"
         >
           {/* Mobile drag indicator */}
           <div className="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0">
@@ -122,11 +122,11 @@ export const EditModal = ({
                     onChange={(e) => handleChange(field.name, e.target.value)}
                     className="w-full px-3 py-2 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none"
                   >
-                    <option value="" className="bg-white dark:bg-[#111111]">
+                    <option value="" className="bg-white dark:bg-[#0D160D]">
                       {t('admin.editModal.selectField', 'Select {{field}}', { field: field.label })}
                     </option>
                     {field.options?.map((opt) => (
-                      <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#111111]">
+                      <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#0D160D]">
                         {opt.label}
                       </option>
                     ))}

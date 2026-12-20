@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Plus, Edit2, Trash2, Wine, Users, Ticket,
@@ -35,6 +35,7 @@ interface TablePackage {
   extras: string[];
   ticket_quantity: number;
   total_tables?: number;
+  tables_remaining?: number;
   max_people: number | null;
   is_active: boolean;
   image_url: string | null;
@@ -87,7 +88,11 @@ export default function BusinessTableReservations() {
   const { session } = useAuthStore();
   const token = session?.access_token;
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'packages' | 'orders' | 'drinks'>('packages');
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<'packages' | 'orders' | 'drinks'>(
+    initialTab === 'orders' ? 'orders' : initialTab === 'drinks' ? 'drinks' : 'packages'
+  );
   const [drinksEventId, setDrinksEventId] = useState<number | null>(null);
   const [allocationPct, setAllocationPct] = useState<string>('');
   const [savingAlloc, setSavingAlloc] = useState(false);
@@ -157,10 +162,27 @@ export default function BusinessTableReservations() {
     max_people: '',
   });
 
+  const fetchAllOrdersBadge = async () => {
+    if (!token) return;
+    try {
+      const res = await axios.get(`${API_BASE_URL}/tables/business/orders`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (Array.isArray(res.data)) {
+        setOrders(res.data);
+      }
+    } catch {
+      // silent background badge fetch
+    }
+  };
+
   useEffect(() => {
     if (!token) return;
     fetchEvents();
     fetchData();
+    if (activeTab !== 'orders') {
+      fetchAllOrdersBadge();
+    }
   }, [token, activeTab]);
 
   const fetchEvents = async () => {
@@ -290,11 +312,11 @@ export default function BusinessTableReservations() {
         if (key === 'event_id') return; // PUT endpoint doesn't support changing event
         if (Array.isArray(value)) {
           form.append(key, JSON.stringify(value.filter(v => v.trim())));
+        } else if (key === 'total_tables') {
+          const parsedTables = Math.max(1, parseInt(String(value || ''), 10) || 1);
+          form.append(key, String(parsedTables));
         } else if (value !== '' && value !== undefined && value !== null) {
           form.append(key, value);
-        } else if (key === 'total_tables' && value === '') {
-          // Explicitly send 0 when cleared
-          form.append(key, '0');
         }
       });
       if (editImageFile) {
@@ -384,7 +406,7 @@ export default function BusinessTableReservations() {
       drinks: pkg.drinks?.length ? [...pkg.drinks] : [''],
       extras: pkg.extras?.length ? [...pkg.extras] : [''],
       ticket_quantity: String(pkg.ticket_quantity || 0),
-      total_tables: String(pkg.total_tables ?? ''),
+      total_tables: String(pkg.total_tables ?? 1),
       max_people: String(pkg.max_people || ''),
     });
     setEditImageFile(null);
@@ -450,7 +472,7 @@ export default function BusinessTableReservations() {
             <p className="text-gray-600 dark:text-white/60 mt-1">{t('business.tableReservations.subtitle')}</p>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex bg-white dark:bg-[#141414] border border-black/8 dark:border-white/10 rounded-xl p-1 shadow-xs dark:shadow-none">
+            <div className="flex bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-xl p-1 shadow-xs dark:shadow-none">
               <button
                 onClick={() => setActiveTab('packages')}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
@@ -512,10 +534,38 @@ export default function BusinessTableReservations() {
           </div>
         </div>
 
+        {/* Pending Table Bookings Alert Banner when on Packages/Drinks tabs */}
+        {activeTab !== 'orders' && orders.filter(o => o.status === 'pending').length > 0 && (
+          <div className="mb-6 rounded-2xl border border-amber-500/40 bg-amber-500/10 dark:bg-[#142014] dark:border-[#D4E600]/40 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/20 dark:bg-[#D4E600]/15 text-amber-700 dark:text-[#D4E600] flex items-center justify-center shrink-0">
+                <Clock className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#020b00] dark:text-white">
+                  {t('business.tableReservations.pendingBookingsBannerTitle', '{{count}} pending table booking awaiting approval', {
+                    count: orders.filter(o => o.status === 'pending').length,
+                  })}
+                </p>
+                <p className="text-xs text-gray-600 dark:text-[#9AA89A]">
+                  {t('business.tableReservations.pendingBookingsBannerSubtitle', 'Review payment proof and approve or reject in the Bookings tab.')}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('orders')}
+              className="px-4 py-2 rounded-xl bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] text-xs font-bold hover:opacity-90 transition-opacity shrink-0"
+            >
+              {t('business.tableReservations.reviewBookingsCta', 'Review Bookings')} →
+            </button>
+          </div>
+        )}
+
         {/* Content */}
         {activeTab === 'drinks' ? (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-3 bg-white dark:bg-[#141414] border border-black/8 dark:border-white/10 rounded-2xl p-4 shadow-xs dark:shadow-none">
+            <div className="flex flex-wrap items-center gap-3 bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-4 shadow-xs dark:shadow-none">
               {events.length > 1 && (
                 <select value={drinksEventId ?? ''} onChange={e => setDrinksEventId(Number(e.target.value))}
                   className="bg-neutral-50 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white text-sm rounded-xl px-3 py-2.5">
@@ -541,7 +591,7 @@ export default function BusinessTableReservations() {
                 key={pkg.id}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-white dark:bg-[#141414] border border-black/8 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs dark:shadow-none"
+                className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs dark:shadow-none"
               >
                 {pkg.image_url ? (
                   <div className="h-48 bg-cover bg-center" style={{ backgroundImage: `url(${pkg.image_url})` }} />
@@ -594,7 +644,9 @@ export default function BusinessTableReservations() {
                     {pkg.total_tables !== undefined && pkg.total_tables !== null && (
                       <div className="flex items-center gap-1">
                         <Wine className="w-4 h-4" />
-                        {pkg.total_tables} tables
+                        {pkg.tables_remaining !== undefined
+                          ? t('business.tableReservations.tablesRemainingOfTotal', '{{remaining}} / {{total}} tables', { remaining: pkg.tables_remaining, total: pkg.total_tables })
+                          : `${pkg.total_tables} tables`}
                       </div>
                     )}
                     {pkg.drink_menu_image_url && (
@@ -641,7 +693,7 @@ export default function BusinessTableReservations() {
         ) : (
           <div className="space-y-4">
             {/* Event Day PDF Export & Filter Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#141414] border border-black/8 dark:border-white/10 rounded-2xl p-4 shadow-xs dark:shadow-none">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-4 shadow-xs dark:shadow-none">
               <div className="flex flex-wrap items-center gap-3">
                 <select
                   value={ordersEventFilter}
@@ -687,7 +739,7 @@ export default function BusinessTableReservations() {
                 key={order.id}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="bg-white dark:bg-[#141414] border border-black/8 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs dark:shadow-none"
+                className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs dark:shadow-none"
               >
                 <div 
                   className="p-6 cursor-pointer"
@@ -727,6 +779,41 @@ export default function BusinessTableReservations() {
                       {expandedOrder === order.id ? <ChevronUp className="w-5 h-5 text-gray-400 dark:text-white/40" /> : <ChevronDown className="w-5 h-5 text-gray-400 dark:text-white/40" />}
                     </div>
                   </div>
+                  {order.status === 'pending' && expandedOrder !== order.id && (
+                    <div
+                      className="mt-4 pt-3 border-t border-black/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {order.payment_screenshot ? (
+                        <button
+                          type="button"
+                          onClick={() => window.open(order.payment_screenshot, '_blank')}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-neutral-100 dark:bg-white/5 text-[#020b00] dark:text-white text-xs font-medium hover:bg-neutral-200 dark:hover:bg-white/10"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          {t('business.tableReservations.viewPaymentProof')}
+                        </button>
+                      ) : <span />}
+                      <div className="flex items-center gap-2 ml-auto">
+                        <button
+                          type="button"
+                          onClick={() => handleRejectOrder(order.id)}
+                          disabled={processingOrder === order.id}
+                          className="px-3.5 py-1.5 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-xs font-semibold disabled:opacity-50"
+                        >
+                          {t('business.tableReservations.reject')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleApproveOrder(order.id)}
+                          disabled={processingOrder === order.id}
+                          className="px-3.5 py-1.5 rounded-lg bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] hover:opacity-90 text-xs font-bold disabled:opacity-50"
+                        >
+                          {processingOrder === order.id ? <Loader2 className="w-4 h-4 animate-spin" /> : t('business.tableReservations.approve')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <AnimatePresence>
@@ -920,7 +1007,7 @@ export default function BusinessTableReservations() {
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto shadow-xl"
+            className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto shadow-xl"
           >
             <div className="p-6 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
               <h2 className="text-xl font-bold text-[#020b00] dark:text-white">{t('business.tableReservations.createTablePackage')}</h2>
@@ -995,9 +1082,11 @@ export default function BusinessTableReservations() {
                   <label className="block text-gray-700 dark:text-white/60 text-sm mb-2">{t('business.tableReservations.totalTablesLabel') || 'Total Tables'}</label>
                   <input
                     type="number"
+                    min={1}
                     value={formData.total_tables}
                     onChange={(e) => setFormData({...formData, total_tables: e.target.value})}
                     className="w-full bg-neutral-50 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white px-4 py-3 rounded-xl focus:outline-none focus:border-[#d3da0c]"
+                    required
                   />
                 </div>
               </div>
@@ -1180,7 +1269,7 @@ export default function BusinessTableReservations() {
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto shadow-xl"
+            className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto shadow-xl"
           >
             <div className="p-6 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
               <h2 className="text-xl font-bold text-[#020b00] dark:text-white">{t('business.tableReservations.editTablePackage') || 'Edit Table Package'}</h2>
@@ -1253,9 +1342,11 @@ export default function BusinessTableReservations() {
                   <label className="block text-gray-700 dark:text-white/60 text-sm mb-2">{t('business.tableReservations.totalTablesLabel') || 'Total Tables'}</label>
                   <input
                     type="number"
+                    min={1}
                     value={formData.total_tables}
                     onChange={(e) => setFormData({...formData, total_tables: e.target.value})}
                     className="w-full bg-neutral-50 dark:bg-[#020b00] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white px-4 py-3 rounded-xl focus:outline-none focus:border-[#d3da0c]"
+                    required
                   />
                 </div>
               </div>
@@ -1456,7 +1547,7 @@ export default function BusinessTableReservations() {
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-2xl p-8 max-w-sm w-full shadow-xl"
+              className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-8 max-w-sm w-full shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-6">

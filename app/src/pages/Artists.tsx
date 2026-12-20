@@ -243,7 +243,7 @@ export default function Artists() {
                   placeholder={t('artists.searchPlaceholder')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-neutral-100 dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-xl pl-11 pr-4 py-2.5 text-[#020b00] dark:text-white text-sm placeholder:text-gray-400 dark:placeholder:text-white/40 focus:outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]/50"
+                  className="w-full bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-xl pl-11 pr-4 py-2.5 text-[#020b00] dark:text-white text-sm placeholder:text-gray-400 dark:placeholder:text-white/40 focus:outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]/50"
                 />
               </div>
               <div className="relative shrink-0">
@@ -251,10 +251,10 @@ export default function Artists() {
                   value={selectedCity || 'all'}
                   onChange={(e) => setSelectedCity(e.target.value)}
                   aria-label="Filter artists by city"
-                  className="bg-neutral-100 dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-xl px-3 py-2.5 text-[#020b00] dark:text-white text-sm font-medium focus:outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]/50 cursor-pointer"
+                  className="bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-xl px-3 py-2.5 text-[#020b00] dark:text-white text-sm font-medium focus:outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]/50 cursor-pointer"
                 >
                   {chinaCities.map((c) => (
-                    <option key={c.id} value={c.id} className="bg-white dark:bg-[#141414] text-[#020b00] dark:text-white">
+                    <option key={c.id} value={c.id} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">
                       {c.name}
                     </option>
                   ))}
@@ -305,7 +305,7 @@ export default function Artists() {
                   <Link
                     key={artist.id}
                     to={`/artists/${artistSlug}`}
-                    className="group relative rounded-2xl overflow-hidden aspect-[3/4] bg-neutral-200 dark:bg-[#141414]"
+                    className="group relative rounded-2xl overflow-hidden aspect-[3/4] bg-neutral-200 dark:bg-[#0D160D]"
                   >
                     <img
                       src={artist.avatar_url || '/default-avatar.jpg'}

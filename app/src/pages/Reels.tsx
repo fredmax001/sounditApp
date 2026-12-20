@@ -865,7 +865,7 @@ const Reels = ({
               <div className="flex items-center gap-3">
                 <div
                   onClick={() => videoInputRef.current?.click()}
-                  className="relative w-48 h-28 sm:w-56 sm:h-32 rounded-2xl overflow-hidden bg-neutral-100 dark:bg-[#11150E] border border-black/10 dark:border-white/15 cursor-pointer group shrink-0"
+                  className="relative w-48 h-28 sm:w-56 sm:h-32 rounded-2xl overflow-hidden bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/15 cursor-pointer group shrink-0"
                 >
                   {newThumbUrl || newVideoUrl ? (
                     <img
@@ -874,7 +874,7 @@ const Reels = ({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center gap-1 p-2 bg-gradient-to-tr from-neutral-100 to-neutral-200 dark:from-[#11150E] dark:to-[#1c2417]">
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-1 p-2 bg-gradient-to-tr from-neutral-100 to-neutral-200 dark:from-[#0D160D] dark:to-[#1c2417]">
                       <Upload className="w-6 h-6 text-[#233818] dark:text-[#d3da0c]" />
                       <span className="text-[0.6875rem] font-bold text-gray-700 dark:text-gray-300 text-center">
                         {t('reels.selectVideo', 'Select Video')}
@@ -899,7 +899,7 @@ const Reels = ({
                   <button
                     type="button"
                     onClick={() => coverInputRef.current?.click()}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-neutral-100 dark:bg-[#11150E] border border-black/10 dark:border-white/15 text-xs font-semibold text-gray-800 dark:text-gray-200 hover:border-[#233818] dark:hover:border-[#d3da0c] transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/15 text-xs font-semibold text-gray-800 dark:text-gray-200 hover:border-[#233818] dark:hover:border-[#d3da0c] transition-colors"
                   >
                     <ImageIcon className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     <span>{t('reels.editCover', 'Edit Cover')}</span>
@@ -927,7 +927,7 @@ const Reels = ({
               )}
 
               {/* Caption Textarea with 0 / 2,200 Counter */}
-              <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl p-3.5 space-y-2">
+              <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-3.5 space-y-2">
                 <textarea
                   rows={3}
                   maxLength={2200}
@@ -953,7 +953,7 @@ const Reels = ({
                         setNewCaption((prev) => (prev ? `${prev} ${tag}` : tag));
                       }
                     }}
-                    className="px-3.5 py-1.5 rounded-full bg-neutral-100 dark:bg-[#11150E] border border-black/10 dark:border-white/10 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:border-[#233818] dark:hover:border-[#d3da0c] hover:text-[#233818] dark:hover:text-[#d3da0c] transition-colors shrink-0"
+                    className="px-3.5 py-1.5 rounded-full bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:border-[#233818] dark:hover:border-[#d3da0c] hover:text-[#233818] dark:hover:text-[#d3da0c] transition-colors shrink-0"
                   >
                     {tag}
                   </button>
@@ -976,7 +976,7 @@ const Reels = ({
               {/* 5 Metadata Rows with Yellow Lucide Icons matching Reference Visual */}
               <div className="space-y-1.5 pt-1">
                 {/* 1. Add Location */}
-                <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
+                <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setShowLocationPicker((prev) => !prev)}
@@ -1013,7 +1013,7 @@ const Reels = ({
                 </div>
 
                 {/* 2. Tag Event */}
-                <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
+                <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                   <button
                     type="button"
                     onClick={() => {
@@ -1039,9 +1039,9 @@ const Reels = ({
                         onChange={(e) => setNewTaggedEventId(e.target.value)}
                         className="w-full bg-white dark:bg-black/40 border border-black/10 dark:border-white/15 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white outline-none focus:border-[#d3da0c]"
                       >
-                        <option value="" className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">{t('reels.noEventSelected', 'No event selected')}</option>
+                        <option value="" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('reels.noEventSelected', 'No event selected')}</option>
                         {events.map((evt) => (
-                          <option key={evt.id} value={String(evt.id)} className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">
+                          <option key={evt.id} value={String(evt.id)} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">
                             {evt.title} ({evt.city})
                           </option>
                         ))}
@@ -1051,7 +1051,7 @@ const Reels = ({
                 </div>
 
                 {/* 3. Add Audio / Track */}
-                <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
+                <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setShowAudioPicker((prev) => !prev)}
@@ -1079,7 +1079,7 @@ const Reels = ({
                 </div>
 
                 {/* 4. Tag People */}
-                <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
+                <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setShowPeoplePicker((prev) => !prev)}
@@ -1107,7 +1107,7 @@ const Reels = ({
                 </div>
 
                 {/* 5. Audience */}
-                <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
+                <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setShowAudiencePicker((prev) => !prev)}
@@ -1147,7 +1147,7 @@ const Reels = ({
               </div>
 
               {/* Also Share to Community Feed Switch matching Reference Visual */}
-              <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl p-4 flex items-center justify-between">
+              <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-4 flex items-center justify-between">
                 <div>
                   <p className="text-xs font-bold text-[#020b00] dark:text-white">
                     {t('reels.shareToCommunityTitle', 'Also Share to Community Feed')}

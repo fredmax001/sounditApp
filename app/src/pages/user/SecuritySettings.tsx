@@ -194,7 +194,7 @@ const SecuritySettings = () => {
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
-        className={`bg-white dark:bg-[#111111] text-[#020b00] dark:text-white rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 w-full sm:max-w-md border-t sm:border max-h-[85dvh] overflow-y-auto shadow-2xl ${danger ? 'border-red-500/30' : 'border-black/10 dark:border-white/10'}`}
+        className={`bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 w-full sm:max-w-md border-t sm:border max-h-[85dvh] overflow-y-auto shadow-2xl ${danger ? 'border-red-500/30' : 'border-black/10 dark:border-white/10'}`}
         onClick={e => e.stopPropagation()}
       >
         {children}
@@ -214,7 +214,7 @@ const SecuritySettings = () => {
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
         {/* Two-Factor Auth */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 shadow-xs dark:shadow-none">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 shadow-xs dark:shadow-none">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-[#d3da0c]/10 flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5 text-[#020b00] dark:text-[#d3da0c]" />
@@ -237,7 +237,7 @@ const SecuritySettings = () => {
         </motion.div>
 
         {/* Change password */}
-        <motion.button initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }} onClick={() => setModal({ kind: 'password' })} className="w-full flex items-center gap-3 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 text-left hover:border-black/20 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none transition-all min-h-[44px]">
+        <motion.button initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }} onClick={() => setModal({ kind: 'password' })} className="w-full flex items-center gap-3 bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 text-left hover:border-black/20 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none transition-all min-h-[44px]">
           <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-[#d3da0c]/10 flex items-center justify-center shrink-0">
             <Lock className="w-5 h-5 text-[#020b00] dark:text-[#d3da0c]" />
           </div>
@@ -249,7 +249,7 @@ const SecuritySettings = () => {
         </motion.button>
 
         {/* Delete account */}
-        <motion.button initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.09 }} onClick={() => { setDeleteConfirmText(''); setModal({ kind: 'delete' }); }} className="w-full flex items-center gap-3 bg-white dark:bg-[#111111] border border-red-500/20 rounded-2xl p-4 text-left hover:border-red-500/40 shadow-xs dark:shadow-none transition-all min-h-[44px]">
+        <motion.button initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.09 }} onClick={() => { setDeleteConfirmText(''); setModal({ kind: 'delete' }); }} className="w-full flex items-center gap-3 bg-white dark:bg-[#0D160D] border border-red-500/20 rounded-2xl p-4 text-left hover:border-red-500/40 shadow-xs dark:shadow-none transition-all min-h-[44px]">
           <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center shrink-0">
             <Trash2 className="w-5 h-5 text-red-500" />
           </div>

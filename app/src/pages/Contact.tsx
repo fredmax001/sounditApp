@@ -115,7 +115,7 @@ const Contact = () => {
   return (
     <div className="min-h-dvh w-full max-w-full min-w-0 overflow-x-clip bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white pt-20 pb-24">
       {/* Hero */}
-      <section className="relative py-16 bg-neutral-50 dark:bg-[#111111]">
+      <section className="relative py-16 bg-neutral-50 dark:bg-[#0D160D]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -270,11 +270,11 @@ const Contact = () => {
                       onChange={handleChange}
                       className="w-full px-4 py-3 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white focus:border-[#d3da0c] focus:outline-none transition-colors appearance-none"
                     >
-                      <option value="" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('contact.selectSubject')}</option>
-                      <option value="general" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('contact.subjectGeneralInquiry')}</option>
-                      <option value="support" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('contact.subjectSupport')}</option>
-                      <option value="partnership" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('contact.subjectPartnership')}</option>
-                      <option value="press" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('contact.subjectPress')}</option>
+                      <option value="" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('contact.selectSubject')}</option>
+                      <option value="general" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('contact.subjectGeneralInquiry')}</option>
+                      <option value="support" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('contact.subjectSupport')}</option>
+                      <option value="partnership" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('contact.subjectPartnership')}</option>
+                      <option value="press" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('contact.subjectPress')}</option>
                     </select>
                   </div>
 

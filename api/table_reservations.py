@@ -20,7 +20,7 @@ import base64
 import hashlib
 
 from database import get_db
-from auth import get_current_user, require_admin
+from auth import get_current_user, require_admin, staff_allows
 from models import (
     User, Event, TablePackage, TableOrder, TableOrderStatus,
     DrinkItem, UserRole, SubscriptionPlan, SubscriptionStatus
@@ -37,12 +37,13 @@ from utils.ocr_service import extract_payment_reference
 from utils.upload_storage import (
     get_upload_dir,
     save_upload_securely,
+    save_upload_with_hash,
     UploadValidationError,
     SAFE_IMAGE_EXTENSIONS,
 )
 
 
-def check_table_access(user: User, db: Session):
+def check_table_access(user: User, db: Session, required_permission: Optional[str] = None):
     """Check if user has access to table reservation features"""
     if user.role in [UserRole.ADMIN, UserRole.SUPER_ADMIN, "admin", "super_admin"] or getattr(user, "is_superuser", False) or getattr(user, "role_type", "") in ["admin", "super_admin"]:
         return
@@ -51,6 +52,12 @@ def check_table_access(user: User, db: Session):
         raise HTTPException(
             status_code=403,
             detail="Table reservations are only available for Business and Organizer accounts"
+        )
+
+    if required_permission and not staff_allows(user, required_permission):
+        raise HTTPException(
+            status_code=403,
+            detail="Staff member does not have permission for this action"
         )
     
     if getattr(user, "is_verified", False) or getattr(user, "is_approved", False):
@@ -109,6 +116,11 @@ def get_my_table_packages(
         "extras": p.extras or [],
         "ticket_quantity": p.ticket_quantity,
         "max_people": p.max_people,
+        "total_tables": p.total_tables if p.total_tables is not None else 1,
+        "tables_remaining": max(0, (p.total_tables or 1) - db.query(func.count(TableOrder.id)).filter(
+            TableOrder.table_package_id == p.id,
+            TableOrder.status == TableOrderStatus.APPROVED
+        ).scalar()),
         "display_order": p.display_order,
         "is_active": p.is_active,
         "image_url": p.image_url,
@@ -136,7 +148,7 @@ def create_table_package(
     db: Session = Depends(get_db)
 ):
     """Create a new table package"""
-    check_table_access(current_user, db)
+    check_table_access(current_user, db, required_permission="events")
     
     # Verify event ownership
     # Resolve organizer_id from user's organizer profile
@@ -182,6 +194,7 @@ def create_table_package(
         except UploadValidationError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
     
+    safe_total_tables = max(1, int(total_tables or 1))
     package = TablePackage(
         event_id=event_id,
         business_id=current_user.id,
@@ -193,7 +206,7 @@ def create_table_package(
         extras=json.loads(extras) if extras else [],
         ticket_quantity=ticket_quantity,
         max_people=max_people,
-        total_tables=total_tables,
+        total_tables=safe_total_tables,
         display_order=display_order,
         image_url=image_url,
         drink_menu_image_url=drink_menu_image_url
@@ -211,6 +224,7 @@ def create_table_package(
             "name": package.name,
             "price": package.price,
             "event_id": package.event_id,
+            "total_tables": package.total_tables,
         }
     }
 
@@ -227,6 +241,51 @@ def _cents(value) -> int:
     return int((Decimal(str(value or 0)) * 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
 
 
+def _resolve_event_ticket_price(event) -> Optional[float]:
+    """Return positive event.ticket_price, falling back to lowest available (or positive) ticket tier price."""
+    direct = getattr(event, "ticket_price", None)
+    if direct is not None and float(direct) > 0:
+        return float(direct)
+
+    tiers = getattr(event, "ticket_tiers", None) or []
+    now = datetime.now(timezone.utc)
+    available_prices: List[float] = []
+    all_positive_prices: List[float] = []
+
+    for tier in tiers:
+        price_val = getattr(tier, "price", None)
+        if price_val is None:
+            continue
+        p = float(price_val)
+        if p <= 0:
+            continue
+        all_positive_prices.append(p)
+
+        raw_status = getattr(tier, "status", None)
+        status_val = (raw_status.value if hasattr(raw_status, "value") else str(raw_status or "")).lower()
+        if status_val in ("sold_out", "closed", "ended"):
+            continue
+
+        sale_end = getattr(tier, "sale_end", None)
+        if sale_end is not None:
+            end_dt = sale_end if getattr(sale_end, "tzinfo", None) is not None else sale_end.replace(tzinfo=timezone.utc)
+            if now > end_dt:
+                continue
+
+        qty = getattr(tier, "quantity", None)
+        sold = getattr(tier, "quantity_sold", None) or 0
+        if qty is not None and qty > 0 and sold >= qty:
+            continue
+
+        available_prices.append(p)
+
+    if available_prices:
+        return min(available_prices)
+    if all_positive_prices:
+        return min(all_positive_prices)
+    return None
+
+
 def _calc_table_financials(event, package, guest_count: int) -> dict:
     """Authoritative server-side calculation (integer cents) per Table_Packages_Drinks_Spec §2.
 
@@ -235,12 +294,13 @@ def _calc_table_financials(event, package, guest_count: int) -> dict:
     drink_allowance = package price − ticket_total − table_allocation
     Raises 400 with a clear configuration error when inputs are missing/invalid.
     """
-    if event.ticket_price is None or event.ticket_price <= 0:
+    effective_ticket_price = _resolve_event_ticket_price(event)
+    if effective_ticket_price is None or effective_ticket_price <= 0:
         raise HTTPException(status_code=400, detail="Table packages are unavailable: the event has no ticket price configured.")
     if event.table_allocation_percent is None:
         raise HTTPException(status_code=400, detail="Table packages are unavailable: the organizer has not configured the table allocation percentage for this event.")
 
-    ticket_price_c = _cents(event.ticket_price)
+    ticket_price_c = _cents(effective_ticket_price)
     ticket_total_c = ticket_price_c * guest_count
     allocation_c = int((Decimal(ticket_price_c) * Decimal(str(event.table_allocation_percent)) / Decimal(100)).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
     package_c = _cents(package.price)
@@ -278,6 +338,9 @@ def _serialize_order(o, include_tickets: bool = False, db=None):
             "id": o.event.id if o.event else None,
             "title": o.event.title if o.event else None,
             "start_date": o.event.start_date.isoformat() if o.event and o.event.start_date else None,
+            "end_date": o.event.end_date.isoformat() if o.event and o.event.end_date else None,
+            "flyer_image": o.event.flyer_image if o.event else None,
+            "city": (o.event.city.value if hasattr(o.event.city, "value") else o.event.city) if o.event else None,
         },
         "business": {
             "id": o.business.id if o.business else None,
@@ -315,8 +378,10 @@ def _serialize_order(o, include_tickets: bool = False, db=None):
         base["tickets"] = [{
             "id": t.id,
             "ticket_number": t.ticket_number,
+            "qr_token": t.qr_token,
             "qr_code": t.qr_code,
             "is_used": t.is_used,
+            "status": t.status,
         } for t in tickets]
     return base
     
@@ -336,12 +401,13 @@ def update_table_package(
     total_tables: Optional[int] = Form(None),
     display_order: Optional[int] = Form(None),
     is_active: Optional[bool] = Form(None),
+    image: Optional[UploadFile] = File(None),
     drink_menu_image: Optional[UploadFile] = File(None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """Update a table package"""
-    check_table_access(current_user, db)
+    check_table_access(current_user, db, required_permission="events")
     
     is_admin = current_user.role in [UserRole.ADMIN, UserRole.SUPER_ADMIN, "admin", "super_admin"] or getattr(current_user, "is_superuser", False)
     
@@ -373,12 +439,24 @@ def update_table_package(
     if max_people is not None:
         package.max_people = max_people
     if total_tables is not None:
-        package.total_tables = total_tables
+        if total_tables < 1:
+            raise HTTPException(status_code=400, detail="total_tables must be at least 1")
+        package.total_tables = int(total_tables)
     if display_order is not None:
         package.display_order = display_order
     if is_active is not None:
         package.is_active = is_active
     
+    if image:
+        try:
+            package.image_url = save_upload_securely(
+                image, "table_orders",
+                allowed_extensions=SAFE_IMAGE_EXTENSIONS,
+                prefix=f"table_pkg_{current_user.id}",
+            )
+        except UploadValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
     # Handle drink menu image upload
     if drink_menu_image:
         try:
@@ -393,7 +471,11 @@ def update_table_package(
     db.commit()
     db.refresh(package)
     
-    return {"message": "Table package updated", "package_id": package.id}
+    return {
+        "message": "Table package updated",
+        "package_id": package.id,
+        "total_tables": package.total_tables,
+    }
 
 
 @router.delete("/business/packages/{package_id}")
@@ -403,7 +485,7 @@ def delete_table_package(
     db: Session = Depends(get_db)
 ):
     """Delete a table package"""
-    check_table_access(current_user, db)
+    check_table_access(current_user, db, required_permission="events")
     
     is_admin = current_user.role in [UserRole.ADMIN, UserRole.SUPER_ADMIN, "admin", "super_admin"] or getattr(current_user, "is_superuser", False)
     
@@ -446,7 +528,7 @@ def get_business_table_orders(
     db: Session = Depends(get_db)
 ):
     """Get all table orders for business"""
-    check_table_access(current_user, db)
+    check_table_access(current_user, db, required_permission="ordersApproval")
     
     is_admin = current_user.role in [UserRole.ADMIN, UserRole.SUPER_ADMIN, "admin", "super_admin"] or getattr(current_user, "is_superuser", False)
     query = db.query(TableOrder)
@@ -485,7 +567,7 @@ def export_business_table_orders_pdf(
     from utils.table_orders_pdf import generate_table_orders_pdf
     import re
 
-    check_table_access(current_user, db)
+    check_table_access(current_user, db, required_permission="ordersApproval")
 
     is_admin = current_user.role in [UserRole.ADMIN, UserRole.SUPER_ADMIN, "admin", "super_admin"] or getattr(current_user, "is_superuser", False)
     query = db.query(TableOrder)
@@ -557,14 +639,13 @@ def approve_table_order(
     db: Session = Depends(get_db)
 ):
     """Approve a table order"""
-    check_table_access(current_user, db)
-    
-    order = db.query(TableOrder).filter(
-        and_(
-            TableOrder.id == order_id,
-            TableOrder.business_id == current_user.id
-        )
-    ).first()
+    check_table_access(current_user, db, required_permission="ordersApproval")
+    is_admin = current_user.role in [UserRole.ADMIN, UserRole.SUPER_ADMIN, "admin", "super_admin"] or getattr(current_user, "is_superuser", False)
+
+    order_q = db.query(TableOrder).filter(TableOrder.id == order_id)
+    if not is_admin:
+        order_q = order_q.filter(TableOrder.business_id == current_user.id)
+    order = order_q.with_for_update().first()
     
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
@@ -572,12 +653,16 @@ def approve_table_order(
     if order.status != TableOrderStatus.PENDING:
         raise HTTPException(status_code=400, detail="Order is not pending")
     
+    # Lock package row to prevent concurrent overbooking
+    package = db.query(TablePackage).filter(TablePackage.id == order.table_package_id).with_for_update().first()
+    if not package:
+        raise HTTPException(status_code=404, detail="Table package not found")
+
     # Capacity re-check before approval
     approved_count = db.query(func.count(TableOrder.id)).filter(
         TableOrder.table_package_id == order.table_package_id,
         TableOrder.status == TableOrderStatus.APPROVED
     ).scalar()
-    package = order.table_package
     if approved_count >= (package.total_tables or 1):
         raise HTTPException(status_code=400, detail="This package is fully booked")
     
@@ -636,14 +721,13 @@ def reject_table_order(
     db: Session = Depends(get_db)
 ):
     """Reject a table order"""
-    check_table_access(current_user, db)
-    
-    order = db.query(TableOrder).filter(
-        and_(
-            TableOrder.id == order_id,
-            TableOrder.business_id == current_user.id
-        )
-    ).first()
+    check_table_access(current_user, db, required_permission="ordersApproval")
+    is_admin = current_user.role in [UserRole.ADMIN, UserRole.SUPER_ADMIN, "admin", "super_admin"] or getattr(current_user, "is_superuser", False)
+
+    order_q = db.query(TableOrder).filter(TableOrder.id == order_id)
+    if not is_admin:
+        order_q = order_q.filter(TableOrder.business_id == current_user.id)
+    order = order_q.with_for_update().first()
     
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
@@ -785,17 +869,22 @@ def book_table(
             raise HTTPException(status_code=400, detail="Invalid drink_selections format (expected JSON array)")
 
         remaining_c = fin["allowance_cents"]
+        use_default_drinks = bool(getattr(event, "use_default_drinks", True)) if event else True
         for sel in raw_selections:
-            item = db.query(DrinkItem).filter(
-                and_(
-                    DrinkItem.id == sel.get("item_id"),
-                    DrinkItem.is_active == True,
+            item_filters = [
+                DrinkItem.id == sel.get("item_id"),
+                DrinkItem.is_active == True,
+            ]
+            if use_default_drinks:
+                item_filters.append(
                     or_(
                         DrinkItem.event_id == package.event_id,
                         and_(DrinkItem.event_id.is_(None), DrinkItem.business_id == package.business_id),
-                    ),
+                    )
                 )
-            ).first()
+            else:
+                item_filters.append(DrinkItem.event_id == package.event_id)
+            item = db.query(DrinkItem).filter(and_(*item_filters)).first()
             if not item:
                 raise HTTPException(status_code=400, detail=f"Drink item {sel.get('item_id')} is not available for this event")
 
@@ -841,44 +930,53 @@ def book_table(
                     "payment_preference": "contact_me",
                 }
 
-    # Process payment screenshot if provided (optional)
-    file_bytes = None
+    # Process payment screenshot safely (required for paid packages)
     proof_hash = None
     screenshot_url = ""
 
+    if float(package.price or 0) > 0 and not (payment_screenshot and getattr(payment_screenshot, 'filename', None)):
+        raise HTTPException(status_code=400, detail="Payment screenshot proof is required to book a paid table package.")
+
     if payment_screenshot and getattr(payment_screenshot, 'filename', None):
         try:
-            file_bytes = payment_screenshot.file.read()
+            screenshot_url, proof_hash = save_upload_with_hash(
+                payment_screenshot,
+                "table_orders",
+                allowed_extensions=SAFE_IMAGE_EXTENSIONS,
+                max_bytes=10 * 1024 * 1024,
+                prefix=f"table_payment_{package_id}_{current_user.id}",
+                require_image_magic=True,
+            )
+        except UploadValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+        saved_path = os.path.join(get_upload_dir("table_orders"), os.path.basename(screenshot_url))
+        try:
+            with open(saved_path, "rb") as saved_f:
+                file_bytes = saved_f.read()
         except Exception:
             file_bytes = None
 
-        if file_bytes:
-            proof_hash = hashlib.sha256(file_bytes).hexdigest()
-            
-            # 1. Payment Reference Duplicate Check and OCR Extraction
-            if not payment_reference:
-                detected_ref = extract_payment_reference(file_bytes)
-                if detected_ref:
-                    payment_reference = detected_ref
-                    print(f"[OCR] Automatically detected reference: {payment_reference}")
+        if file_bytes and not payment_reference:
+            detected_ref = extract_payment_reference(file_bytes)
+            if detected_ref:
+                payment_reference = detected_ref
+                print(f"[OCR] Automatically detected reference: {payment_reference}")
 
-            # 2. Payment Proof Hash Duplicate Detection (Anti-Fraud)
-            from models import TicketOrder, Order, Subscription, ProductOrder
-            exists_in_tables = db.query(TableOrder).filter(TableOrder.payment_proof_hash == proof_hash).first()
-            if exists_in_tables:
-                raise HTTPException(status_code=400, detail="This payment screenshot has already been used for table booking.")
-                 
-            for model in [TicketOrder, Order, Subscription, ProductOrder]:
-                item_exists = db.query(model).filter(getattr(model, "payment_proof_hash") == proof_hash).first()
-                if item_exists:
-                    raise HTTPException(status_code=400, detail="This payment screenshot has already been used in another order.")
+        # Payment Proof Hash Duplicate Detection (Anti-Fraud)
+        from models import TicketOrder, Order, Subscription, ProductOrder
+        exists_in_tables = db.query(TableOrder).filter(TableOrder.payment_proof_hash == proof_hash).first()
+        if exists_in_tables:
+            if os.path.exists(saved_path):
+                os.remove(saved_path)
+            raise HTTPException(status_code=400, detail="This payment screenshot has already been used for table booking.")
 
-            upload_dir = get_upload_dir("table_orders")
-            filename = f"table_payment_{package_id}_{current_user.id}_{uuid.uuid4().hex[:8]}.png"
-            filepath = os.path.join(upload_dir, filename)
-            with open(filepath, "wb") as f:
-                f.write(file_bytes)
-            screenshot_url = f"/static/uploads/table_orders/{filename}"
+        for model in [TicketOrder, Order, Subscription, ProductOrder]:
+            item_exists = db.query(model).filter(getattr(model, "payment_proof_hash") == proof_hash).first()
+            if item_exists:
+                if os.path.exists(saved_path):
+                    os.remove(saved_path)
+                raise HTTPException(status_code=400, detail="This payment screenshot has already been used in another order.")
 
     if payment_reference:
         existing_ref = db.query(TableOrder).filter(

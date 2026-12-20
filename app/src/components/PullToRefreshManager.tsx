@@ -191,7 +191,7 @@ const PullToRefreshManager = () => {
         className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border shadow-lg backdrop-blur-md text-xs font-semibold ${
           ready
             ? 'bg-[#d3da0c] text-black border-[#d3da0c]'
-            : 'bg-white/95 dark:bg-[#111111]/95 text-[#020b00] dark:text-white border-black/10 dark:border-white/15'
+            : 'bg-white/95 dark:bg-[#0D160D]/95 text-[#020b00] dark:text-white border-black/10 dark:border-white/15'
         }`}
       >
         {refreshing ? (

@@ -128,7 +128,7 @@ const Food = () => {
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder={t('food.searchPlaceholder')}
-                                className="w-full pl-12 pr-4 py-3 bg-neutral-100 dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/40 focus:border-[#020b00] dark:focus:border-[#d3da0c] focus:outline-none transition-colors"
+                                className="w-full pl-12 pr-4 py-3 bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/40 focus:border-[#020b00] dark:focus:border-[#d3da0c] focus:outline-none transition-colors"
                             />
                         </div>
 
@@ -136,7 +136,7 @@ const Food = () => {
                         <div className="relative">
                             <button
                                 onClick={() => setIsCityDropdownOpen(!isCityDropdownOpen)}
-                                className="flex items-center gap-2 px-4 py-3 bg-neutral-100 dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white hover:border-black/20 dark:hover:border-white/20 transition-colors min-w-[min(100%,10rem)]"
+                                className="flex items-center gap-2 px-4 py-3 bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-xl text-[#020b00] dark:text-white hover:border-black/20 dark:hover:border-white/20 transition-colors min-w-[min(100%,10rem)]"
                             >
                                 <MapPin className="w-4 h-4 text-gray-700 dark:text-[#d3da0c]" />
                                 <span className="flex-1 text-left">{getCityDisplayName(selectedCity)}</span>
@@ -149,7 +149,7 @@ const Food = () => {
                                     initial={{ opacity: 0, y: -10 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: -10 }}
-                                    className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-xl overflow-hidden z-50 max-h-64 overflow-y-auto shadow-xl"
+                                    className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-xl overflow-hidden z-50 max-h-64 overflow-y-auto shadow-xl"
                                 >
                                     {availableCities.length === 1 ? (
                                         <div className="px-4 py-3 text-gray-500 dark:text-white/50 text-sm">
@@ -281,7 +281,7 @@ const Food = () => {
                                 >
                                     <Link
                                         to={spot.link}
-                                        className="group bg-white dark:bg-[#111111] rounded-2xl overflow-hidden border border-black/8 dark:border-white/5 hover:border-[#020b00]/30 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-all block h-full shadow-sm dark:shadow-none"
+                                        className="group bg-white dark:bg-[#0D160D] rounded-2xl overflow-hidden border border-black/8 dark:border-white/5 hover:border-[#020b00]/30 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-all block h-full shadow-sm dark:shadow-none"
                                     >
                                         {card}
                                     </Link>
@@ -292,7 +292,7 @@ const Food = () => {
                                     initial={{ opacity: 0, y: 20 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ delay: index * 0.05 }}
-                                    className="group bg-white dark:bg-[#111111] rounded-2xl overflow-hidden border border-black/8 dark:border-white/5 hover:border-[#020b00]/30 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-all shadow-sm dark:shadow-none"
+                                    className="group bg-white dark:bg-[#0D160D] rounded-2xl overflow-hidden border border-black/8 dark:border-white/5 hover:border-[#020b00]/30 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 transition-all shadow-sm dark:shadow-none"
                                 >
                                     {card}
                                 </motion.div>

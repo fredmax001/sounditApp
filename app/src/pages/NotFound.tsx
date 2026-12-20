@@ -33,7 +33,7 @@ export default function NotFound() {
 
   return (
     <PageContainer className="flex items-center justify-center p-6">
-      <div className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-8 md:p-12 max-w-lg w-full text-center">
+      <div className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-8 md:p-12 max-w-lg w-full text-center">
         <h1 className="text-6xl font-bold text-[#233818] dark:text-[#d3da0c] mb-4">404</h1>
         <h2 className="text-2xl font-bold text-[#020b00] dark:text-white mb-3">
           {t('notFound.title', 'Page Not Found')}

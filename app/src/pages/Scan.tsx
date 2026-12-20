@@ -310,7 +310,7 @@ const ScanPage = () => {
             <motion.div
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}
-              className="bg-white dark:bg-[#111111] rounded-2xl p-6 w-full max-w-sm border border-black/10 dark:border-white/5 shadow-xl dark:shadow-none"
+              className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 w-full max-w-sm border border-black/10 dark:border-white/5 shadow-xl dark:shadow-none"
             >
               {scanResult.success ? (
                 <>
@@ -418,7 +418,7 @@ const ScanPage = () => {
             <>
               {/* Event Selector for Staff */}
               {isStaffUser && staffEvents.length > 0 && (
-                <div className="bg-white dark:bg-[#111111] border-b border-black/10 dark:border-white/10 px-4 py-3">
+                <div className="bg-white dark:bg-[#0D160D] border-b border-black/10 dark:border-white/10 px-4 py-3">
                   <label className="block text-gray-500 text-xs mb-1.5">{t('scan.selectEvent') || 'Select Event'}</label>
                   <div className="relative">
                     <select
@@ -426,9 +426,9 @@ const ScanPage = () => {
                       onChange={(e) => setSelectedEventId(e.target.value ? Number(e.target.value) : null)}
                       className="w-full pl-3 pr-10 py-2.5 bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-lg text-[#020b00] dark:text-white text-sm appearance-none focus:border-[#d3da0c] focus:outline-none"
                     >
-                      <option value="" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('scan.allEvents') || 'All Events'}</option>
+                      <option value="" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('scan.allEvents') || 'All Events'}</option>
                       {staffEvents.map(event => (
-                        <option key={event.id} value={event.id} className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">
+                        <option key={event.id} value={event.id} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">
                           {event.title}, {event.city || ''}
                         </option>
                       ))}

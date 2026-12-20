@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { Calendar, MapPin, Clock, Users, ArrowLeft, ArrowRight, Share2, Heart, X, ShoppingCart, Check, Upload, Ticket, MessageCircle, Copy, Eye, EyeOff, Mail, Lock, UserPlus, LogIn, Store, AlertCircle, Smartphone, Camera, ExternalLink, Images, Download, Cloud } from 'lucide-react';
+import { Calendar, MapPin, Clock, Users, ArrowLeft, ArrowRight, Share2, Heart, X, ShoppingCart, Check, Upload, Ticket, MessageCircle, Copy, Eye, EyeOff, Mail, Lock, UserPlus, LogIn, Store, AlertCircle, Smartphone, Camera, ExternalLink, Images, Download, Cloud, QrCode } from 'lucide-react';
 import MobileQrPayment from '@/components/MobileQrPayment';
+import EventShareQrCardModal from '@/components/EventShareQrCardModal';
 import { toast } from 'sonner';
 import { useEventStore } from '@/store/eventStore';
 import { useAuthStore } from '@/store/authStore';
@@ -27,6 +28,7 @@ export default function EventDetail() {
   const { currentEvent, fetchEventById, isLoading, events } = useEventStore();
   const [isLiked, setIsLiked] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [isQrCardOpen, setIsQrCardOpen] = useState(false);
 
   // Ticket order flow
   const [showOrderModal, setShowOrderModal] = useState(false);
@@ -51,7 +53,9 @@ export default function EventDetail() {
   const [buyerConfirmed, setBuyerConfirmed] = useState(false);
   const [payReturnPrompt, setPayReturnPrompt] = useState(false);
   const [resumePrompt, setResumePrompt] = useState(false);
+  const [showMapModal, setShowMapModal] = useState(false);
   const leftForPaymentAt = useRef<number | null>(null);
+  const authOriginRef = useRef<'buy' | 'order'>('buy');
 
   // Persist a lightweight payment session so a buyer whose browser tab was
   // killed while paying in WeChat/Alipay can resume instead of starting over.
@@ -341,6 +345,7 @@ export default function EventDetail() {
     setScreenshotError(false);
     const token = localStorage.getItem('auth-token') || localStorage.getItem('token');
     if (!token) {
+      authOriginRef.current = 'order';
       setPendingAction('ticket');
       setShowAuthModal(true);
       return;
@@ -432,6 +437,7 @@ export default function EventDetail() {
       return;
     }
     if (!profile) {
+      authOriginRef.current = 'buy';
       setPendingAction('ticket');
       setShowAuthModal(true);
       return;
@@ -554,6 +560,15 @@ export default function EventDetail() {
             <Heart className={`w-5 h-5 ${isLiked ? 'fill-current' : ''}`} />
           </button>
           <button
+            type="button"
+            onClick={() => setIsQrCardOpen(true)}
+            aria-label={t('organizer.createEvent.downloadQrCard', 'Download QR Card')}
+            title={t('organizer.createEvent.downloadQrCard', 'Download QR Card')}
+            className="w-10 h-10 rounded-full bg-black/45 border border-white/15 text-white backdrop-blur-md flex items-center justify-center transition-all active:scale-90"
+          >
+            <QrCode className="w-5 h-5" />
+          </button>
+          <button
             onClick={async () => {
               Analytics.trackEvent("event_shared", "social", { event_id: id });
               const shareItem: NativeShareItem = {
@@ -624,13 +639,12 @@ export default function EventDetail() {
                 </div>
               </div>
 
-              {/* Venue & Location card (mobile): full-width with natural CJK/English wrapping */}
+              {/* Venue & Location card (mobile): full-width with cross-platform Map sheet */}
               {mapQuery ? (
-                <a
-                  href={`https://maps.apple.com/?q=${mapQuery}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="md:hidden flex items-start gap-3 p-3.5 mb-6 w-full min-w-0 bg-neutral-50 dark:bg-[#0D160D] rounded-xl border border-black/8 dark:border-[#D4E600]/[0.14] active:border-[#d3da0c]/40 transition-colors"
+                <button
+                  type="button"
+                  onClick={() => setShowMapModal(true)}
+                  className="md:hidden text-left flex items-start gap-3 p-3.5 mb-6 w-full min-w-0 bg-neutral-50 dark:bg-[#0D160D] rounded-xl border border-black/8 dark:border-[#D4E600]/[0.14] active:border-[#d3da0c]/40 transition-colors"
                 >
                   <div className="w-10 h-10 rounded-lg bg-[#d3da0c]/15 flex items-center justify-center shrink-0 mt-0.5">
                     <MapPin className="w-5 h-5 text-[#020b00] dark:text-[#d3da0c]" />
@@ -649,7 +663,7 @@ export default function EventDetail() {
                   <span className="self-center px-2.5 py-1 rounded-lg bg-[#d3da0c]/15 text-[#020b00] dark:text-[#d3da0c] text-xs font-semibold shrink-0">
                     {t('eventDetail.openMap', 'Map')}
                   </span>
-                </a>
+                </button>
               ) : (
                 <div className="md:hidden flex items-start gap-3 p-3.5 mb-6 w-full min-w-0 bg-neutral-50 dark:bg-[#0D160D] rounded-xl border border-black/8 dark:border-[#D4E600]/[0.14]">
                   <div className="w-10 h-10 rounded-lg bg-[#d3da0c]/15 flex items-center justify-center shrink-0 mt-0.5">
@@ -1166,7 +1180,7 @@ export default function EventDetail() {
           <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-[#D4E600]/[0.14] shadow-2xl text-[#020b00] dark:text-white">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('eventDetail.selectQuantity')}</h3>
-              <button onClick={() => { setShowQuantityModal(false); setQuantity(1); }} className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg"><X className="w-5 h-5 text-gray-500 dark:text-white" /></button>
+              <button onClick={() => setShowQuantityModal(false)} className="p-2 hover:bg-black/5 dark:hover:bg-white/10 rounded-lg"><X className="w-5 h-5 text-gray-500 dark:text-white" /></button>
             </div>
             {/* Tier info */}
             {selectedTierId && currentEvent?.ticket_tiers?.length > 0 && (
@@ -1487,20 +1501,30 @@ export default function EventDetail() {
                 )}
               </div>
 
-              {/* Name only needed when we could not resolve it from the profile */}
-              {!profile && (
-                <div>
-                  <label className="text-gray-700 dark:text-[#D4DDD4] text-sm block mb-2 font-medium">{t('eventDetail.yourName')} *</label>
-                  <input
-                    type="text"
-                    value={payerName}
-                    onChange={(e) => setPayerName(e.target.value)}
-                    className="w-full bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl px-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
-                    placeholder={t('eventDetail.enterYourName') || 'Your name'}
-                    required
-                  />
-                </div>
-              )}
+              <div>
+                <label className="text-gray-700 dark:text-[#D4DDD4] text-sm block mb-2 font-medium">{t('eventDetail.yourName')} *</label>
+                <input
+                  type="text"
+                  value={payerName}
+                  onChange={(e) => setPayerName(e.target.value)}
+                  className="w-full bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl px-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
+                  placeholder={t('eventDetail.enterYourName') || 'Name on WeChat / Alipay account'}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="text-gray-700 dark:text-[#D4DDD4] text-sm block mb-2 font-medium">
+                  {t('eventDetail.paymentReferenceOptional', 'Transaction / Reference ID (optional)')}
+                </label>
+                <input
+                  type="text"
+                  value={paymentReference}
+                  onChange={(e) => setPaymentReference(e.target.value)}
+                  className="w-full bg-neutral-50 dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.14] rounded-xl px-4 py-3 text-[#020b00] dark:text-white focus:border-[#020b00] dark:focus:border-[#d3da0c] outline-none"
+                  placeholder={t('eventDetail.paymentReferencePlaceholder', 'Last 4 digits or transfer ID')}
+                />
+              </div>
 
               <div>
                 <label className="text-gray-700 dark:text-[#D4DDD4] text-sm block mb-2 font-medium">{t('eventDetail.notesOptional')}</label>
@@ -1524,6 +1548,15 @@ export default function EventDetail() {
         </div>
         );
       })()}
+
+      {/* Event Shareable QR Card Modal */}
+      {currentEvent && (
+        <EventShareQrCardModal
+          isOpen={isQrCardOpen}
+          onClose={() => setIsQrCardOpen(false)}
+          event={currentEvent}
+        />
+      )}
 
       {/* Universal Share Modal */}
       {isShareModalOpen && currentEvent && (
@@ -1592,6 +1625,72 @@ export default function EventDetail() {
       )}
 
       {/* Auth Modal - Login / Register inline */}
+      {showMapModal && mapQuery && (
+        <div className="fixed inset-0 bg-black/75 dark:bg-[rgba(6,13,6,0.82)] backdrop-blur-sm flex items-end sm:items-center justify-center z-[85] p-3 sm:p-4">
+          <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-5 max-w-sm w-full border border-black/10 dark:border-[#D4E600]/[0.16] shadow-2xl text-[#060D06] dark:text-white space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold">{t('eventDetail.openInMaps', 'Open Venue Location')}</h3>
+              <button
+                type="button"
+                onClick={() => setShowMapModal(false)}
+                className="w-8 h-8 rounded-full bg-black/5 dark:bg-[#142014] flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[#4A554A] dark:text-[#9AA89A] break-words">
+              {[venuePrimary, venueSecondary].filter(Boolean).join(' • ')}
+            </p>
+            <div className="space-y-2">
+              <a
+                href={`https://uri.amap.com/search?keyword=${mapQuery}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setShowMapModal(false)}
+                className="w-full h-11 rounded-xl bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] font-bold text-sm flex items-center justify-center gap-2"
+              >
+                <MapPin className="w-4 h-4" />
+                {t('eventDetail.amapOption', 'Amap / 高德地图')}
+              </a>
+              <a
+                href={`https://api.map.baidu.com/geocoder?address=${mapQuery}&output=html&src=webapp.soundit`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setShowMapModal(false)}
+                className="w-full h-11 rounded-xl bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/20 text-[#060D06] dark:text-white font-semibold text-sm flex items-center justify-center gap-2"
+              >
+                <ExternalLink className="w-4 h-4" />
+                {t('eventDetail.baiduMapsOption', 'Baidu Maps / 百度地图')}
+              </a>
+              <a
+                href={`https://maps.apple.com/?q=${mapQuery}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setShowMapModal(false)}
+                className="w-full h-11 rounded-xl bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/20 text-[#060D06] dark:text-white font-semibold text-sm flex items-center justify-center gap-2"
+              >
+                <ExternalLink className="w-4 h-4" />
+                {t('eventDetail.appleMapsOption', 'Apple Maps')}
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  const fullAddress = [venuePrimary, venueSecondary].filter(Boolean).join(', ');
+                  navigator.clipboard?.writeText(fullAddress);
+                  toast.success(t('eventDetail.addressCopied', 'Venue address copied'));
+                  setShowMapModal(false);
+                }}
+                className="w-full h-11 rounded-xl bg-[#EBF0DC] dark:bg-[#142014] text-[#233818] dark:text-[#D4E600] font-semibold text-sm flex items-center justify-center gap-2"
+              >
+                <Copy className="w-4 h-4" />
+                {t('eventDetail.copyAddress', 'Copy Address')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Auth Modal - Login / Register inline */}
       {showAuthModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[80] p-4">
           <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-md w-full border border-black/10 dark:border-[#D4E600]/[0.14] max-h-[90dvh] overflow-y-auto shadow-2xl text-[#020b00] dark:text-white">
@@ -1631,7 +1730,11 @@ export default function EventDetail() {
                   setAuthEmail('');
                   setAuthPassword('');
                   if (pendingAction === 'ticket') {
-                    setShowQrModal(true);
+                    if (authOriginRef.current === 'order') {
+                      setShowOrderModal(true);
+                    } else {
+                      setShowQuantityModal(true);
+                    }
                   }
                   setPendingAction(null);
                 } catch (err) {
@@ -1715,7 +1818,11 @@ export default function EventDetail() {
                   setAuthFirstName('');
                   setAuthLastName('');
                   if (pendingAction === 'ticket') {
-                    setShowQrModal(true);
+                    if (authOriginRef.current === 'order') {
+                      setShowOrderModal(true);
+                    } else {
+                      setShowQuantityModal(true);
+                    }
                   }
                   setPendingAction(null);
                 } catch (err) {

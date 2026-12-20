@@ -387,8 +387,8 @@ const Followers = () => {
                         onClick={() => { setActiveTab('following'); setCategoryFilter('all'); }}
                         className={`p-4 rounded-2xl border text-left transition-all ${
                             activeTab === 'following'
-                                ? 'bg-white dark:bg-[#111111] border-[#020b00] dark:border-[#d3da0c] shadow-sm'
-                                : 'bg-white/80 dark:bg-[#111111]/70 border-black/5 dark:border-white/5 hover:border-black/15 dark:hover:border-white/15'
+                                ? 'bg-white dark:bg-[#0D160D] border-[#020b00] dark:border-[#d3da0c] shadow-sm'
+                                : 'bg-white/80 dark:bg-[#0D160D]/70 border-black/5 dark:border-white/5 hover:border-black/15 dark:hover:border-white/15'
                         }`}
                     >
                         <div className="flex items-center justify-between">
@@ -405,8 +405,8 @@ const Followers = () => {
                         onClick={() => { setActiveTab('followers'); setCategoryFilter('all'); }}
                         className={`p-4 rounded-2xl border text-left transition-all ${
                             activeTab === 'followers'
-                                ? 'bg-white dark:bg-[#111111] border-[#020b00] dark:border-[#d3da0c] shadow-sm'
-                                : 'bg-white/80 dark:bg-[#111111]/70 border-black/5 dark:border-white/5 hover:border-black/15 dark:hover:border-white/15'
+                                ? 'bg-white dark:bg-[#0D160D] border-[#020b00] dark:border-[#d3da0c] shadow-sm'
+                                : 'bg-white/80 dark:bg-[#0D160D]/70 border-black/5 dark:border-white/5 hover:border-black/15 dark:hover:border-white/15'
                         }`}
                     >
                         <div className="flex items-center justify-between">
@@ -423,8 +423,8 @@ const Followers = () => {
                         onClick={() => { setActiveTab('discover'); setCategoryFilter('all'); }}
                         className={`p-4 rounded-2xl border text-left transition-all ${
                             activeTab === 'discover'
-                                ? 'bg-white dark:bg-[#111111] border-[#020b00] dark:border-[#d3da0c] shadow-sm'
-                                : 'bg-white/80 dark:bg-[#111111]/70 border-black/5 dark:border-white/5 hover:border-black/15 dark:hover:border-white/15'
+                                ? 'bg-white dark:bg-[#0D160D] border-[#020b00] dark:border-[#d3da0c] shadow-sm'
+                                : 'bg-white/80 dark:bg-[#0D160D]/70 border-black/5 dark:border-white/5 hover:border-black/15 dark:hover:border-white/15'
                         }`}
                     >
                         <div className="flex items-center justify-between">
@@ -437,7 +437,7 @@ const Followers = () => {
                         <p className="text-[0.6875rem] text-gray-400 mt-0.5">{t('user.followers.recommendedCreators', 'Recommended creators')}</p>
                     </button>
 
-                    <div className="p-4 rounded-2xl border bg-white/80 dark:bg-[#111111]/70 border-black/5 dark:border-white/5">
+                    <div className="p-4 rounded-2xl border bg-white/80 dark:bg-[#0D160D]/70 border-black/5 dark:border-white/5">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('user.followers.totalReach', 'Total Reach')}</span>
                         </div>
@@ -456,7 +456,7 @@ const Followers = () => {
                             className={`px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all shrink-0 ${
                                 activeTab === 'following'
                                     ? 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black shadow-xs'
-                                    : 'bg-white dark:bg-[#111111] text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white border border-black/5 dark:border-white/5'
+                                    : 'bg-white dark:bg-[#0D160D] text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white border border-black/5 dark:border-white/5'
                             }`}
                         >
                             <span>{t('user.followers.followingLabel', 'Following')}</span>
@@ -474,7 +474,7 @@ const Followers = () => {
                             className={`px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all shrink-0 ${
                                 activeTab === 'followers'
                                     ? 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black shadow-xs'
-                                    : 'bg-white dark:bg-[#111111] text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white border border-black/5 dark:border-white/5'
+                                    : 'bg-white dark:bg-[#0D160D] text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white border border-black/5 dark:border-white/5'
                             }`}
                         >
                             <span>{t('user.followers.followersLabel', 'Followers')}</span>
@@ -492,7 +492,7 @@ const Followers = () => {
                             className={`px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all shrink-0 ${
                                 activeTab === 'discover'
                                     ? 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black shadow-xs'
-                                    : 'bg-white dark:bg-[#111111] text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white border border-black/5 dark:border-white/5'
+                                    : 'bg-white dark:bg-[#0D160D] text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white border border-black/5 dark:border-white/5'
                             }`}
                         >
                             <Compass className="w-3.5 h-3.5" />
@@ -532,7 +532,7 @@ const Followers = () => {
 
                 {/* Loading State */}
                 {isLoading && (
-                    <div className="text-center py-20 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl shadow-xs">
+                    <div className="text-center py-20 bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl shadow-xs">
                         <div className="w-10 h-10 mx-auto mb-3 border-2 border-[#020b00] dark:border-[#d3da0c] border-t-transparent rounded-full animate-spin" />
                         <p className="text-gray-500 text-sm">{t('user.followers.loadingConnections', 'Loading connections...')}</p>
                     </div>
@@ -558,7 +558,7 @@ const Followers = () => {
                                         animate={{ opacity: 1, scale: 1 }}
                                         exit={{ opacity: 0, scale: 0.9 }}
                                         transition={{ duration: 0.2 }}
-                                        className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:border-black/20 dark:hover:border-white/20 transition-all shadow-xs"
+                                        className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 flex flex-col justify-between hover:border-black/20 dark:hover:border-white/20 transition-all shadow-xs"
                                     >
                                         <div className="flex items-start gap-3.5">
                                             {/* Avatar */}
@@ -679,7 +679,7 @@ const Followers = () => {
 
                 {/* Empty State with Search query */}
                 {!isLoading && filteredItems.length === 0 && searchQuery && (
-                    <div className="text-center py-16 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-6">
+                    <div className="text-center py-16 bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-6">
                         <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-neutral-100 dark:bg-white/5 flex items-center justify-center">
                             <Search className="w-6 h-6 text-gray-400" />
                         </div>
@@ -698,7 +698,7 @@ const Followers = () => {
 
                 {/* Empty State without Search query */}
                 {!isLoading && filteredItems.length === 0 && !searchQuery && (
-                    <div className="text-center py-20 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-8 max-w-lg mx-auto">
+                    <div className="text-center py-20 bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-8 max-w-lg mx-auto">
                         {(activeTab === 'followers' || activeTab === 'following') && (
                             <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#d3da0c]/15 flex items-center justify-center text-[#d3da0c]">
                                 {activeTab === 'followers' ? (

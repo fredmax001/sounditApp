@@ -317,7 +317,7 @@ const Favorites = () => {
           {isLoading && (
             <div className={viewMode === 'grid' ? 'grid grid-cols-2 gap-4' : 'space-y-3'}>
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 overflow-hidden animate-pulse">
+                <div key={i} className="bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 overflow-hidden animate-pulse">
                   <div className={viewMode === 'grid' ? 'h-36 bg-black/5 dark:bg-white/5' : 'hidden'} />
                   <div className="p-4 space-y-2">
                     <div className="h-4 bg-black/5 dark:bg-white/5 rounded w-3/4" />
@@ -344,7 +344,7 @@ const Favorites = () => {
           {/* Empty states */}
           {showEmpty && (
             <div className="text-center py-20 px-6">
-              <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-neutral-100 dark:bg-[#111111] border border-black/8 dark:border-white/10 flex items-center justify-center">
+              <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-neutral-100 dark:bg-[#0D160D] border border-black/8 dark:border-white/10 flex items-center justify-center">
                 <Heart className="w-10 h-10 text-[#020b00] dark:text-[#d3da0c]" />
               </div>
               <h3 className="text-xl font-bold text-[#020b00] dark:text-white mb-2">
@@ -372,7 +372,7 @@ const Favorites = () => {
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(index * 0.05, 0.3) }}
-                  className="group relative bg-white dark:bg-[#111111] rounded-2xl overflow-hidden border border-black/8 dark:border-white/5 hover:border-black/20 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none transition-all"
+                  className="group relative bg-white dark:bg-[#0D160D] rounded-2xl overflow-hidden border border-black/8 dark:border-white/5 hover:border-black/20 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none transition-all"
                 >
                   <Link to={itemLink(item)} className="block">
                     <div className="aspect-[4/5] overflow-hidden relative bg-black/5 dark:bg-white/5">
@@ -452,7 +452,7 @@ const Favorites = () => {
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(index * 0.04, 0.3) }}
-                  className="flex items-center gap-3 bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 p-3 shadow-xs dark:shadow-none"
+                  className="flex items-center gap-3 bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 p-3 shadow-xs dark:shadow-none"
                 >
                   <Link to={itemLink(item)} className="shrink-0">
                     <div className="w-16 h-16 rounded-xl overflow-hidden bg-black/5 dark:bg-white/5 flex items-center justify-center">
@@ -499,7 +499,7 @@ const Favorites = () => {
 
       {/* Remove confirmation bottom sheet */}
       <Sheet open={!!pendingRemove} onOpenChange={open => { if (!open) setPendingRemove(null); }}>
-        <SheetContent side="bottom" className="bg-white dark:bg-[#111111] border-t border-black/10 dark:border-white/10 rounded-t-3xl px-5 pt-4 pb-8 z-[60] text-[#020b00] dark:text-white">
+        <SheetContent side="bottom" className="bg-white dark:bg-[#0D160D] border-t border-black/10 dark:border-white/10 rounded-t-3xl px-5 pt-4 pb-8 z-[60] text-[#020b00] dark:text-white">
           <div className="mx-auto w-10 h-1 rounded-full bg-black/20 dark:bg-white/20 mb-4" />
           <SheetHeader className="mb-4">
             <SheetTitle className="text-lg font-bold text-[#020b00] dark:text-white text-left">

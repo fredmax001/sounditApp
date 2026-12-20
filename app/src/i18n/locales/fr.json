@@ -1650,7 +1650,9 @@
       "unlockRevenueDesc": "Entrez le mot de passe de votre compte pour afficher les revenus totaux.",
       "enterPasswordPlaceholder": "Entrez le mot de passe",
       "verifying": "Vérification...",
-      "unlockButton": "Ouvrir"
+      "unlockButton": "Ouvrir",
+      "pendingTableBookingsTitle": "{{count}} réservation de table en attente",
+      "reviewTableBookingsCta": "Examiner et approuver"
     },
     "ticketOrders": {
       "addGuestTicket": "Ajouter un billet invité",
@@ -1713,7 +1715,13 @@
       "badgeUsed": "UTILISÉ",
       "badgeActive": "ACTIF",
       "ticketQrNumberAlt": "Numéro QR du billet{{number}}",
-      "noQr": "Pas de code QR"
+      "noQr": "Pas de code QR",
+      "ticketOrdersTab": "Billets",
+      "tableBookingsTab": "Tables VIP",
+      "tableOrdersSubtitle": "Vérifiez la preuve de paiement et approuvez ou refusez les réservations de tables VIP.",
+      "managePackages": "Gérer les forfaits",
+      "noTableOrdersFound": "Aucune réservation de table",
+      "noTableOrdersHint": "Les réservations de tables VIP correspondant à vos filtres apparaîtront ici."
     },
     "profile": {
       "businessProfileUpdated": "Profil d'entreprise mis à jour",
@@ -1996,10 +2004,10 @@
       "deletePackageConfirm": "Êtes-vous sûr de vouloir supprimer ce package ?",
       "packageDeleted": "Paquet supprimé",
       "failedToDeletePackage": "Échec de la suppression du package",
-      "orderApproved": "Commande approuvée",
+      "orderApproved": "Réservation de table approuvée",
       "failedToApproveOrder": "Échec de l'approbation de la commande",
       "rejectionReasonPrompt": "Entrez le motif du refus :",
-      "orderRejected": "Commande rejetée",
+      "orderRejected": "Réservation de table refusée",
       "failedToRejectOrder": "Échec du rejet de la commande",
       "title": "Réservations de tables",
       "subtitle": "Gérer les forfaits et les réservations de tables VIP",
@@ -2062,7 +2070,14 @@
       "upgradePaymentPaidOnline": "Payé en ligne",
       "upgradePaymentAtVenue": "Sur place",
       "upgradePaymentWaived": "Renoncé",
-      "noQrAvailable": "Aucun QR disponible"
+      "noQrAvailable": "Aucun QR disponible",
+      "tablesRemainingOfTotal": "{{remaining}} / {{total}} tables",
+      "pendingBookingsBannerTitle": "{{count}} réservation de table en attente d'approbation",
+      "pendingBookingsBannerSubtitle": "Vérifiez le justificatif et approuvez ou refusez dans l'onglet Réservations.",
+      "reviewBookingsCta": "Voir les réservations",
+      "failedToApprove": "Échec de l'approbation de la réservation",
+      "rejectReasonPrompt": "Motif du refus :",
+      "failedToReject": "Échec du refus de la réservation"
     },
     "followers": {
       "failedToLoadFollowers": "Échec du chargement des abonnés",
@@ -2180,7 +2195,11 @@
       "addPhotosNow": "Ajouter des photos maintenant",
       "photoOfTotal": "Photo {{current}} sur {{total}}",
       "previewAlt": "Aperçu",
-      "mediaManagerFooter": "Sound It Gestionnaire de médias"
+      "mediaManagerFooter": "Sound It Gestionnaire de médias",
+      "tapToUploadPhotos": "Appuyez pour importer des photos",
+      "dropMultiplePhotos": "Déposez plusieurs photos ici",
+      "uploadFormatsLimit": "JPG, PNG ou WebP • {{count}} / 24 utilisées",
+      "selectPhotosBtn": "Sélectionner des photos"
     },
     "finance": {
       "workspace": "Espace de travail financier",
@@ -2687,7 +2706,15 @@
       "discardEventDesc": "Tout ce que vous avez entré sur cette page sera perdu.",
       "keepEditing": "Continuer à éditer",
       "discard": "Jeter",
-      "cloudAlbumEditHint": "Les participants peuvent ouvrir ce lien cloud directement depuis la page de l'événement et la page des récapitulatifs pour afficher et télécharger des photos."
+      "cloudAlbumEditHint": "Les participants peuvent ouvrir ce lien cloud directement depuis la page de l'événement et la page des récapitulatifs pour afficher et télécharger des photos.",
+      "qrCardTitle": "Carte QR partageable de l’événement",
+      "generatingCard": "Génération de la carte 1080×1440...",
+      "downloadQrCard": "Télécharger la carte QR",
+      "shareCard": "Partager la carte",
+      "qrCardDownloaded": "Carte QR de l’événement prête",
+      "qrCardSavedPhotos": "Carte QR enregistrée dans Photos",
+      "wechatLongPressCard": "Appuyez longuement sur la carte pour enregistrer ou partager",
+      "qrCardError": "Impossible de générer l’aperçu de la carte QR"
     },
     "eventPromoters": {
       "title": "Gestion des Promoteurs",
@@ -2836,7 +2863,8 @@
       "publishEventNow": "Publier l'événement maintenant",
       "eventQrAlt": "QR d'événement",
       "linkCopied": "Lien copié",
-      "copyEventLink": "Copier le lien de l'événement"
+      "copyEventLink": "Copier le lien de l'événement",
+      "qrCardBtn": "Carte QR"
     },
     "broadcast": {
       "modalTitle": "Annonce de diffusion",
@@ -3493,7 +3521,17 @@
       "uploadProofBtn": "Importer capture",
       "uploadProofTitle": "Importer la capture de paiement",
       "uploadProofSubtitle": "Importez votre capture de paiement WeChat Pay ou Alipay pour la commande #{{id}} afin que l’organisateur puisse approuver votre billet.",
-      "submitProofBtn": "Envoyer la preuve"
+      "submitProofBtn": "Envoyer la preuve",
+      "applyForRefund": "Demander un remboursement",
+      "refundPolicy": "Politique de remboursement",
+      "paymentUnderReview": "Preuve de paiement en cours de vérification",
+      "refundOrganizerDirectDesc": "Les remboursements sont gérés directement par l’organisateur. Consultez sa politique et contactez-le ci-dessous.",
+      "refundPolicyTitle": "Politique de remboursement de l’événement",
+      "contactOrganizerDirect": "Contacter directement l’organisateur",
+      "copiedOrganizerContact": "Copié dans le presse-papiers",
+      "tableDetails": "Table et boissons",
+      "tableUnderReviewTitle": "Réservation en cours d'examen",
+      "viewTablePassAndDrinks": "Voir le pass table VIP et les boissons"
     },
     "favorites": {
       "failedToLoadFavorites": "Échec du chargement des favoris",
@@ -7657,7 +7695,16 @@
     "tierEarlyBird": "Lève-tôt",
     "tierVip": "VIP",
     "tierDoor": "À la porte",
-    "tierGeneral": "Admission générale"
+    "tierGeneral": "Admission générale",
+    "paymentReferenceOptional": "N° de transaction / référence (facultatif)",
+    "paymentReferencePlaceholder": "4 derniers chiffres ou ID de virement",
+    "openInMaps": "Ouvrir l’emplacement du lieu",
+    "amapOption": "Amap / Gaode",
+    "baiduMapsOption": "Baidu Maps",
+    "appleMapsOption": "Plans Apple",
+    "copyAddress": "Copier l’adresse",
+    "addressCopied": "Adresse du lieu copiée",
+    "clickToUploadScreenshot": "Cliquez pour importer la capture de paiement"
   },
   "contact": {
     "facebook": "Facebook",
@@ -8270,7 +8317,13 @@
     "upgradeRequest": "Demande de surclassement",
     "used": "Utilisé",
     "iPaid": "J'ai effectué le paiement",
-    "mixersIncluded": "{{count}} mixeurs inclus"
+    "mixersIncluded": "{{count}} mixeurs inclus",
+    "useDefaultMenuTitle": "Utiliser la carte des boissons par défaut",
+    "useDefaultMenuOnDesc": "Les boissons de la carte principale et par défaut sont affichées avec les articles propres à l’événement.",
+    "useDefaultMenuOffDesc": "Masquée pour cet événement — seules les boissons spécifiques ci-dessous seront visibles.",
+    "defaultDrinksEnabledToast": "Carte des boissons par défaut activée pour cet événement",
+    "defaultDrinksDisabledToast": "Carte des boissons par défaut désactivée pour cet événement",
+    "inheritedMasterDisabled": "Carte principale (désactivée pour cet événement)"
   },
   "roles": {
     "business": "Entreprise",

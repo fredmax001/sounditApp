@@ -109,10 +109,10 @@ export default function Vendors() {
                   value={selectedCity || 'all'}
                   onChange={(e) => setSelectedCity(e.target.value)}
                   aria-label="Filter vendors by city"
-                  className="bg-neutral-100 dark:bg-[#141414] border border-black/10 dark:border-white/10 rounded-xl px-3 py-2.5 text-[#020b00] dark:text-white text-sm font-medium focus:outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]/50 cursor-pointer"
+                  className="bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-xl px-3 py-2.5 text-[#020b00] dark:text-white text-sm font-medium focus:outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]/50 cursor-pointer"
                 >
                   {chinaCities.map((c) => (
-                    <option key={c.id} value={c.id} className="bg-white dark:bg-[#141414] text-[#020b00] dark:text-white">
+                    <option key={c.id} value={c.id} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">
                       {c.name}
                     </option>
                   ))}

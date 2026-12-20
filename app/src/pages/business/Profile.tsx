@@ -328,7 +328,7 @@ const Profile = () => {
       </div>
 
       {/* Profile Header Card */}
-      <div className="bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none overflow-hidden">
+      <div className="bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none overflow-hidden">
         {/* Cover Image */}
         <div className="h-48 relative overflow-hidden bg-gradient-to-r from-[#d3da0c]/20 via-transparent to-[#d3da0c]/10">
           {(profile?.background_url || profile?.banner_url) ? (
@@ -367,7 +367,7 @@ const Profile = () => {
           {/* Avatar */}
           <div className="absolute -top-16 left-8">
             <div
-              className="w-32 h-32 rounded-2xl bg-[#d3da0c] flex items-center justify-center text-4xl font-bold text-black border-4 border-white dark:border-[#111111] bg-cover bg-center overflow-hidden shadow-md"
+              className="w-32 h-32 rounded-2xl bg-[#d3da0c] flex items-center justify-center text-4xl font-bold text-black border-4 border-white dark:border-[#0D160D] bg-cover bg-center overflow-hidden shadow-md"
               style={profile?.avatar_url ? { backgroundImage: `url(${profile.avatar_url})` } : {}}
             >
               {!profile?.avatar_url && (profileData.businessName ? profileData.businessName.charAt(0).toUpperCase() : '?')}
@@ -453,7 +453,7 @@ const Profile = () => {
       {/* Social Links & Details */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Contact Info */}
-        <div className="bg-white dark:bg-[#111111] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
+        <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
           <h4 className="text-lg font-semibold text-[#020b00] dark:text-white mb-4 flex items-center gap-2">
             <Store className="w-5 h-5 text-[#d3da0c]" />
             {t('business.profile.businessDetails')}
@@ -490,7 +490,7 @@ const Profile = () => {
                 >
                   <option value="">{t('business.profile.selectCity')}</option>
                   {chinaCities.filter(c => c.id !== 'all').map((city) => (
-                    <option key={city.id} value={city.id} className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">
+                    <option key={city.id} value={city.id} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">
                       {city.name}
                     </option>
                   ))}
@@ -521,7 +521,7 @@ const Profile = () => {
         </div>
 
         {/* Social Media */}
-        <div className="bg-white dark:bg-[#111111] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
+        <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
           <h4 className="text-lg font-semibold text-[#020b00] dark:text-white mb-4">{t('business.profile.socialMedia')}</h4>
           <div className="space-y-4">
             <div className="flex items-center gap-3">
@@ -571,7 +571,7 @@ const Profile = () => {
       </div>
 
       {/* Cloud Photo Album & External Link */}
-      <div className="bg-white dark:bg-[#111111] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
+      <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
         <div className="flex items-center justify-between mb-2">
           <h4 className="text-lg font-semibold text-[#020b00] dark:text-white flex items-center gap-2">
             <Cloud className="w-5 h-5 text-[#d3da0c]" />
@@ -615,7 +615,7 @@ const Profile = () => {
       </div>
 
       {/* Photo Gallery */}
-      <div className="bg-white dark:bg-[#111111] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
+      <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h4 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('business.profile.eventPhotos', 'Event Photos')}</h4>
@@ -684,7 +684,7 @@ const Profile = () => {
       </div>
 
       {/* Logout Section */}
-      <div className="bg-white dark:bg-[#111111] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
+      <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
         <h4 className="text-[#020b00] dark:text-white font-bold text-lg mb-4">{t('nav.account') || 'Account'}</h4>
         <button
           onClick={() => {

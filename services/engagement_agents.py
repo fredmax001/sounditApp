@@ -1264,6 +1264,10 @@ def run_autonomous_agents_cycle(db: Session, agent_key: Optional[str] = None) ->
             elif key == "weekly_digest":
                 results[key] = run_weekly_digest_agent(db)
         except Exception as exc:
+            try:
+                db.rollback()
+            except Exception:
+                pass
             logger.exception(f"Engine '{key}' failed: {exc}")
             results[key] = {"agent": key, "status": "error", "error": str(exc)[:200]}
 

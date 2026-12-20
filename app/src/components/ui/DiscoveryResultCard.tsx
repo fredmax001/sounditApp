@@ -29,9 +29,7 @@ const DiscoveryResultCard = ({ user, subtitle, linkPath }: DiscoveryResultCardPr
   const resolvedLink = linkPath || (
     isArtist
       ? `/artists/${canonicalIdentifier || user.artist_id || user.id}`
-      : isVendor
-        ? `/vendors/${canonicalIdentifier || user.vendor_id || user.id}`
-        : `/profiles/${canonicalIdentifier || user.user_id || user.id}`
+      : `/profiles/${canonicalIdentifier || user.user_id || user.id}`
   );
 
   const followTargetUserId = user.user_id || (isArtist || isBusiness ? user.id : undefined);

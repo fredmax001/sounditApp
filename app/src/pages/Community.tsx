@@ -371,7 +371,7 @@ const Community = ({
         </AvatarFallback>
       </Avatar>
       <div className="flex-1">
-        <div className="bg-white dark:bg-[#141414] border border-black/5 dark:border-transparent rounded-2xl rounded-tl-none px-4 py-2 shadow-xs dark:shadow-none">
+        <div className="bg-white dark:bg-[#0D160D] border border-black/5 dark:border-transparent rounded-2xl rounded-tl-none px-4 py-2 shadow-xs dark:shadow-none">
           <div className="flex items-center justify-between">
             <p className="text-[#020b00] dark:text-white text-sm font-medium flex items-center gap-2">
               {comment.user.first_name} {comment.user.last_name}
@@ -661,7 +661,7 @@ const Community = ({
                         className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-2xl transition-all ${
                           active
                             ? 'bg-[#d3da0c] text-black font-extrabold shadow-[0_0_16px_rgba(211,218,12,0.3)]'
-                            : 'bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:border-black/20 dark:hover:border-white/20'
+                            : 'bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:border-black/20 dark:hover:border-white/20'
                         }`}
                       >
                         <Icon className="w-5 h-5" />
@@ -673,7 +673,7 @@ const Community = ({
 
                 {/* Unauthenticated Guest Inputs */}
                 {!isAuthenticated && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3 bg-neutral-50 dark:bg-[#11150E] p-3 rounded-2xl border border-black/10 dark:border-white/10">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3 bg-neutral-50 dark:bg-[#0D160D] p-3 rounded-2xl border border-black/10 dark:border-white/10">
                     <Input
                       value={guestName}
                       onChange={(e) => handleGuestNameChange(e.target.value)}
@@ -710,7 +710,7 @@ const Community = ({
                       <button
                         type="button"
                         onClick={() => setShowAudienceDropdown((prev) => !prev)}
-                        className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 dark:bg-[#11150E] border border-black/10 dark:border-white/15 text-xs font-semibold text-[#020b00] dark:text-gray-200 hover:border-[#020b00] dark:hover:border-[#d3da0c] transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/15 text-xs font-semibold text-[#020b00] dark:text-gray-200 hover:border-[#020b00] dark:hover:border-[#d3da0c] transition-colors"
                       >
                         <span>
                           {postAudience === 'for_you'
@@ -723,7 +723,7 @@ const Community = ({
                       </button>
 
                       {showAudienceDropdown && (
-                        <div className="absolute left-0 mt-1.5 w-36 bg-white dark:bg-[#11150E] border border-black/10 dark:border-white/15 rounded-xl shadow-2xl py-1 z-30">
+                        <div className="absolute left-0 mt-1.5 w-36 bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/15 rounded-xl shadow-2xl py-1 z-30">
                           {(
                             [
                               { id: 'for_you', label: 'For You' },
@@ -857,7 +857,7 @@ const Community = ({
                 {/* 4 Metadata Action Rows: Add Location | Tag Event | Tag People | Select Section */}
                 <div className="space-y-1.5 pt-2 border-t border-black/10 dark:border-white/10 shrink-0">
                   {/* Add Location */}
-                  <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
+                  <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setShowLocationRow((prev) => !prev)}
@@ -894,7 +894,7 @@ const Community = ({
                   </div>
 
                   {/* Tag Event */}
-                  <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
+                  <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setShowEventRow((prev) => !prev)}
@@ -917,9 +917,9 @@ const Community = ({
                           onChange={(e) => setNewPostEventId(e.target.value)}
                           className="w-full bg-white dark:bg-black/40 border border-black/10 dark:border-white/15 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]"
                         >
-                          <option value="" className="bg-white dark:bg-[#11150E]">No event selected</option>
+                          <option value="" className="bg-white dark:bg-[#0D160D]">No event selected</option>
                           {events.map((evt) => (
-                            <option key={evt.id} value={String(evt.id)} className="bg-white dark:bg-[#11150E]">
+                            <option key={evt.id} value={String(evt.id)} className="bg-white dark:bg-[#0D160D]">
                               {evt.title} ({evt.city})
                             </option>
                           ))}
@@ -929,7 +929,7 @@ const Community = ({
                   </div>
 
                   {/* Tag People */}
-                  <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
+                  <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setShowPeopleRow((prev) => !prev)}
@@ -966,7 +966,7 @@ const Community = ({
                   </div>
 
                   {/* Select Section (Optional) */}
-                  <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
+                  <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setShowSectionRow((prev) => !prev)}
@@ -989,9 +989,9 @@ const Community = ({
                           onChange={(e) => setNewPostSectionId(e.target.value)}
                           className="w-full bg-white dark:bg-black/40 border border-black/10 dark:border-white/15 rounded-xl px-3 py-2 text-xs text-[#020b00] dark:text-white outline-none focus:border-[#020b00] dark:focus:border-[#d3da0c]"
                         >
-                          <option value="" className="bg-white dark:bg-[#11150E]">General / All Community</option>
+                          <option value="" className="bg-white dark:bg-[#0D160D]">General / All Community</option>
                           {sections.map((sec) => (
-                            <option key={sec.id} value={String(sec.id)} className="bg-white dark:bg-[#11150E]">
+                            <option key={sec.id} value={String(sec.id)} className="bg-white dark:bg-[#0D160D]">
                               {sec.name}
                             </option>
                           ))}

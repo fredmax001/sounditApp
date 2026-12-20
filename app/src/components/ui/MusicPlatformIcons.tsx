@@ -171,5 +171,5 @@ export const getPlatformBrand = (keyOrUrl: string) => {
   if (str.includes('mixcloud')) return { name: 'Mixcloud', bg: 'bg-[#5000FF]', hex: '#5000FF' };
   if (str.includes('tidal')) return { name: 'Tidal', bg: 'bg-[#000000]', hex: '#000000' };
   if (str.includes('deezer')) return { name: 'Deezer', bg: 'bg-[#A238FF]', hex: '#A238FF' };
-  return { name: 'Music Link', bg: 'bg-[#141414]', hex: '#141414' };
+  return { name: 'Music Link', bg: 'bg-[#0D160D]', hex: '#0D160D' };
 };

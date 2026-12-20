@@ -72,28 +72,28 @@ const Followers = () => {
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-white dark:bg-[#111111] rounded-xl p-6 border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
+        <div className="bg-white dark:bg-[#0D160D] rounded-xl p-6 border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
           <div className="flex items-center gap-3 mb-2">
             <Heart className="w-5 h-5 text-[#FF2D8F]" />
             <span className="text-gray-600 dark:text-gray-400">{t('business.followers.totalFollowers')}</span>
           </div>
           <p className="text-3xl font-bold text-[#020b00] dark:text-white">{followers.length}</p>
         </div>
-        <div className="bg-white dark:bg-[#111111] rounded-xl p-6 border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
+        <div className="bg-white dark:bg-[#0D160D] rounded-xl p-6 border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
           <div className="flex items-center gap-3 mb-2">
             <TrendingUp className="w-5 h-5 text-green-600 dark:text-green-400" />
             <span className="text-gray-600 dark:text-gray-400">{t('business.followers.newThisMonth')}</span>
           </div>
           <p className="text-3xl font-bold text-[#020b00] dark:text-white">{thisMonth}</p>
         </div>
-        <div className="bg-white dark:bg-[#111111] rounded-xl p-6 border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
+        <div className="bg-white dark:bg-[#0D160D] rounded-xl p-6 border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
           <div className="flex items-center gap-3 mb-2">
             <Users className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
             <span className="text-gray-600 dark:text-gray-400">{t('business.followers.active')}</span>
           </div>
           <p className="text-3xl font-bold text-[#020b00] dark:text-white">{followers.length}</p>
         </div>
-        <div className="bg-white dark:bg-[#111111] rounded-xl p-6 border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
+        <div className="bg-white dark:bg-[#0D160D] rounded-xl p-6 border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
           <div className="flex items-center gap-3 mb-2">
             <Calendar className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             <span className="text-gray-600 dark:text-gray-400">{t('business.followers.avgEvents')}</span>
@@ -103,7 +103,7 @@ const Followers = () => {
       </div>
 
       {/* Followers List */}
-      <div className="bg-white dark:bg-[#111111] rounded-xl border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none overflow-hidden">
+      <div className="bg-white dark:bg-[#0D160D] rounded-xl border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none overflow-hidden">
         <div className="p-6 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-[#020b00] dark:text-white">{t('business.followers.recentFollowers')}</h3>
         </div>

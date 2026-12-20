@@ -139,7 +139,7 @@ export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProp
             className="fixed right-0 md:bottom-24 md:right-6 z-[95] w-full md:w-[26.25rem] h-[80dvh] md:h-[37.5rem] bg-[#F4F6F0] dark:bg-[#060D06] border border-black/10 dark:border-white/10 rounded-t-2xl md:rounded-2xl shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom,0px)] text-[#020b00] dark:text-white"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#111111]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#0D160D]">
               <div className="flex items-center gap-2">
                 <div>
                   <h3 className="text-[#020b00] dark:text-white font-semibold text-sm">SIA</h3>
@@ -342,7 +342,7 @@ export default function AssistantDrawer({ mode = 'public' }: AssistantDrawerProp
                   )}
 
                   {/* Input */}
-                  <div className="p-4 border-t border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#111111]">
+                  <div className="p-4 border-t border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-[#0D160D]">
                     <div className="flex items-end gap-2">
                       <textarea
                         value={input}

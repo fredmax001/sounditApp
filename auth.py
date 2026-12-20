@@ -220,6 +220,26 @@ async def get_current_user(
                 detail="Business user not found",
                 headers={"WWW-Authenticate": "Bearer"},
             )
+        if user.status != UserStatus.ACTIVE:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Business owner account is not active",
+            )
+        staff_token_tv = payload.get("tv", 0)
+        current_staff_tv = int(getattr(staff, "token_version", 0) or 0)
+        try:
+            if int(staff_token_tv) != current_staff_tv:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Staff session has been revoked. Please sign in again.",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+        except (ValueError, TypeError):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid authentication credentials",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
         # Attach staff info to user for downstream use
         biz_name = (
             (user.business_profile.business_name if user.business_profile and user.business_profile.business_name else None)

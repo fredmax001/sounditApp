@@ -318,7 +318,7 @@ const Scanner = () => {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-8 text-center shadow-xs dark:shadow-none"
+          className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-8 text-center shadow-xs dark:shadow-none"
         >
           <div className="w-20 h-20 bg-[#d3da0c]/10 rounded-full flex items-center justify-center mx-auto mb-6">
             <Smartphone className="w-10 h-10 text-[#d3da0c]" />
@@ -357,7 +357,7 @@ const Scanner = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-6 md:p-8 shadow-xs dark:shadow-none"
+          className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-6 md:p-8 shadow-xs dark:shadow-none"
         >
           <AnimatePresence mode="wait">
             {!scannedTicket ? (
@@ -553,7 +553,7 @@ const Scanner = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-6 md:p-8 shadow-xs dark:shadow-none"
+          className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-6 md:p-8 shadow-xs dark:shadow-none"
         >
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-semibold text-[#020b00] dark:text-white flex items-center gap-2">

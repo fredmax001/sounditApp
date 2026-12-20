@@ -632,6 +632,7 @@ def build_staff_session_payload(staff_obj, db: Session, response: Optional[Respo
         "sub": f"staff:{staff_obj.id}",
         "staff_id": staff_obj.id,
         "business_id": staff_obj.business_id,
+        "tv": int(getattr(staff_obj, "token_version", 0) or 0),
     })
     if response is not None:
         set_auth_cookies(response, access_token)
@@ -784,26 +785,8 @@ def login(
             detail="Account inactive. Please contact support."
         )
 
-    # If a standard USER account is an active Finance or Manager staff member for a business,
-    # log them into the Business Staff Workspace automatically.
-    if user.role == UserRole.USER:
-        from models import StaffMember
-        from sqlalchemy import func
-        linked_staff = db.query(StaffMember).filter(
-            StaffMember.status == "Active",
-            (
-                (StaffMember.user_id == user.id) |
-                (func.lower(StaffMember.email) == (user.email or "").lower())
-            )
-        ).order_by(StaffMember.id.desc()).all()
-        for st in linked_staff:
-            st_role = (st.role or "").strip().lower()
-            st_perms = st.permissions or {}
-            if st_role in ("finance", "manager") or st_perms.get("financials"):
-                return _login_as_staff_member(st)
-    
     # Two-factor authentication gate — users with TOTP enabled must complete
-    # a second step (POST /auth/2fa/login) before tokens are issued.
+    # a second step (POST /auth/2fa/login) before any session or staff switch.
     if user.totp_enabled and user.totp_secret:
         two_factor_token = create_access_token(
             data={"sub": str(user.id), "purpose": "2fa"},
@@ -813,6 +796,20 @@ def login(
             "requires_2fa": True,
             "two_factor_token": two_factor_token,
         }
+
+    # If a verified standard USER account is an active Finance or Manager staff member for a business,
+    # log them into the Business Staff Workspace automatically (strictly by verified user_id).
+    if user.role == UserRole.USER:
+        from models import StaffMember
+        linked_staff = db.query(StaffMember).filter(
+            StaffMember.status == "Active",
+            StaffMember.user_id == user.id,
+        ).order_by(StaffMember.id.desc()).all()
+        for st in linked_staff:
+            st_role = (st.role or "").strip().lower()
+            st_perms = st.permissions or {}
+            if st_role in ("finance", "manager") or st_perms.get("financials"):
+                return _login_as_staff_member(st)
     
     # Clear any outstanding password reset token on successful login
     if user.password_reset_token or user.password_reset_expires_at:
@@ -1265,6 +1262,12 @@ def update_me(
     if user_data.email is not None and str(user_data.email).strip():
         new_email = str(user_data.email).strip().lower()
         if new_email != (current_user.email or "").lower():
+            current_pw = getattr(user_data, "current_password", None)
+            if not current_user.password_hash or not current_pw or not verify_password(current_pw, current_user.password_hash):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Current password is required to change your email address",
+                )
             clash = db.query(User).filter(User.email.ilike(new_email), User.id != current_user.id).first()
             if clash:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email is already in use")
@@ -1383,21 +1386,37 @@ def google_login(
         }
         allowed_client_ids = {cid for cid in allowed_client_ids if cid}
 
-        if not used_access_token:
+        if used_access_token:
+            tokeninfo_resp = requests.get(
+                f"https://oauth2.googleapis.com/tokeninfo?access_token={data.token}",
+                timeout=10,
+            )
+            if tokeninfo_resp.status_code != 200:
+                _log_security(db, "failed_login", "error",
+                              endpoint="/auth/google/login", method="POST",
+                              details={"reason": "access_token_info_failed", "status_code": tokeninfo_resp.status_code})
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Invalid Google access token",
+                )
+            tokeninfo_data = tokeninfo_resp.json()
+            token_aud = str(tokeninfo_data.get("aud") or "")
+            token_azp = str(tokeninfo_data.get("azp") or "")
+        else:
             token_aud = str(google_data.get("aud") or "")
             token_azp = str(google_data.get("azp") or "")
 
-            # Security: verify the token was issued for our Google Cloud project (247782235504)
-            aud_ok = (token_aud in allowed_client_ids) or token_aud.startswith("247782235504-")
-            azp_ok = (token_azp in allowed_client_ids) or token_azp.startswith("247782235504-")
-            if not aud_ok and not azp_ok:
-                _log_security(db, "failed_login", "error",
-                              endpoint="/auth/google/login", method="POST",
-                              details={"reason": "invalid_audience", "aud": token_aud, "azp": token_azp})
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Invalid Google token audience"
-                )
+        # Security: verify the token was issued for our Google Cloud project (247782235504)
+        aud_ok = (token_aud in allowed_client_ids) or token_aud.startswith("247782235504-")
+        azp_ok = (token_azp in allowed_client_ids) or token_azp.startswith("247782235504-")
+        if not aud_ok and not azp_ok:
+            _log_security(db, "failed_login", "error",
+                          endpoint="/auth/google/login", method="POST",
+                          details={"reason": "invalid_audience", "aud": token_aud, "azp": token_azp, "used_access_token": used_access_token})
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid Google token audience"
+            )
 
         # Security: only trust verified emails
         email_verified = google_data.get("email_verified")

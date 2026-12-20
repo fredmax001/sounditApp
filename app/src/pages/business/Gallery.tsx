@@ -395,51 +395,51 @@ export default function BusinessGallery() {
   const totalAllPhotos = generalGallery.length + events.reduce((acc, evt) => acc + (evt.gallery_images?.length || 0), 0);
 
   return (
-    <div className="space-y-6 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
+    <div className="w-full max-w-full lg:max-w-6xl min-w-0 overflow-x-hidden box-border mx-auto space-y-5 p-4 sm:p-6 lg:p-8 pb-[calc(env(safe-area-inset-bottom,0px)+104px)] lg:pb-10">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#020b00] dark:text-white flex items-center gap-2.5">
-            <Images className="w-6 h-6 text-[#d3da0c]" />
-            <span>{t('business.gallery.title', 'Photo Gallery & Cloud Media')}</span>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full min-w-0">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#060D06] dark:text-white flex items-center gap-2.5 min-w-0">
+            <Images className="w-6 h-6 text-[#233818] dark:text-[#D4E600] shrink-0" />
+            <span className="min-w-0 break-words">{t('business.gallery.title', 'Photo Gallery & Cloud Media')}</span>
           </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
-            {t('business.gallery.subtitle', 'Upload photos and connect cloud drives directly to your general organizer profile or specific events without editing past events.')}
+          <p className="text-xs sm:text-sm text-[#4A554A] dark:text-[#9AA89A] mt-1 break-words min-w-0">
+            {t('business.gallery.subtitle', 'Upload photos and connect cloud drives directly to your general organizer profile or specific events.')}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="text-xs px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-gray-700 dark:text-gray-300 font-medium">
-            {t('business.gallery.totalMediaLabel', 'Total Media:')} <strong className="text-[#020b00] dark:text-[#d3da0c]">{totalAllPhotos}</strong> {t('business.gallery.photosUnit', 'photos')}
+        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+          <span className="text-xs px-3 py-1.5 rounded-xl bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/20 text-[#060D06] dark:text-[#D4DDD4] font-medium">
+            {t('business.gallery.totalMediaLabel', 'Total Media:')} <strong className="text-[#233818] dark:text-[#D4E600]">{totalAllPhotos}</strong> {t('business.gallery.photosUnit', 'photos')}
           </span>
         </div>
       </div>
 
       {/* Target Selector: General vs Specific Event */}
-      <div className="bg-white dark:bg-[#111111] rounded-2xl p-4 sm:p-5 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none space-y-3">
-        <div className="flex items-center justify-between">
-          <label className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+      <div className="w-full max-w-full min-w-0 box-border bg-white dark:bg-[#0D160D] rounded-2xl p-4 sm:p-5 border border-black/10 dark:border-[#D4E600]/[0.16] shadow-xs dark:shadow-none space-y-3 overflow-hidden">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <label className="text-xs font-bold uppercase tracking-wider text-[#233818] dark:text-[#9AA89A] truncate">
             {t('business.gallery.selectDestination', 'Select Destination to Manage')}
           </label>
-          <span className="text-xs text-gray-400">
+          <span className="text-xs text-[#4A554A] dark:text-[#9AA89A] shrink-0">
             {targetId === 'general'
               ? t('business.gallery.managingGeneralProfile', 'Managing General Profile')
               : t('business.gallery.managingEventNumber', 'Managing Event #{{id}}', { id: targetId })}
           </span>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+        <div className="w-full max-w-full min-w-0 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
           {/* General Profile Pill */}
           <button
             type="button"
             onClick={() => handleSelectTarget('general')}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-2 shrink-0 ${
               targetId === 'general'
-                ? 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black shadow-xs ring-2 ring-[#d3da0c]/20'
-                : 'bg-black/5 dark:bg-white/5 text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white border border-black/5 dark:border-white/5'
+                ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] shadow-xs'
+                : 'bg-[#F4F6F0] dark:bg-[#142014] text-[#060D06] dark:text-[#D4DDD4] border border-black/10 dark:border-[#D4E600]/[0.14]'
             }`}
           >
-            <Building2 className="w-3.5 h-3.5" />
+            <Building2 className="w-3.5 h-3.5 shrink-0" />
             <span>{t('business.gallery.generalProfileGallery', 'General Profile Gallery')}</span>
             <span className="text-[0.625rem] opacity-80">({generalGallery.length})</span>
           </button>
@@ -455,11 +455,11 @@ export default function BusinessGallery() {
                 onClick={() => handleSelectTarget(evt.id)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-2 shrink-0 ${
                   isSelected
-                    ? 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black shadow-xs ring-2 ring-[#d3da0c]/20'
-                    : 'bg-black/5 dark:bg-white/5 text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white border border-black/5 dark:border-white/5'
+                    ? 'bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] shadow-xs'
+                    : 'bg-[#F4F6F0] dark:bg-[#142014] text-[#060D06] dark:text-[#D4DDD4] border border-black/10 dark:border-[#D4E600]/[0.14]'
                 }`}
               >
-                <Calendar className="w-3.5 h-3.5" />
+                <Calendar className="w-3.5 h-3.5 shrink-0" />
                 <span className="max-w-[10rem] truncate">{evt.title}</span>
                 <span className="text-[0.625rem] opacity-80">({count})</span>
               </button>
@@ -469,38 +469,38 @@ export default function BusinessGallery() {
       </div>
 
       {/* Cloud Album & External Link Card */}
-      <div className="bg-white dark:bg-[#111111] rounded-2xl p-5 sm:p-6 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Cloud className="w-5 h-5 text-[#d3da0c]" />
-            <h3 className="text-base font-bold text-[#020b00] dark:text-white">
+      <div className="w-full max-w-full min-w-0 box-border bg-white dark:bg-[#0D160D] rounded-2xl p-4 sm:p-6 border border-black/10 dark:border-[#D4E600]/[0.16] shadow-xs dark:shadow-none space-y-3 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <Cloud className="w-5 h-5 text-[#233818] dark:text-[#D4E600] shrink-0" />
+            <h3 className="text-sm sm:text-base font-bold text-[#060D06] dark:text-white break-words min-w-0">
               {t('business.gallery.connectCloudTitle', 'Connect Google Cloud / Drive / External Album')}
             </h3>
           </div>
-          <span className="text-[0.6875rem] font-medium text-gray-500 dark:text-gray-400">
-            {t('business.gallery.forLabel', 'For:')} <span className="text-[#020b00] dark:text-white font-semibold">{currentTitle}</span>
+          <span className="text-[0.6875rem] font-medium text-[#4A554A] dark:text-[#9AA89A] max-w-full truncate">
+            {t('business.gallery.forLabel', 'For:')} <span className="text-[#060D06] dark:text-white font-semibold">{currentTitle}</span>
           </span>
         </div>
 
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          {t('business.gallery.connectCloudDesc', 'Paste your Google Cloud Storage bucket URL, Google Drive shared folder link, Baidu Netdisk, iCloud, or Dropbox album. Attendees can open this cloud album directly from your event and public profile to view and download full-resolution photos.')}
+        <p className="text-xs text-[#4A554A] dark:text-[#9AA89A] break-words min-w-0">
+          {t('business.gallery.connectCloudDesc', 'Paste your Google Cloud Storage bucket URL, Google Drive shared folder, or external album link for visitors to view and download full-resolution photos.')}
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-2 pt-1">
+        <div className="flex flex-col sm:flex-row gap-2.5 pt-1 w-full min-w-0">
           <input
             type="url"
             value={albumInput}
             onChange={(e) => setAlbumInput(e.target.value)}
-            placeholder={t('business.gallery.cloudUrlPlaceholder', 'https://drive.google.com/drive/folders/... or https://storage.googleapis.com/...')}
-            className="flex-1 bg-neutral-50 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-[#020b00] dark:text-white text-sm focus:outline-none focus:border-[#d3da0c]"
+            placeholder={t('business.gallery.cloudUrlPlaceholder', 'https://drive.google.com/drive/folders/...') || 'https://drive.google.com/drive/folders/...'}
+            className="w-full flex-1 min-w-0 box-border bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/[0.16] rounded-xl px-3.5 py-2.5 text-[#060D06] dark:text-white placeholder:text-[#4A554A]/70 dark:placeholder:text-[#9AA89A]/70 text-[16px] focus:outline-none focus:border-[#060D06] dark:focus:border-[#D4E600]"
           />
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
             {albumInput && (
               <a
                 href={albumInput.startsWith('http') ? albumInput : `https://${albumInput}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3.5 py-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-[#d3da0c] flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2.5 rounded-xl bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/20 text-xs font-semibold text-[#060D06] dark:text-[#D4DDD4] hover:opacity-90 flex items-center gap-1.5 transition-opacity"
                 title={t('business.gallery.testOpeningLink', 'Test opening link')}
               >
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -511,7 +511,7 @@ export default function BusinessGallery() {
               type="button"
               onClick={handleSaveAlbumUrl}
               disabled={isSavingAlbum}
-              className="px-4 py-2.5 rounded-xl bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black text-xs font-bold shadow-xs active:scale-95 transition-transform disabled:opacity-50 flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-xl bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] text-xs font-bold shadow-xs active:scale-95 transition-transform disabled:opacity-50 flex items-center gap-1.5"
             >
               {isSavingAlbum ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
               <span>{t('business.gallery.saveLink', 'Save Link')}</span>
@@ -520,27 +520,28 @@ export default function BusinessGallery() {
         </div>
       </div>
 
-      {/* Drag & Drop Upload Zone (Supports Multiple Images and Folders) */}
+      {/* Drag & Drop / Tap Upload Zone */}
       <div
         onDrop={handleDrop}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
-        className={`relative rounded-2xl border-2 border-dashed p-8 sm:p-10 text-center transition-all ${
+        className={`w-full max-w-full box-border rounded-[18px] border-[1.5px] border-dashed p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-all ${
           isDragging
-            ? 'border-[#d3da0c] bg-[#d3da0c]/10 scale-[1.01]'
-            : 'border-black/15 dark:border-white/10 bg-white dark:bg-[#111111] hover:border-[#d3da0c]/40'
+            ? 'border-[#D4E600] bg-[#D4E600]/10'
+            : 'border-[#233818]/45 dark:border-[#D4E600]/55 bg-white dark:bg-[#0D160D]'
         }`}
       >
-        <div className="max-w-md mx-auto flex flex-col items-center">
-          <div className="w-14 h-14 rounded-2xl bg-[#d3da0c]/10 flex items-center justify-center text-[#d3da0c] mb-3">
-            <Upload className="w-7 h-7" />
+        <div className="w-full max-w-md mx-auto flex flex-col items-center justify-center min-w-0">
+          <div className="w-12 h-12 rounded-2xl bg-[#EBF0DC] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/25 flex items-center justify-center text-[#233818] dark:text-[#D4E600] mb-3 shrink-0">
+            <Upload className="w-6 h-6" />
           </div>
 
-          <h3 className="text-base font-bold text-[#020b00] dark:text-white">
-            {t('business.gallery.dragDropTitle', 'Drag & Drop Photos or Entire Folder Here')}
+          <h3 className="text-base font-bold text-[#060D06] dark:text-white break-words">
+            <span className="lg:hidden">{t('business.gallery.tapToUploadPhotos', 'Tap to Upload Photos')}</span>
+            <span className="hidden lg:inline">{t('business.gallery.dropMultiplePhotos', 'Drop multiple photos here')}</span>
           </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-5">
-            {t('business.gallery.dragDropDesc', 'Drop multiple images or drop a photo folder from your computer. Supports JPG, PNG, WebP, GIF, and HEIC up to 20MB.')}
+          <p className="text-xs text-[#4A554A] dark:text-[#9AA89A] mt-1 mb-4 break-words">
+            {t('business.gallery.uploadFormatsLimit', 'JPG, PNG or WebP • {{count}} / 24 used', { count: currentPhotos.length })}
           </p>
 
           {/* Hidden Inputs */}
@@ -573,33 +574,33 @@ export default function BusinessGallery() {
               type="button"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black text-xs font-bold shadow-xs active:scale-95 transition-transform disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] text-xs font-bold shadow-xs active:scale-95 transition-transform disabled:opacity-50"
             >
-              <Upload className="w-4 h-4" />
-              <span>{t('business.gallery.chooseMultiplePhotos', 'Choose Multiple Photos')}</span>
+              <Upload className="w-4 h-4 shrink-0" />
+              <span>{t('business.gallery.selectPhotosBtn', 'Select Photos')}</span>
             </button>
 
             <button
               type="button"
               disabled={isUploading}
               onClick={() => folderInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-black/5 dark:bg-white/10 text-[#020b00] dark:text-white text-xs font-bold hover:bg-black/10 dark:hover:bg-white/15 active:scale-95 transition-all disabled:opacity-50"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/20 text-[#060D06] dark:text-white text-xs font-bold active:scale-95 transition-all disabled:opacity-50"
             >
-              <FolderUp className="w-4 h-4 text-[#d3da0c]" />
+              <FolderUp className="w-4 h-4 text-[#233818] dark:text-[#D4E600] shrink-0" />
               <span>{t('business.gallery.uploadFolder', 'Upload Folder')}</span>
             </button>
           </div>
 
           {/* Real-time upload progress */}
           {uploadProgress && (
-            <div className="w-full mt-5 p-3 rounded-xl bg-[#d3da0c]/10 border border-[#233818]/25 dark:border-[#D4E600]/30 text-xs text-[#020b00] dark:text-white text-left">
+            <div className="w-full mt-5 p-3 rounded-xl bg-[#EBF0DC] dark:bg-[#142014] border border-[#233818]/25 dark:border-[#D4E600]/30 text-xs text-[#060D06] dark:text-white text-left">
               <div className="flex items-center justify-between font-semibold mb-1">
                 <span>{t('business.gallery.uploadingProgress', 'Uploading photo {{current}} of {{total}}...', { current: uploadProgress.current, total: uploadProgress.total })}</span>
                 <span>{Math.round((uploadProgress.current / uploadProgress.total) * 100)}%</span>
               </div>
               <div className="w-full h-1.5 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#d3da0c] transition-all duration-200"
+                  className="h-full bg-[#060D06] dark:bg-[#D4E600] transition-all duration-200"
                   style={{ width: `${(uploadProgress.current / uploadProgress.total) * 100}%` }}
                 />
               </div>
@@ -609,11 +610,11 @@ export default function BusinessGallery() {
       </div>
 
       {/* Photos Grid Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-bold text-[#020b00] dark:text-white flex items-center gap-2">
-            <span>{t('business.gallery.sectionPhotosHeading', '{{title}} Photos', { title: currentTitle })}</span>
-            <span className="text-xs text-gray-500 dark:text-gray-400 font-normal">
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base sm:text-lg font-bold text-[#060D06] dark:text-white flex items-center gap-2 min-w-0 flex-wrap">
+            <span className="truncate">{t('business.gallery.sectionPhotosHeading', '{{title}} Photos', { title: currentTitle })}</span>
+            <span className="text-xs text-[#4A554A] dark:text-[#9AA89A] font-normal shrink-0">
               ({currentPhotos.length === 1
                 ? t('business.gallery.photoCountSingle', '{{count}} photo', { count: currentPhotos.length })
                 : t('business.gallery.photoCountPlural', '{{count}} photos', { count: currentPhotos.length })})
@@ -625,10 +626,10 @@ export default function BusinessGallery() {
           <button
             type="button"
             onClick={handleDownloadAll}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/10 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/20 text-xs font-semibold text-[#060D06] dark:text-[#D4DDD4] shrink-0"
             title={t('business.gallery.downloadAllTooltip', 'Download all photos in current view')}
           >
-            <Download className="w-3.5 h-3.5 text-[#d3da0c]" />
+            <Download className="w-3.5 h-3.5 text-[#233818] dark:text-[#D4E600]" />
             <span>{t('business.gallery.downloadAll', 'Download All')}</span>
           </button>
         )}
@@ -636,11 +637,11 @@ export default function BusinessGallery() {
 
       {/* Photos Grid */}
       {currentPhotos.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 w-full min-w-0">
           {currentPhotos.map((url, idx) => (
             <div
               key={`${url}-${idx}`}
-              className="group relative aspect-square rounded-2xl overflow-hidden bg-neutral-100 dark:bg-[#141414] border border-black/8 dark:border-white/5 shadow-xs"
+              className="group relative aspect-square rounded-2xl overflow-hidden bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/[0.14] shadow-xs"
             >
               <img
                 src={url}
@@ -690,7 +691,7 @@ export default function BusinessGallery() {
           ))}
         </div>
       ) : (
-        <div className="p-10 text-center rounded-2xl border border-dashed border-black/15 dark:border-white/10 bg-white dark:bg-[#111111]">
+        <div className="p-10 text-center rounded-2xl border border-dashed border-black/15 dark:border-[#D4E600]/25 bg-white dark:bg-[#0D160D]">
           <Images className="w-10 h-10 text-gray-400 mx-auto mb-2" />
           <h4 className="text-sm font-bold text-[#020b00] dark:text-white">{t('business.gallery.emptyTitle', 'No photos uploaded for this section yet')}</h4>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-4">
@@ -715,7 +716,7 @@ export default function BusinessGallery() {
         return (
           <div
             onClick={() => setPreviewIndex(null)}
-            className="fixed inset-0 bg-black/95 backdrop-blur-md flex flex-col justify-between z-[80] p-4 select-none"
+            className="fixed inset-0 bg-[#060D06]/95 backdrop-blur-md flex flex-col justify-between z-[130] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] select-none"
           >
             {/* Top Bar */}
             <div

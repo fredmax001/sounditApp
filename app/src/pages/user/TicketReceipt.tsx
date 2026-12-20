@@ -128,7 +128,7 @@ const TicketReceipt = () => {
         ) : (
           <>
             {/* Receipt card */}
-            <div id="receipt-print-area" className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl overflow-hidden mb-6 shadow-xs dark:shadow-none">
+            <div id="receipt-print-area" className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl overflow-hidden mb-6 shadow-xs dark:shadow-none">
               <div className="px-5 pt-5 pb-4 border-b border-black/8 dark:border-white/5 flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[#020b00] dark:text-[#d3da0c] text-[0.625rem] font-bold uppercase tracking-widest mb-1">Sound It</p>

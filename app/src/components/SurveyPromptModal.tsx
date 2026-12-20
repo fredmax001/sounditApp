@@ -131,7 +131,7 @@ const SurveyPromptModal = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ type: 'spring', damping: 24, stiffness: 280 }}
-            className="w-full max-w-md rounded-3xl bg-white dark:bg-[#111111] border border-black/10 dark:border-white/15 shadow-2xl overflow-hidden text-[#020b00] dark:text-white"
+            className="w-full max-w-md rounded-3xl bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/15 shadow-2xl overflow-hidden text-[#020b00] dark:text-white"
           >
             <div className="h-1.5 w-full bg-gradient-to-r from-[#d3da0c] via-[#bbc10b] to-[#FF2D8F]" />
             <div className="p-6">

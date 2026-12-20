@@ -259,7 +259,7 @@ export default function EntityDetailModal({
           initial={{ opacity: 0, y: 36 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 36 }}
-          className="bg-white dark:bg-[#111111] border-t sm:border border-black/10 dark:border-white/10 rounded-t-3xl sm:rounded-2xl w-full sm:max-w-2xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden"
+          className="bg-white dark:bg-[#0D160D] border-t sm:border border-black/10 dark:border-white/10 rounded-t-3xl sm:rounded-2xl w-full sm:max-w-2xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden"
         >
           {/* Mobile Drag Handle */}
           <div className="sm:hidden pt-2.5 pb-1 flex justify-center bg-neutral-50 dark:bg-white/5 shrink-0">

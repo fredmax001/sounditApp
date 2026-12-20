@@ -393,7 +393,7 @@ export default function PublicProfile() {
   return (
     <div className="min-h-dvh bg-[#F4F6F0] dark:bg-[#060D06] text-[#060D06] dark:text-white pb-[calc(env(safe-area-inset-bottom,0px)+96px)] transition-colors">
       {/* Header / Cover */}
-      <div className="relative h-48 md:h-64 overflow-hidden bg-neutral-100 dark:bg-[#141414]">
+      <div className="relative h-48 md:h-64 overflow-hidden bg-neutral-100 dark:bg-[#0D160D]">
         {profile.background_url ? (
           <img
             src={profile.background_url}
@@ -518,7 +518,7 @@ export default function PublicProfile() {
 
         {/* Description */}
         {(profile.bio || profile.organizer_profile?.description || profile.business_profile?.description || profile.vendor_profile?.description) && (
-          <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 mb-6 shadow-xs dark:shadow-none">
+          <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 mb-6 shadow-xs dark:shadow-none">
             <p className="text-gray-700 dark:text-gray-300 text-sm leading-relaxed whitespace-pre-line font-medium">
               {profile.bio ||
                 profile.organizer_profile?.description ||
@@ -542,12 +542,12 @@ export default function PublicProfile() {
         {/* Organizer / Artist Metrics */}
         {(profile.organizer_profile || profile.artist_profile) && (
           <div className="flex items-center gap-4 mb-6">
-            <div className="flex items-center gap-1.5 text-sm text-[#020b00] dark:text-gray-300 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 px-3 py-2 rounded-xl shadow-xs">
+            <div className="flex items-center gap-1.5 text-sm text-[#020b00] dark:text-gray-300 bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 px-3 py-2 rounded-xl shadow-xs">
               <Calendar className="w-4 h-4 text-[#020b00] dark:text-[#d3da0c]" />
               <span className="font-bold">{(role === 'organizer' ? events.length : profile.organizer_profile?.events_count) || profile.artist_profile?.events_count || 0} events</span>
             </div>
             {profile.artist_profile && (
-              <div className="flex items-center gap-1.5 text-sm text-[#020b00] dark:text-gray-300 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 px-3 py-2 rounded-xl shadow-xs">
+              <div className="flex items-center gap-1.5 text-sm text-[#020b00] dark:text-gray-300 bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 px-3 py-2 rounded-xl shadow-xs">
                 <Users className="w-4 h-4 text-gray-400" />
                 <span className="font-bold">{profile.artist_profile.followers_count || 0} followers</span>
               </div>
@@ -593,7 +593,7 @@ export default function PublicProfile() {
                     key={evt.id}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => navigate(`/events/${evt.slug || slugify(evt.title) || evt.id}`)}
-                    className="flex gap-3 p-3 bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl cursor-pointer hover:border-black/20 dark:hover:border-white/10 shadow-xs dark:shadow-none transition-all"
+                    className="flex gap-3 p-3 bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl cursor-pointer hover:border-black/20 dark:hover:border-white/10 shadow-xs dark:shadow-none transition-all"
                   >
                     <div className="w-16 h-16 rounded-xl overflow-hidden bg-neutral-100 dark:bg-[#1a1a1a] flex-shrink-0">
                       <img
@@ -772,7 +772,7 @@ export default function PublicProfile() {
                   <motion.div
                     key={`${item.url}-${idx}`}
                     whileTap={{ scale: 0.98 }}
-                    className="group relative aspect-square rounded-2xl overflow-hidden bg-neutral-100 dark:bg-[#141414] border border-black/8 dark:border-white/5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#d3da0c]"
+                    className="group relative aspect-square rounded-2xl overflow-hidden bg-neutral-100 dark:bg-[#0D160D] border border-black/8 dark:border-white/5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#d3da0c]"
                     onClick={() => setPreviewIndex(idx)}
                   >
                     <img

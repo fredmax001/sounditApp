@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
-import { Calendar, MapPin, Clock, X, Download, Share2, Check, Loader2, Ticket, Package, ChevronLeft, ChevronRight, ExternalLink, Star, CheckCircle2, Upload, AlertCircle } from 'lucide-react';
+import { Calendar, MapPin, Clock, X, Download, Share2, Check, Loader2, Ticket, Package, ChevronLeft, ChevronRight, ExternalLink, Star, CheckCircle2, Upload, AlertCircle, Copy, Mail, Phone, MessageCircle } from 'lucide-react';
 import MobilePageHeader from '@/components/MobilePageHeader';
 import { useTicketStore } from '@/store/ticketStore';
 import { toast } from 'sonner';
@@ -20,6 +20,10 @@ interface TicketOrder {
     flyer_image?: string;
     refund_policy?: string | null;
     refunds_allowed?: boolean;
+    organizer_name?: string | null;
+    organizer_wechat?: string | null;
+    organizer_email?: string | null;
+    organizer_phone?: string | null;
   };
   payment_amount: number;
   quantity?: number;
@@ -56,6 +60,39 @@ interface ProductOrder {
   created_at: string;
 }
 
+interface TableBookingItem {
+  id: number;
+  package: {
+    id: number | null;
+    name: string | null;
+    price: number | null;
+    included_items?: string[];
+  };
+  event: {
+    id: number | null;
+    title: string | null;
+    start_date: string | null;
+    end_date?: string | null;
+    flyer_image?: string | null;
+    city?: string | null;
+  };
+  guest_count: number;
+  payment_amount: number;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'used';
+  rejection_reason?: string | null;
+  ticket_code?: string | null;
+  ticket_qr?: string | null;
+  drink_allowance?: number | null;
+  tickets?: Array<{
+    id: number;
+    ticket_number: string;
+    qr_token?: string;
+    qr_code?: string;
+    is_used?: boolean;
+  }>;
+  created_at: string;
+}
+
 type TicketsTab = 'upcoming' | 'completed' | 'cancellation';
 
 const Tickets = () => {
@@ -74,6 +111,10 @@ const Tickets = () => {
   const [productOrders, setProductOrders] = useState<ProductOrder[]>([]);
   const [productOrdersLoading, setProductOrdersLoading] = useState(false);
   const [selectedProductOrder, setSelectedProductOrder] = useState<ProductOrder | null>(null);
+
+  const [tableBookings, setTableBookings] = useState<TableBookingItem[]>([]);
+  const [tableBookingsLoading, setTableBookingsLoading] = useState(false);
+  const [selectedTableBooking, setSelectedTableBooking] = useState<TableBookingItem | null>(null);
 
   // Individual tickets for a selected order (when quantity > 1)
   const [orderIndividualTickets, setOrderIndividualTickets] = useState<Array<{id: number; ticket_number: string; qr_token: string; qr_code: string}>>([]);
@@ -111,6 +152,7 @@ const Tickets = () => {
     fetchUserTickets();
     fetchTicketOrders();
     fetchProductOrders();
+    fetchTableBookings();
   }, [fetchUserTickets]);
 
   // Refresh when the buyer returns to this tab (e.g. organizer approved while away)
@@ -120,6 +162,7 @@ const Tickets = () => {
         fetchUserTickets();
         fetchTicketOrders();
         fetchProductOrders();
+        fetchTableBookings();
       }
     };
     document.addEventListener('visibilitychange', onVisible);
@@ -161,12 +204,33 @@ const Tickets = () => {
     }
   };
 
+  const fetchTableBookings = async () => {
+    const token = localStorage.getItem('auth-token') || localStorage.getItem('token');
+    if (!token) return;
+    setTableBookingsLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/tables/my-bookings`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setTableBookings(Array.isArray(data) ? data : []);
+      }
+    } catch {
+      // silent fail
+    } finally {
+      setTableBookingsLoading(false);
+    }
+  };
+
   const now = new Date();
-  const activeTickets = tickets.filter(t => {
+  const tableBookingIds = new Set(tableBookings.map((b) => b.id));
+  const standaloneTickets = tickets.filter((t: any) => !t.table_order_id || !tableBookingIds.has(Number(t.table_order_id)));
+  const activeTickets = standaloneTickets.filter(t => {
     const eventDate = t.event ? new Date(t.event.start_date) : null;
-    return !t.is_used && eventDate && eventDate > now;
+    return !t.is_used && (!eventDate || eventDate > now);
   });
-  const pastTickets = tickets.filter(t => {
+  const pastTickets = standaloneTickets.filter(t => {
     const eventDate = t.event ? new Date(t.event.start_date) : null;
     return t.is_used || (eventDate && eventDate <= now);
   });
@@ -182,17 +246,29 @@ const Tickets = () => {
   });
   const cancelledTicketOrders = ticketOrders.filter(o => o.status === 'cancelled' || o.status === 'rejected');
 
+  const isTablePast = (b: TableBookingItem) => {
+    const ticketsAllUsed = (b.tickets?.length || 0) > 0 && b.tickets!.every((tk) => tk.is_used);
+    if (ticketsAllUsed || b.status === 'used') return true;
+    const refStr = b.event?.end_date || b.event?.start_date;
+    if (!refStr) return false;
+    const endMs = b.event?.end_date ? new Date(refStr).getTime() : new Date(refStr).getTime() + 24 * 3600 * 1000;
+    return endMs <= now.getTime();
+  };
+  const upcomingTableBookings = tableBookings.filter(b => b.status === 'pending' || (b.status === 'approved' && !isTablePast(b)));
+  const completedTableBookings = tableBookings.filter(b => b.status === 'used' || (b.status === 'approved' && isTablePast(b)));
+  const cancelledTableBookings = tableBookings.filter(b => b.status === 'rejected' || b.status === 'cancelled');
+
   const activeProductOrders = productOrders.filter(o => o.status === 'pending' || o.status === 'approved');
   const usedProductOrders = productOrders.filter(o => o.status === 'used');
   const rejectedProductOrders = productOrders.filter(o => o.status === 'rejected');
 
-  const upcomingItems = [...activeTickets, ...activeTicketOrders, ...pendingTicketOrders, ...activeProductOrders];
-  const completedItems = [...pastTickets, ...pastTicketOrders, ...usedProductOrders];
-  const cancellationItems = [...cancelledTicketOrders, ...rejectedProductOrders];
+  const upcomingItems = [...upcomingTableBookings, ...activeTickets, ...activeTicketOrders, ...pendingTicketOrders, ...activeProductOrders];
+  const completedItems = [...completedTableBookings, ...pastTickets, ...pastTicketOrders, ...usedProductOrders];
+  const cancellationItems = [...cancelledTableBookings, ...cancelledTicketOrders, ...rejectedProductOrders];
 
   const currentItems = activeTab === 'upcoming' ? upcomingItems : activeTab === 'completed' ? completedItems : cancellationItems;
 
-  const handleShare = async (item: typeof tickets[0] | TicketOrder | ProductOrder) => {
+  const handleShare = async (item: typeof tickets[0] | TicketOrder | ProductOrder | TableBookingItem) => {
     const isProduct = isProductOrder(item);
     const isOrder = isTicketOrder(item);
     const eventId = isProduct ? null : (item as TicketOrder | typeof tickets[0]).event?.id;
@@ -312,6 +388,14 @@ const Tickets = () => {
     return 'active';
   };
 
+  const getTableBookingStatus = (booking: TableBookingItem) => {
+    if (booking.status === 'rejected') return 'rejected';
+    if (booking.status === 'pending') return 'pending';
+    if (booking.status === 'cancelled') return 'cancelled';
+    if (booking.status === 'used') return 'used';
+    return isTablePast(booking) ? 'expired' : 'active';
+  };
+
   const getProductOrderStatus = (order: ProductOrder) => {
     if (order.status === 'rejected') return 'rejected';
     if (order.status === 'pending') return 'pending';
@@ -322,19 +406,19 @@ const Tickets = () => {
   const getStatusDisplay = (status: string) => {
     switch (status) {
       case 'active':
-        return { text: t('user.tickets.statusActive'), class: 'bg-green-500/20 text-green-500' };
+        return { text: t('user.tickets.statusActive'), class: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-500/30' };
       case 'used':
-        return { text: t('user.tickets.statusUsed', 'Used'), class: 'bg-gray-500/20 text-gray-500' };
+        return { text: t('user.tickets.statusUsed', 'Used'), class: 'bg-black/5 dark:bg-white/10 text-gray-700 dark:text-gray-300' };
       case 'expired':
-        return { text: t('user.tickets.statusExpired'), class: 'bg-red-500/20 text-red-500' };
+        return { text: t('user.tickets.statusExpired'), class: 'bg-red-500/15 text-red-700 dark:text-red-400 border border-red-500/30' };
       case 'pending':
-        return { text: t('user.tickets.statusPendingApproval') || 'Pending Approval', class: 'bg-amber-500/20 text-amber-400' };
+        return { text: t('user.tickets.statusPendingApproval') || 'Pending Approval', class: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30' };
       case 'rejected':
-        return { text: t('user.tickets.statusRejected', 'Rejected'), class: 'bg-red-500/20 text-red-500' };
+        return { text: t('user.tickets.statusRejected', 'Rejected'), class: 'bg-red-500/15 text-red-700 dark:text-red-400 border border-red-500/30' };
       case 'cancelled':
-        return { text: t('user.tickets.statusCancelled', 'Cancelled'), class: 'bg-gray-500/20 text-gray-500' };
+        return { text: t('user.tickets.statusCancelled', 'Cancelled'), class: 'bg-black/5 dark:bg-white/10 text-gray-700 dark:text-gray-300' };
       default:
-        return { text: status, class: 'bg-gray-500/20 text-gray-500' };
+        return { text: status, class: 'bg-black/5 dark:bg-white/10 text-gray-700 dark:text-gray-300' };
     }
   };
 
@@ -358,11 +442,14 @@ const Tickets = () => {
     setLoadingOrderTickets(false);
   };
 
-  const isTicketOrder = (item: any): item is TicketOrder => 'ticket_code' in item;
+  const isTicketOrder = (item: any): item is TicketOrder => 'ticket_code' in item && !('package' in item);
   const isProductOrder = (item: any): item is ProductOrder => 'order_code' in item;
+  const isTableBooking = (item: any): item is TableBookingItem => 'package' in item && 'guest_count' in item;
 
-  const openItem = (item: typeof tickets[0] | TicketOrder | ProductOrder) => {
-    if (isProductOrder(item)) {
+  const openItem = (item: typeof tickets[0] | TicketOrder | ProductOrder | TableBookingItem) => {
+    if (isTableBooking(item)) {
+      setSelectedTableBooking(item);
+    } else if (isProductOrder(item)) {
       if (item.order_qr_code) setSelectedProductOrder(item);
     } else if (isTicketOrder(item)) {
       openOrderQr(item);
@@ -475,7 +562,7 @@ const Tickets = () => {
     }
   };
 
-  const isLoadingAll = isLoading || ordersLoading || productOrdersLoading;
+  const isLoadingAll = (isLoading || ordersLoading || productOrdersLoading || tableBookingsLoading) && upcomingItems.length === 0 && completedItems.length === 0 && cancellationItems.length === 0;
 
   const tabs: { id: TicketsTab; label: string; count: number }[] = [
     { id: 'upcoming', label: t('kit.tickets.upcoming'), count: upcomingItems.length },
@@ -525,7 +612,7 @@ const Tickets = () => {
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-[#111111] rounded-2xl p-8 text-center border border-[#d3da0c]/40 dark:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-sm dark:shadow-none mb-8"
+              className="bg-white dark:bg-[#0D160D] rounded-2xl p-8 text-center border border-[#d3da0c]/40 dark:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-sm dark:shadow-none mb-8"
             >
               <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center">
                 <Ticket className="w-7 h-7 text-[#233818] dark:text-[#d3da0c]" />
@@ -558,7 +645,7 @@ const Tickets = () => {
           {isLoadingAll && (
             <div className="space-y-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="flex gap-3 bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 p-3 animate-pulse shadow-xs">
+                <div key={i} className="flex gap-3 bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 p-3 animate-pulse shadow-xs">
                   <div className="w-20 h-20 rounded-xl bg-black/5 dark:bg-white/5 shrink-0" />
                   <div className="flex-1 space-y-2 py-1">
                     <div className="h-4 bg-black/5 dark:bg-white/5 rounded w-2/3" />
@@ -573,40 +660,54 @@ const Tickets = () => {
           {!isLoadingAll && currentItems.length > 0 && (
             <div className="space-y-3">
               {currentItems.map((item, index) => {
-                const productOrder = isProductOrder(item) ? item : null;
-                const ticketOrder = isTicketOrder(item) ? item : null;
-                const regularTicket = !productOrder && !ticketOrder ? item as typeof tickets[0] : null;
+                const tableBooking = isTableBooking(item) ? item : null;
+                const productOrder = !tableBooking && isProductOrder(item) ? item : null;
+                const ticketOrder = !tableBooking && !productOrder && isTicketOrder(item) ? item : null;
+                const regularTicket = !tableBooking && !productOrder && !ticketOrder ? item as typeof tickets[0] : null;
 
-                const status = productOrder
+                const status = tableBooking
+                  ? getTableBookingStatus(tableBooking)
+                  : productOrder
                   ? getProductOrderStatus(productOrder)
                   : ticketOrder
                     ? getTicketOrderStatus(ticketOrder)
                     : getTicketStatus(regularTicket!);
                 const statusDisplay = getStatusDisplay(status);
-                const eventDate = ticketOrder?.event
+                const eventDate = tableBooking?.event?.start_date
+                  ? new Date(tableBooking.event.start_date)
+                  : ticketOrder?.event
                   ? new Date(ticketOrder.event.start_date)
                   : regularTicket?.event
                     ? new Date(regularTicket.event.start_date)
                     : null;
 
-                const title = productOrder
+                const title = tableBooking
+                  ? tableBooking.event?.title || tableBooking.package?.name || t('user.tickets.event')
+                  : productOrder
                   ? productOrder.product?.name || t('user.tickets.event')
                   : ticketOrder
                     ? ticketOrder.event?.title || t('user.tickets.event')
                     : regularTicket!.event?.title || t('user.tickets.event');
-                const image = productOrder
+                const image = tableBooking
+                  ? tableBooking.event?.flyer_image
+                  : productOrder
                   ? productOrder.product?.image_url
                   : ticketOrder
                     ? ticketOrder.event?.flyer_image
                     : regularTicket!.event?.flyer_image;
-                const price = productOrder
+                const price = tableBooking
+                  ? tableBooking.payment_amount
+                  : productOrder
                   ? productOrder.payment_amount
                   : ticketOrder
                     ? ticketOrder.payment_amount
                     : null;
 
                 const tagPills: string[] = [];
-                if (ticketOrder) {
+                if (tableBooking) {
+                  tagPills.push(`${tableBooking.package?.name || 'VIP Table'} · VIP Table`);
+                  if (tableBooking.guest_count > 0) tagPills.push(`×${tableBooking.guest_count}`);
+                } else if (ticketOrder) {
                   tagPills.push(ticketOrder.ticket_tier_name || t('user.tickets.standard'));
                   if (ticketOrder.quantity && ticketOrder.quantity > 1) tagPills.push(`×${ticketOrder.quantity}`);
                 } else if (regularTicket) {
@@ -615,21 +716,25 @@ const Tickets = () => {
                   tagPills.push(productOrder.product?.vendor?.business_name || t('user.tickets.tba'));
                 }
 
-                const canViewTicket = !!productOrder
+                const canViewTicket = tableBooking
+                  ? !['rejected', 'cancelled'].includes(tableBooking.status)
+                  : !!productOrder
                   ? !!productOrder.order_qr_code
-                  : true; // ticket orders and regular tickets always have a viewable ticket modal
+                  : ticketOrder
+                    ? !['rejected', 'cancelled'].includes(ticketOrder.status)
+                    : true;
 
                 return (
                   <motion.div
-                    key={productOrder ? `product-${productOrder.id}` : ticketOrder ? `order-${ticketOrder.id}` : `ticket-${regularTicket!.id}`}
+                    key={tableBooking ? `table-${tableBooking.id}` : productOrder ? `product-${productOrder.id}` : ticketOrder ? `order-${ticketOrder.id}` : `ticket-${regularTicket!.id}`}
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(index * 0.05, 0.3) }}
-                    className="flex gap-3 bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 p-3 hover:border-[#d3da0c]/40 transition-colors shadow-xs"
+                    className="flex gap-3 bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 p-3 hover:border-[#d3da0c]/40 transition-colors shadow-xs"
                   >
                     {/* Poster thumbnail */}
                     <Link
-                      to={!productOrder && (ticketOrder?.event?.id || regularTicket?.event?.id) ? `/events/${ticketOrder?.event?.id || regularTicket?.event?.id}` : '#'}
+                      to={!productOrder && (tableBooking?.event?.id || ticketOrder?.event?.id || regularTicket?.event?.id) ? `/events/${tableBooking?.event?.id || ticketOrder?.event?.id || regularTicket?.event?.id}` : '#'}
                       className="shrink-0"
                       onClick={e => { if (productOrder) e.preventDefault(); }}
                     >
@@ -648,7 +753,7 @@ const Tickets = () => {
                     {/* Details */}
                     <div className="flex-1 min-w-0">
                       <Link
-                        to={!productOrder && (ticketOrder?.event?.id || regularTicket?.event?.id) ? `/events/${ticketOrder?.event?.id || regularTicket?.event?.id}` : '#'}
+                        to={!productOrder && (tableBooking?.event?.id || ticketOrder?.event?.id || regularTicket?.event?.id) ? `/events/${tableBooking?.event?.id || ticketOrder?.event?.id || regularTicket?.event?.id}` : '#'}
                         onClick={e => { if (productOrder) e.preventDefault(); }}
                         className="block"
                       >
@@ -689,8 +794,8 @@ const Tickets = () => {
                         )}
                       </div>
 
-                      {(ticketOrder?.status === 'rejected' || productOrder?.status === 'rejected') && (ticketOrder?.rejection_reason || productOrder?.rejection_reason) && (
-                        <p className="text-red-500 dark:text-red-400 text-[0.6875rem] mt-1 truncate">Reason: {ticketOrder?.rejection_reason || productOrder?.rejection_reason}</p>
+                      {(tableBooking?.status === 'rejected' || ticketOrder?.status === 'rejected' || productOrder?.status === 'rejected') && (tableBooking?.rejection_reason || ticketOrder?.rejection_reason || productOrder?.rejection_reason) && (
+                        <p className="text-red-500 dark:text-red-400 text-[0.6875rem] mt-1 truncate">Reason: {tableBooking?.rejection_reason || ticketOrder?.rejection_reason || productOrder?.rejection_reason}</p>
                       )}
 
                       {ticketOrder?.status === 'pending' && !ticketOrder.payment_screenshot && (ticketOrder.payment_amount || 0) > 0 && (
@@ -747,6 +852,14 @@ const Tickets = () => {
                           </button>
                         )}
                         <div className="flex-1" />
+                        {tableBooking && (
+                          <button
+                            onClick={() => navigate('/table-bookings')}
+                            className="h-8 px-2.5 rounded-lg bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white text-[0.6875rem] font-semibold hover:bg-neutral-200 dark:hover:bg-white/10 transition-colors whitespace-nowrap"
+                          >
+                            {t('user.tickets.tableDetails', 'Table & Drinks')}
+                          </button>
+                        )}
                         {ticketOrder && (
                           <button
                             onClick={() => navigate(`/tickets/receipt/${ticketOrder.id}`)}
@@ -755,12 +868,14 @@ const Tickets = () => {
                             {t('receipt.title', 'E-Receipt')}
                           </button>
                         )}
-                        {activeTab === 'upcoming' && ticketOrder && canCancelOrder(ticketOrder) && ticketOrder.event?.refunds_allowed && (
+                        {activeTab === 'upcoming' && ticketOrder && canCancelOrder(ticketOrder) && (
                           <button
                             onClick={() => openCancelFlow(ticketOrder)}
-                            className="h-8 px-2.5 rounded-lg border border-red-500/40 text-red-500 dark:text-red-400 text-[0.6875rem] font-semibold hover:bg-red-500/10 transition-colors whitespace-nowrap"
+                            className="h-8 px-2.5 rounded-lg border border-red-500/40 text-red-600 dark:text-red-400 text-[0.6875rem] font-semibold hover:bg-red-500/10 transition-colors whitespace-nowrap"
                           >
-                            {t('kit.cancel.title')}
+                            {ticketOrder.event?.refunds_allowed
+                              ? t('user.tickets.applyForRefund', 'Apply for Refund')
+                              : t('user.tickets.refundPolicy', 'Refund Policy')}
                           </button>
                         )}
                         {activeTab === 'completed' && !productOrder && (
@@ -786,7 +901,7 @@ const Tickets = () => {
 
           {!isLoadingAll && currentItems.length === 0 && (
             <div className="text-center py-20 px-6">
-              <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-neutral-100 dark:bg-[#111111] border border-black/10 dark:border-white/10 flex items-center justify-center">
+              <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 flex items-center justify-center">
                 <Ticket className="w-10 h-10 text-[#020b00] dark:text-[#d3da0c]" />
               </div>
               <h3 className="text-xl font-semibold text-[#020b00] dark:text-white mb-2">{emptyContent[activeTab].title}</h3>
@@ -806,32 +921,91 @@ const Tickets = () => {
       </section>
 
       <AnimatePresence>
-        {(selectedTicket || selectedOrder || selectedProductOrder) && (
+        {(selectedTicket || selectedOrder || selectedProductOrder || selectedTableBooking) && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
-            onClick={() => { setSelectedTicket(null); setSelectedOrder(null); setSelectedProductOrder(null); setOrderIndividualTickets([]); }}
+            onClick={() => { setSelectedTicket(null); setSelectedOrder(null); setSelectedProductOrder(null); setSelectedTableBooking(null); setOrderIndividualTickets([]); }}
           >
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-2xl rounded-2xl p-8 max-w-sm w-full"
+              className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-2xl rounded-2xl p-6 sm:p-8 max-w-md w-full"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">{t('user.tickets.yourTicket')}</h3>
+                <h3 className="text-xl font-semibold text-[#020b00] dark:text-white">
+                  {selectedTableBooking
+                    ? `${selectedTableBooking.package?.name || 'VIP Table'} · ${selectedTableBooking.guest_count} ${t('user.tickets.tickets')}`
+                    : t('user.tickets.yourTicket')}
+                </h3>
                 <button
-                  onClick={() => { setSelectedTicket(null); setSelectedOrder(null); setSelectedProductOrder(null); setOrderIndividualTickets([]); }}
+                  onClick={() => { setSelectedTicket(null); setSelectedOrder(null); setSelectedProductOrder(null); setSelectedTableBooking(null); setOrderIndividualTickets([]); }}
                   className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {selectedProductOrder ? (
+              {selectedTableBooking ? (
+                selectedTableBooking.status === 'pending' ? (
+                  <div className="rounded-2xl p-6 text-center space-y-3 bg-[#EBF0DC] dark:bg-[#142014] border border-[#233818]/20 dark:border-[#D4E600]/25">
+                    <div className="w-14 h-14 mx-auto rounded-full bg-[#233818]/10 dark:bg-[#D4E600]/15 flex items-center justify-center">
+                      <Clock className="w-7 h-7 text-[#233818] dark:text-[#D4E600]" />
+                    </div>
+                    <p className="text-base font-bold text-[#060D06] dark:text-white">
+                      {t('user.tickets.tableUnderReviewTitle', 'Table Booking Under Review')}
+                    </p>
+                    <p className="text-sm text-[#060D06]/80 dark:text-[#D4DDD4]">
+                      {t('user.tickets.qrAfterApproval')}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="text-center">
+                      <p className="text-[#020b00] dark:text-white font-semibold mb-1">
+                        {selectedTableBooking.event?.title || t('user.tickets.event')}
+                      </p>
+                      <p className="text-gray-600 dark:text-gray-400 text-xs">
+                        {selectedTableBooking.package?.name} · {selectedTableBooking.tickets?.length || selectedTableBooking.guest_count} {t('user.tickets.tickets')}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 max-h-[55dvh] overflow-y-auto pr-1">
+                      {(selectedTableBooking.tickets || []).map((tk, idx) => (
+                        <div key={tk.id} className="bg-white border border-black/10 rounded-xl p-3">
+                          <p className="text-center text-black text-xs font-semibold mb-1.5">
+                            #{idx + 1}
+                          </p>
+                          <QRCodeSVG
+                            value={tk.ticket_number}
+                            size={150}
+                            className="w-full h-auto"
+                            level="H"
+                            minVersion={6}
+                            marginSize={1}
+                          />
+                          <p className="text-center text-black text-[0.625rem] font-mono mt-1.5 truncate">
+                            {tk.ticket_number}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedTableBooking(null);
+                        navigate('/table-bookings');
+                      }}
+                      className="w-full py-2.5 rounded-xl bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] text-xs font-bold"
+                    >
+                      {t('user.tickets.viewTablePassAndDrinks', 'View VIP Table Pass & Drinks')} →
+                    </button>
+                  </div>
+                )
+              ) : selectedProductOrder ? (
                 <>
                   <div className="bg-white border border-black/10 rounded-2xl p-5 mb-6">
                     {selectedProductOrder.order_code ? (
@@ -858,7 +1032,35 @@ const Tickets = () => {
                 </>
               ) : selectedOrder ? (
                 <>
-                  {selectedOrder.quantity > 1 ? (
+                  {selectedOrder.status === 'pending' ? (
+                    <div className="bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/20 rounded-2xl p-5 mb-2 text-center space-y-3">
+                      <div className="w-12 h-12 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto">
+                        <Clock className="w-6 h-6" />
+                      </div>
+                      <h4 className="text-base font-bold text-[#060D06] dark:text-white">
+                        {t('user.tickets.paymentUnderReview', 'Payment Proof Under Review')}
+                      </h4>
+                      <p className="text-xs text-[#4A554A] dark:text-[#9AA89A]">
+                        {selectedOrder.event?.title || t('user.tickets.event')}
+                        {selectedOrder.quantity && selectedOrder.quantity > 1 ? ` · ×${selectedOrder.quantity}` : ''}
+                      </p>
+                      <p className="text-sm text-[#060D06]/80 dark:text-[#D4DDD4]">
+                        {t('user.tickets.qrAfterApproval')}
+                      </p>
+                      {!selectedOrder.payment_screenshot && (selectedOrder.payment_amount || 0) > 0 && (
+                        <button
+                          onClick={() => {
+                            setProofFile(null);
+                            setProofTargetOrder(selectedOrder);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 text-black text-xs font-bold hover:bg-amber-400 transition-colors"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          {t('user.tickets.uploadProofBtn', 'Upload Screenshot')}
+                        </button>
+                      )}
+                    </div>
+                  ) : selectedOrder.quantity > 1 ? (
                     <>
                       <div className="mb-4">
                         <p className="text-[#020b00] dark:text-white font-semibold text-center mb-1">
@@ -902,23 +1104,7 @@ const Tickets = () => {
                   ) : (
                     <>
                       <div className="bg-white border border-black/10 rounded-2xl p-5 mb-6">
-                        {selectedOrder.status === 'pending' ? (
-                          <div className="text-center text-black space-y-2">
-                            <p>{t('user.tickets.qrAfterApproval')}</p>
-                            {!selectedOrder.payment_screenshot && (selectedOrder.payment_amount || 0) > 0 && (
-                              <button
-                                onClick={() => {
-                                  setProofFile(null);
-                                  setProofTargetOrder(selectedOrder);
-                                }}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 text-black text-xs font-bold hover:bg-amber-400 transition-colors"
-                              >
-                                <Upload className="w-3.5 h-3.5" />
-                                {t('user.tickets.uploadProofBtn', 'Upload Screenshot')}
-                              </button>
-                            )}
-                          </div>
-                        ) : (selectedOrder.ticket_code || orderIndividualTickets[0]?.ticket_number) ? (
+                        {(selectedOrder.ticket_code || orderIndividualTickets[0]?.ticket_number) ? (
                           <QRCodeSVG
                             value={selectedOrder.ticket_code || orderIndividualTickets[0]?.ticket_number}
                             size={220}
@@ -957,7 +1143,7 @@ const Tickets = () => {
                   )}
                 </>
               ) : (() => {
-                const ticket = tickets.find(t => t.id === selectedTicket);
+                const ticket = tickets.find(t => String(t.id) === selectedTicket);
                 if (!ticket) return null;
                 return (
                   <>
@@ -1007,7 +1193,7 @@ const Tickets = () => {
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
-              className="bg-white dark:bg-[#111111] rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 w-full sm:max-w-md border-t sm:border border-black/10 dark:border-white/10 max-h-[85dvh] overflow-y-auto shadow-2xl text-[#020b00] dark:text-white"
+              className="bg-white dark:bg-[#0D160D] rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 w-full sm:max-w-md border-t sm:border border-black/10 dark:border-white/10 max-h-[85dvh] overflow-y-auto shadow-2xl text-[#020b00] dark:text-white"
               onClick={e => e.stopPropagation()}
             >
               {cancelFlow.step === 'confirm' && (
@@ -1021,25 +1207,81 @@ const Tickets = () => {
                       <p className="text-gray-500 dark:text-gray-400 text-sm truncate">{cancelFlow.order.event?.title}</p>
                     </div>
                   </div>
-                  <p className="text-gray-600 dark:text-gray-400 text-sm mb-3">{t('kit.cancel.confirmDesc')}</p>
-                  <p className="text-xs text-gray-500 bg-black/5 dark:bg-white/5 rounded-lg px-3 py-2 mb-5">
-                    {cancelFlow.order.event?.refund_policy
-                      ? t('kit.cancel.refundNote', { policy: cancelFlow.order.event.refund_policy })
-                      : t('kit.cancel.refundUnknown')}
+                  <p className="text-gray-600 dark:text-gray-400 text-sm mb-3">
+                    {cancelFlow.order.event?.refunds_allowed
+                      ? t('kit.cancel.confirmDesc')
+                      : t('user.tickets.refundOrganizerDirectDesc', 'Refunds are handled directly by the event organizer. Review the refund policy and contact them below.')}
                   </p>
+                  <div className="text-xs text-[#060D06]/80 dark:text-[#D4DDD4] bg-[#F4F6F0] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/20 rounded-xl px-3.5 py-2.5 mb-3">
+                    <span className="font-semibold block mb-1">{t('user.tickets.refundPolicyTitle', 'Event Refund Policy')}</span>
+                    <p>
+                      {cancelFlow.order.event?.refund_policy
+                        ? t('kit.cancel.refundNote', { policy: cancelFlow.order.event.refund_policy })
+                        : t('kit.cancel.refundUnknown')}
+                    </p>
+                  </div>
+                  {(cancelFlow.order.event?.organizer_wechat || cancelFlow.order.event?.organizer_email || cancelFlow.order.event?.organizer_phone) && (
+                    <div className="bg-[#EBF0DC] dark:bg-[#142014] border border-[#060D06]/10 dark:border-[#D4E600]/25 rounded-xl px-3.5 py-3 mb-5 space-y-2">
+                      <p className="text-xs font-bold text-[#233818] dark:text-[#D4E600]">
+                        {t('user.tickets.contactOrganizerDirect', 'Contact Organizer Directly')}
+                        {cancelFlow.order.event?.organizer_name ? ` — ${cancelFlow.order.event.organizer_name}` : ''}
+                      </p>
+                      {cancelFlow.order.event?.organizer_wechat && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(cancelFlow.order.event.organizer_wechat || '');
+                            toast.success(t('user.tickets.copiedOrganizerContact', 'Copied to clipboard'));
+                          }}
+                          className="w-full flex items-center justify-between text-xs text-[#060D06] dark:text-white bg-white/80 dark:bg-black/25 rounded-lg px-2.5 py-2 hover:opacity-90"
+                        >
+                          <span className="flex items-center gap-1.5 truncate"><MessageCircle className="w-3.5 h-3.5 shrink-0" /> WeChat: {cancelFlow.order.event.organizer_wechat}</span>
+                          <Copy className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                        </button>
+                      )}
+                      {cancelFlow.order.event?.organizer_email && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(cancelFlow.order.event.organizer_email || '');
+                            toast.success(t('user.tickets.copiedOrganizerContact', 'Copied to clipboard'));
+                          }}
+                          className="w-full flex items-center justify-between text-xs text-[#060D06] dark:text-white bg-white/80 dark:bg-black/25 rounded-lg px-2.5 py-2 hover:opacity-90"
+                        >
+                          <span className="flex items-center gap-1.5 truncate"><Mail className="w-3.5 h-3.5 shrink-0" /> {cancelFlow.order.event.organizer_email}</span>
+                          <Copy className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                        </button>
+                      )}
+                      {cancelFlow.order.event?.organizer_phone && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(cancelFlow.order.event.organizer_phone || '');
+                            toast.success(t('user.tickets.copiedOrganizerContact', 'Copied to clipboard'));
+                          }}
+                          className="w-full flex items-center justify-between text-xs text-[#060D06] dark:text-white bg-white/80 dark:bg-black/25 rounded-lg px-2.5 py-2 hover:opacity-90"
+                        >
+                          <span className="flex items-center gap-1.5 truncate"><Phone className="w-3.5 h-3.5 shrink-0" /> {cancelFlow.order.event.organizer_phone}</span>
+                          <Copy className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                   <div className="flex gap-3">
                     <button
                       onClick={() => setCancelFlow(null)}
                       className="flex-1 min-h-[44px] bg-neutral-100 dark:bg-white/5 text-[#020b00] dark:text-white text-sm font-semibold rounded-xl hover:bg-neutral-200 dark:hover:bg-white/10 transition-colors"
                     >
-                      {t('kit.cancel.dontCancel')}
+                      {cancelFlow.order.event?.refunds_allowed ? t('kit.cancel.dontCancel') : t('common.close', 'Close')}
                     </button>
-                    <button
-                      onClick={() => setCancelFlow(prev => prev ? { ...prev, step: 'reason' } : null)}
-                      className="flex-1 min-h-[44px] bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black text-sm font-bold rounded-xl hover:opacity-90 transition-all shadow-sm"
-                    >
-                      {t('kit.cancel.yesCancel')}
-                    </button>
+                    {cancelFlow.order.event?.refunds_allowed && (
+                      <button
+                        onClick={() => setCancelFlow(prev => prev ? { ...prev, step: 'reason' } : null)}
+                        className="flex-1 min-h-[44px] bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-black text-sm font-bold rounded-xl hover:opacity-90 transition-all shadow-sm"
+                      >
+                        {t('kit.cancel.yesCancel')}
+                      </button>
+                    )}
                   </div>
                 </>
               )}
@@ -1101,7 +1343,54 @@ const Tickets = () => {
                     </div>
                     <h3 className="text-xl font-bold text-[#020b00] dark:text-white mb-1">{t('kit.cancel.successTitle')}</h3>
                     <p className="text-gray-600 dark:text-gray-400 text-sm mb-2">{t('kit.cancel.successDesc')}</p>
-                    <p className="text-gray-500 text-xs mb-6">{t('kit.cancel.refundTimeline')}</p>
+                    <p className="text-gray-500 text-xs mb-4">{t('kit.cancel.refundTimeline')}</p>
+                    {(cancelFlow.order.event?.organizer_wechat || cancelFlow.order.event?.organizer_email || cancelFlow.order.event?.organizer_phone) && (
+                      <div className="w-full text-left bg-[#EBF0DC] dark:bg-[#142014] border border-[#060D06]/10 dark:border-[#D4E600]/25 rounded-xl px-3.5 py-3 mb-5 space-y-2">
+                        <p className="text-xs font-bold text-[#233818] dark:text-[#D4E600]">
+                          {t('user.tickets.contactOrganizerDirect', 'Contact Organizer Directly')}
+                          {cancelFlow.order.event?.organizer_name ? ` — ${cancelFlow.order.event.organizer_name}` : ''}
+                        </p>
+                        {cancelFlow.order.event?.organizer_wechat && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(cancelFlow.order.event.organizer_wechat || '');
+                              toast.success(t('user.tickets.copiedOrganizerContact', 'Copied to clipboard'));
+                            }}
+                            className="w-full flex items-center justify-between text-xs text-[#060D06] dark:text-white bg-white/80 dark:bg-black/25 rounded-lg px-2.5 py-2 hover:opacity-90"
+                          >
+                            <span className="flex items-center gap-1.5 truncate"><MessageCircle className="w-3.5 h-3.5 shrink-0" /> WeChat: {cancelFlow.order.event.organizer_wechat}</span>
+                            <Copy className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                          </button>
+                        )}
+                        {cancelFlow.order.event?.organizer_email && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(cancelFlow.order.event.organizer_email || '');
+                              toast.success(t('user.tickets.copiedOrganizerContact', 'Copied to clipboard'));
+                            }}
+                            className="w-full flex items-center justify-between text-xs text-[#060D06] dark:text-white bg-white/80 dark:bg-black/25 rounded-lg px-2.5 py-2 hover:opacity-90"
+                          >
+                            <span className="flex items-center gap-1.5 truncate"><Mail className="w-3.5 h-3.5 shrink-0" /> {cancelFlow.order.event.organizer_email}</span>
+                            <Copy className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                          </button>
+                        )}
+                        {cancelFlow.order.event?.organizer_phone && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(cancelFlow.order.event.organizer_phone || '');
+                              toast.success(t('user.tickets.copiedOrganizerContact', 'Copied to clipboard'));
+                            }}
+                            className="w-full flex items-center justify-between text-xs text-[#060D06] dark:text-white bg-white/80 dark:bg-black/25 rounded-lg px-2.5 py-2 hover:opacity-90"
+                          >
+                            <span className="flex items-center gap-1.5 truncate"><Phone className="w-3.5 h-3.5 shrink-0" /> {cancelFlow.order.event.organizer_phone}</span>
+                            <Copy className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                          </button>
+                        )}
+                      </div>
+                    )}
                     <div className="flex gap-3 w-full">
                       <button
                         onClick={() => { setCancelFlow(null); setActiveTab('cancellation'); }}
@@ -1140,7 +1429,7 @@ const Tickets = () => {
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
-              className="bg-white dark:bg-[#111111] rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 w-full sm:max-w-md border-t sm:border border-black/10 dark:border-white/10 max-h-[85dvh] overflow-y-auto shadow-2xl text-[#020b00] dark:text-white"
+              className="bg-white dark:bg-[#0D160D] rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 w-full sm:max-w-md border-t sm:border border-black/10 dark:border-white/10 max-h-[85dvh] overflow-y-auto shadow-2xl text-[#020b00] dark:text-white"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-4">
@@ -1223,7 +1512,7 @@ const Tickets = () => {
               initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.94, opacity: 0 }}
-              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-2xl rounded-2xl p-6 max-w-sm w-full text-[#020b00] dark:text-white"
+              className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-2xl rounded-2xl p-6 max-w-sm w-full text-[#020b00] dark:text-white"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-3">

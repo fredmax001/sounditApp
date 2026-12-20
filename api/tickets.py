@@ -10,13 +10,15 @@ import qrcode
 import io
 import base64
 import hashlib
+import os
 
 from database import get_db
 from auth import get_current_user, require_organizer, staff_allows
 from models import (
     User, Event, TicketOrder, TicketOrderStatus, Ticket, TicketStatus, UserRole, Notification,
     OrganizerFollow, OrganizerProfile, TicketTier, UserFollow,
-    EventPromoter, EventPromoterStatus, PromoterReferral, PromoterProfile
+    EventPromoter, EventPromoterStatus, PromoterReferral, PromoterProfile,
+    TableOrder, Order, Subscription, ProductOrder
 )
 from services.ticketing_service import (
     get_event_organizer_plan,
@@ -28,7 +30,13 @@ from services.sms_notifications import notify_user_ticket_approved, notify_user_
 
 router = APIRouter(prefix="/tickets", tags=["Tickets"])
 
-from utils.upload_storage import save_upload_securely, UploadValidationError
+from utils.upload_storage import (
+    get_upload_dir,
+    save_upload_securely,
+    save_upload_with_hash,
+    UploadValidationError,
+    SAFE_IMAGE_EXTENSIONS,
+)
 
 
 def ensure_buyer_follows_organizer(db: Session, buyer_user_id: Optional[int], event: Optional[Event]) -> None:
@@ -164,12 +172,17 @@ def _track_conversion_on_approval(db: Session, order: TicketOrder) -> None:
     ep.commission_earned = (ep.commission_earned or 0) + commission_amount
     
     # Update promoter profile stats
+    from services.financial_ledger import _event_has_direct_qr
+    is_direct_qr = bool(event and _event_has_direct_qr(db, event))
+
     promoter = db.query(PromoterProfile).filter(PromoterProfile.id == ep.promoter_id).first()
     if promoter:
         promoter.total_conversions = (promoter.total_conversions or 0) + 1
         promoter.total_sales = (promoter.total_sales or 0) + (order.final_amount or order.payment_amount)
         promoter.total_commission = (promoter.total_commission or 0) + commission_amount
-        promoter.pending_commission = (promoter.pending_commission or 0) + commission_amount
+        # Never credit withdrawable pending_commission on 0%-fee Direct QR sales
+        if not is_direct_qr:
+            promoter.pending_commission = (promoter.pending_commission or 0) + commission_amount
     
     # Update the referral record to converted
     referral = db.query(PromoterReferral).filter(
@@ -233,31 +246,32 @@ def create_ticket_order(
         if now_utc > event_end_time:
             raise HTTPException(status_code=400, detail="Ticket sales for this event have closed because the event has ended.")
     
-    # 3. Determine ticket price & validate tier
+    # 3. Determine ticket price & validate tier strictly server-side
     unit_price = event.ticket_price or 0
     if ticket_tier_id:
         tier = db.query(TicketTier).filter(
             TicketTier.id == ticket_tier_id,
             TicketTier.event_id == event_id
         ).with_for_update().first()
-        if tier:
-            unit_price = tier.price
-            if tier.status in (TicketStatus.SOLD_OUT, TicketStatus.CLOSED, TicketStatus.ENDED):
-                raise HTTPException(status_code=400, detail=f"Ticket sales for '{tier.name}' are closed.")
-            if tier.sale_end:
-                sale_end_time = tier.sale_end
-                if sale_end_time.tzinfo is None:
-                    sale_end_time = sale_end_time.replace(tzinfo=timezone.utc)
-                if now_utc > sale_end_time:
-                    raise HTTPException(status_code=400, detail=f"Ticket sales for '{tier.name}' have ended.")
+        if not tier:
+            raise HTTPException(status_code=404, detail="Ticket tier not found for this event")
+        unit_price = tier.price
+        if tier.status in (TicketStatus.SOLD_OUT, TicketStatus.CLOSED, TicketStatus.ENDED):
+            raise HTTPException(status_code=400, detail=f"Ticket sales for '{tier.name}' are closed.")
+        if tier.sale_end:
+            sale_end_time = tier.sale_end
+            if sale_end_time.tzinfo is None:
+                sale_end_time = sale_end_time.replace(tzinfo=timezone.utc)
+            if now_utc > sale_end_time:
+                raise HTTPException(status_code=400, detail=f"Ticket sales for '{tier.name}' have ended.")
     
-    expected_amount = unit_price * quantity
-    actual_payment_amount = payment_amount if payment_amount is not None else expected_amount
+    expected_amount = float(unit_price or 0) * quantity
+    # Always compute payment amount strictly server-side; ignore client-supplied payment_amount
+    actual_payment_amount = expected_amount
     event_tiers = db.query(TicketTier).filter(TicketTier.event_id == event_id).all()
     has_free_tier = any((t.price or 0) <= 0 for t in event_tiers)
     is_truly_free = (
         expected_amount <= 0
-        and (actual_payment_amount or 0) <= 0
         and (not event_tiers or has_free_tier)
     )
 
@@ -314,18 +328,30 @@ def create_ticket_order(
     # Apply referral discount if code provided
     _apply_referral_discount(db, event, order, referral_code)
     
-    # Handle screenshot upload (extension whitelist + size cap + server-side name)
+    # Handle screenshot upload (extension whitelist + magic bytes + size cap + SHA-256 deduplication)
     if payment_screenshot:
         try:
-            screenshot_url = save_upload_securely(
+            screenshot_url, proof_hash = save_upload_with_hash(
                 payment_screenshot,
                 "payment_proofs",
+                allowed_extensions=SAFE_IMAGE_EXTENSIONS,
+                max_bytes=10 * 1024 * 1024,
                 prefix="ticket_order",
+                require_image_magic=True,
             )
         except UploadValidationError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
 
+        saved_path = os.path.join(get_upload_dir("payment_proofs"), os.path.basename(screenshot_url))
+        for model in [TicketOrder, TableOrder, Order, Subscription, ProductOrder]:
+            dup = db.query(model).filter(getattr(model, "payment_proof_hash") == proof_hash).first()
+            if dup:
+                if os.path.exists(saved_path):
+                    os.remove(saved_path)
+                raise HTTPException(status_code=400, detail="This payment screenshot has already been used for another order.")
+
         order.payment_screenshot = screenshot_url
+        order.payment_proof_hash = proof_hash
         order.screenshot_uploaded_at = datetime.now(timezone.utc)
     
     db.add(order)
@@ -408,6 +434,8 @@ def get_my_ticket_orders(
         tier = None
         if order.ticket_tier_id:
             tier = db.query(TicketTier).filter(TicketTier.id == order.ticket_tier_id).first()
+        org_profile = event.organizer if event else None
+        org_user = org_profile.user if org_profile else None
         result.append({
             "id": order.id,
             "event": {
@@ -417,6 +445,10 @@ def get_my_ticket_orders(
                 "flyer_image": event.flyer_image if event else None,
                 "refund_policy": event.refund_policy if event else None,
                 "refunds_allowed": bool(event.refunds_allowed) if event else False,
+                "organizer_name": org_profile.organization_name if org_profile else None,
+                "organizer_wechat": getattr(org_user, "wechat_id", None) if org_user else None,
+                "organizer_email": getattr(org_user, "email", None) if org_user else None,
+                "organizer_phone": getattr(org_user, "phone", None) if org_user else None,
             },
             "payment_amount": order.payment_amount,
             "quantity": order.quantity or 1,
@@ -458,15 +490,29 @@ def upload_missing_order_proof(
         raise HTTPException(status_code=400, detail="Only pending ticket orders can be updated with payment proof.")
 
     try:
-        screenshot_url = save_upload_securely(
+        screenshot_url, proof_hash = save_upload_with_hash(
             payment_screenshot,
             "payment_proofs",
+            allowed_extensions=SAFE_IMAGE_EXTENSIONS,
+            max_bytes=10 * 1024 * 1024,
             prefix=f"ticket_order_{order.id}",
+            require_image_magic=True,
         )
     except UploadValidationError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
+    saved_path = os.path.join(get_upload_dir("payment_proofs"), os.path.basename(screenshot_url))
+    for model in [TicketOrder, TableOrder, Order, Subscription, ProductOrder]:
+        dup_query = db.query(model).filter(getattr(model, "payment_proof_hash") == proof_hash)
+        if model is TicketOrder:
+            dup_query = dup_query.filter(TicketOrder.id != order.id)
+        if dup_query.first():
+            if os.path.exists(saved_path):
+                os.remove(saved_path)
+            raise HTTPException(status_code=400, detail="This payment screenshot has already been used for another order.")
+
     order.payment_screenshot = screenshot_url
+    order.payment_proof_hash = proof_hash
     order.screenshot_uploaded_at = datetime.now(timezone.utc)
     if payment_reference and payment_reference.strip():
         order.payment_reference = payment_reference.strip()
@@ -519,7 +565,7 @@ def cancel_my_order(
     order = db.query(TicketOrder).filter(
         TicketOrder.id == order_id,
         TicketOrder.user_id == current_user.id
-    ).first()
+    ).with_for_update().first()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
 
@@ -534,7 +580,7 @@ def cancel_my_order(
     if order.status not in (TicketOrderStatus.PENDING, TicketOrderStatus.APPROVED):
         raise HTTPException(status_code=400, detail="This order can no longer be cancelled")
 
-    event = db.query(Event).filter(Event.id == order.event_id).first()
+    event = db.query(Event).filter(Event.id == order.event_id).with_for_update().first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
 
@@ -548,9 +594,25 @@ def cancel_my_order(
         if start <= datetime.now(timezone.utc):
             raise HTTPException(status_code=400, detail="This event has already started and can no longer be cancelled")
 
+    was_approved = order.status == TicketOrderStatus.APPROVED
     order.status = TicketOrderStatus.CANCELLED
     order.cancelled_at = datetime.now(timezone.utc)
     order.cancel_reason = (reason or "").strip()[:500] or None
+
+    if was_approved:
+        qty_to_restore = order.tickets_generated or order.quantity or 1
+        event.tickets_sold = max(0, (event.tickets_sold or 0) - qty_to_restore)
+        if order.ticket_tier_id:
+            tier = db.query(TicketTier).filter(TicketTier.id == order.ticket_tier_id).with_for_update().first()
+            if tier:
+                tier.quantity_sold = max(0, (tier.quantity_sold or 0) - qty_to_restore)
+                if tier.status == TicketStatus.SOLD_OUT and (tier.quantity_sold or 0) < (tier.quantity or 0):
+                    tier.status = TicketStatus.AVAILABLE
+        db.query(Ticket).filter(Ticket.ticket_order_id == order.id).update(
+            {"status": "cancelled", "is_used": False},
+            synchronize_session=False,
+        )
+
     db.commit()
     db.refresh(order)
 
@@ -634,6 +696,8 @@ def get_business_ticket_orders(
     db: Session = Depends(get_db)
 ):
     """Get all ticket orders for business events. Admins see all orders."""
+    if not staff_allows(current_user, "ordersApproval"):
+        raise HTTPException(status_code=403, detail="Your staff role does not allow managing ticket orders")
     from api.events import get_user_organizer_ids
     
     # Admins/super_admins can see ALL ticket orders across the platform
@@ -745,11 +809,11 @@ def approve_ticket_order(
     db: Session = Depends(get_db)
 ):
     """Approve a ticket order and generate ticket QR(s)."""
-    order = db.query(TicketOrder).filter(TicketOrder.id == order_id).first()
+    order = db.query(TicketOrder).filter(TicketOrder.id == order_id).with_for_update().first()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
     
-    event = db.query(Event).filter(Event.id == order.event_id).first()
+    event = db.query(Event).filter(Event.id == order.event_id).with_for_update().first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
     
@@ -772,6 +836,19 @@ def approve_ticket_order(
     # Prevent duplicate generation
     if order.tickets_generated and order.tickets_generated > 0:
         raise HTTPException(status_code=400, detail="Tickets already generated for this order")
+
+    qty = order.quantity or 1
+    if event.capacity and (event.tickets_sold or 0) + qty > event.capacity:
+        remaining = max(0, event.capacity - (event.tickets_sold or 0))
+        raise HTTPException(status_code=400, detail=f"Cannot approve: only {remaining} event tickets remaining")
+    if order.ticket_tier_id:
+        tier = db.query(TicketTier).filter(
+            TicketTier.id == order.ticket_tier_id,
+            TicketTier.event_id == event.id,
+        ).with_for_update().first()
+        if tier and (tier.quantity_sold or 0) + qty > (tier.quantity or 0):
+            tier_remaining = max(0, (tier.quantity or 0) - (tier.quantity_sold or 0))
+            raise HTTPException(status_code=400, detail=f"Cannot approve: only {tier_remaining} tickets remaining for '{tier.name}'")
     
     count, tickets = generate_tickets_from_order(
         db, order, event, reviewed_by=current_user.id, auto_approved=False
@@ -956,6 +1033,8 @@ def validate_ticket_order(
     db: Session = Depends(get_db)
 ):
     """Validate a ticket order QR code at event entry"""
+    if not staff_allows(current_user, "qrScanner"):
+        raise HTTPException(status_code=403, detail="Your staff role does not allow scanning tickets")
     import logging
     logger = logging.getLogger(__name__)
     
@@ -1014,7 +1093,10 @@ def validate_ticket_order(
     
     if not ticket:
         raise HTTPException(status_code=404, detail="Invalid ticket")
-    
+
+    if ticket.status == "cancelled":
+        raise HTTPException(status_code=400, detail="Ticket has been cancelled")
+
     if ticket.is_used:
         raise HTTPException(status_code=409, detail="Ticket already used")
     

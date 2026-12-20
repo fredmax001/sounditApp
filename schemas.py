@@ -166,6 +166,7 @@ class UserCreate(UserBase):
 class UserUpdate(UserBase):
     business_name: Optional[str] = Field(None, max_length=200)
     stage_name: Optional[str] = Field(None, max_length=200)
+    current_password: Optional[str] = Field(None, min_length=1, max_length=128)
 
 
 class UserResponse(UserBase):
@@ -762,6 +763,7 @@ class EventBase(BaseModel):
     refund_policy: Optional[str] = Field(None, max_length=2000)
     refunds_allowed: Optional[bool] = False
     table_allocation_percent: Optional[float] = Field(None, ge=0, le=100)
+    use_default_drinks: Optional[bool] = None
     require_id: Optional[bool] = False
     show_remaining_tickets: Optional[bool] = True
     ticket_sales_closed: Optional[bool] = False
@@ -811,6 +813,7 @@ class EventUpdate(BaseModel):
     refund_policy: Optional[str] = Field(None, max_length=2000)
     refunds_allowed: Optional[bool] = False
     table_allocation_percent: Optional[float] = Field(None, ge=0, le=100)
+    use_default_drinks: Optional[bool] = None
     require_id: Optional[bool] = False
     show_remaining_tickets: Optional[bool] = None
     ticket_sales_closed: Optional[bool] = None
@@ -845,6 +848,7 @@ class EventResponse(EventBase):
     refund_policy: Optional[str] = None
     refunds_allowed: Optional[bool] = None
     table_allocation_percent: Optional[float] = Field(None, ge=0, le=100)
+    use_default_drinks: Optional[bool] = None
     require_id: Optional[bool] = False
     show_remaining_tickets: bool = True
     ticket_sales_closed: bool = False

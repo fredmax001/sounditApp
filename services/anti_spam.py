@@ -46,7 +46,7 @@ def has_purchased_ticket(db: Session, user_id: int, event_id: Optional[int]) -> 
         .filter(
             TicketOrder.user_id == user_id,
             TicketOrder.event_id == event_id,
-            TicketOrder.status.in_([TicketOrderStatus.APPROVED, "approved", "paid", "confirmed"]),
+            TicketOrder.status == TicketOrderStatus.APPROVED,
         )
         .first()
     )

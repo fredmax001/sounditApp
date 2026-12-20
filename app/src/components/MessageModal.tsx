@@ -116,7 +116,7 @@ export default function MessageModal({ recipientId, recipientName, isOpen, onClo
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-lg max-h-[88dvh] overflow-y-auto my-auto shadow-2xl"
+            className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-lg max-h-[88dvh] overflow-y-auto my-auto shadow-2xl"
           >
             {/* Header */}
             <div className="flex items-center justify-between p-5 border-b border-black/10 dark:border-white/10">

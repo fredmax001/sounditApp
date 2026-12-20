@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '@/store/authStore';
 import {
   Ticket, Loader2, CheckCircle2, XCircle, Clock, Search, Eye,
   QrCode, Calendar, Download, Plus, X, UserPlus, ChevronLeft,
-  SlidersHorizontal, ChevronRight, ChevronDown
+  SlidersHorizontal, ChevronRight, ChevronDown, Wine, Users
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -48,6 +48,24 @@ interface TicketOrder {
   created_at: string;
 }
 
+interface BusinessTableOrder {
+  id: number;
+  package: { id: number | null; name: string | null; price: number | null };
+  event: { id: number | null; title: string | null };
+  user?: { id?: number | null; name?: string | null; email?: string | null };
+  contact_name: string;
+  contact_phone: string;
+  contact_email?: string | null;
+  guest_count: number;
+  special_requests?: string | null;
+  payment_screenshot?: string | null;
+  payment_amount: number;
+  status: string;
+  drink_allowance?: number | null;
+  buyer_confirmed_at?: string | null;
+  created_at: string;
+}
+
 const getInitials = (name: string) => {
   const parts = (name || 'Guest').trim().split(/\s+/);
   if (parts.length >= 2) {
@@ -59,9 +77,16 @@ const getInitials = (name: string) => {
 const TicketOrdersPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { session } = useAuthStore();
 
+  const [orderTab, setOrderTab] = useState<'tickets' | 'tables'>(
+    searchParams.get('tab') === 'tables' ? 'tables' : 'tickets'
+  );
   const [orders, setOrders] = useState<TicketOrder[]>([]);
+  const [tableOrders, setTableOrders] = useState<BusinessTableOrder[]>([]);
+  const [tableOrdersLoading, setTableOrdersLoading] = useState(false);
+  const [processingTableId, setProcessingTableId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'used'>('all');
   const [eventFilter, setEventFilter] = useState<number | 'all'>('all');
@@ -184,9 +209,76 @@ const TicketOrdersPage = () => {
     }
   };
 
+  const fetchTableOrders = async () => {
+    if (!session?.access_token) return;
+    setTableOrdersLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/tables/business/orders`, {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setTableOrders(Array.isArray(data) ? data : []);
+      }
+    } catch {
+      // silent
+    } finally {
+      setTableOrdersLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchOrders();
+    fetchTableOrders();
   }, [session, filter, eventFilter]);
+
+  const handleApproveTableOrder = async (tableOrderId: number) => {
+    if (!session?.access_token) return;
+    setProcessingTableId(tableOrderId);
+    try {
+      const res = await fetch(`${API_BASE_URL}/tables/business/orders/${tableOrderId}/approve`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast.success(data.message || t('business.tableReservations.orderApproved', 'Table booking approved'));
+        fetchTableOrders();
+      } else {
+        toast.error(data.detail || data.error?.message || t('business.tableReservations.failedToApprove', 'Failed to approve table booking'));
+      }
+    } catch {
+      toast.error(t('business.tableReservations.failedToApprove', 'Failed to approve table booking'));
+    } finally {
+      setProcessingTableId(null);
+    }
+  };
+
+  const handleRejectTableOrder = async (tableOrderId: number) => {
+    const reason = prompt(t('business.tableReservations.rejectReasonPrompt', 'Enter rejection reason:'));
+    if (!reason || !session?.access_token) return;
+    setProcessingTableId(tableOrderId);
+    try {
+      const formData = new FormData();
+      formData.append('reason', reason);
+      const res = await fetch(`${API_BASE_URL}/tables/business/orders/${tableOrderId}/reject`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        body: formData,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast.success(data.message || t('business.tableReservations.orderRejected', 'Table booking rejected'));
+        fetchTableOrders();
+      } else {
+        toast.error(data.detail || data.error?.message || t('business.tableReservations.failedToReject', 'Failed to reject table booking'));
+      }
+    } catch {
+      toast.error(t('business.tableReservations.failedToReject', 'Failed to reject table booking'));
+    } finally {
+      setProcessingTableId(null);
+    }
+  };
 
   const handleApprove = async (id: number) => {
     if (id >= 9000 && !session?.access_token) {
@@ -390,6 +482,50 @@ const TicketOrdersPage = () => {
         </div>
 
         <div className="max-w-4xl mx-auto space-y-2.5 mt-2">
+          {/* Primary Switcher: Ticket Orders | Table Bookings */}
+          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/10">
+            <button
+              type="button"
+              onClick={() => {
+                setOrderTab('tickets');
+                setSearchParams({});
+              }}
+              className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                orderTab === 'tickets'
+                  ? 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06]'
+                  : 'text-gray-600 dark:text-gray-300'
+              }`}
+            >
+              <Ticket className="w-3.5 h-3.5" />
+              <span>{t('business.ticketOrders.ticketOrdersTab', 'Ticket Orders')}</span>
+              {orders.filter((o) => o.status === 'pending').length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-black text-[10px] font-extrabold">
+                  {orders.filter((o) => o.status === 'pending').length}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOrderTab('tables');
+                setSearchParams({ tab: 'tables' });
+              }}
+              className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                orderTab === 'tables'
+                  ? 'bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06]'
+                  : 'text-gray-600 dark:text-gray-300'
+              }`}
+            >
+              <Wine className="w-3.5 h-3.5" />
+              <span>{t('business.ticketOrders.tableBookingsTab', 'Table Bookings')}</span>
+              {tableOrders.filter((o) => o.status === 'pending').length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-extrabold">
+                  {tableOrders.filter((o) => o.status === 'pending').length}
+                </span>
+              )}
+            </button>
+          </div>
+
           {/* Status Filter Pills: All | Pending | Approved | Checked In */}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
             {(
@@ -408,7 +544,7 @@ const TicketOrdersPage = () => {
                   className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 ${
                     active
                       ? 'bg-[#d3da0c] text-black shadow-[0_0_12px_rgba(211,218,12,0.3)]'
-                      : 'bg-neutral-100 dark:bg-[#11150E] text-gray-700 dark:text-gray-300 border border-black/10 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20'
+                      : 'bg-neutral-100 dark:bg-[#0D160D] text-gray-700 dark:text-gray-300 border border-black/10 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20'
                   }`}
                 >
                   {pill.label}
@@ -425,7 +561,7 @@ const TicketOrdersPage = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('business.ticketOrders.searchPlaceholder', 'Search by name, email or order ID')}
-              className="w-full bg-neutral-100 dark:bg-[#11150E] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white placeholder-gray-500 pl-10 pr-4 py-2.5 rounded-xl focus:outline-none focus:border-[#d3da0c] text-xs"
+              className="w-full bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white placeholder-gray-500 pl-10 pr-4 py-2.5 rounded-xl focus:outline-none focus:border-[#d3da0c] text-xs"
             />
           </div>
 
@@ -436,11 +572,11 @@ const TicketOrdersPage = () => {
               <select
                 value={eventFilter}
                 onChange={(e) => setEventFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-                className="w-full bg-neutral-100 dark:bg-[#11150E] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white pl-9 pr-8 py-2.5 rounded-xl focus:outline-none focus:border-[#d3da0c] appearance-none text-xs font-medium truncate"
+                className="w-full bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white pl-9 pr-8 py-2.5 rounded-xl focus:outline-none focus:border-[#d3da0c] appearance-none text-xs font-medium truncate"
               >
-                <option value="all" className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">{t('business.ticketOrders.allEvents', 'All Events')}</option>
+                <option value="all" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('business.ticketOrders.allEvents', 'All Events')}</option>
                 {uniqueEvents.map((ev) => (
-                  <option key={ev.id} value={ev.id} className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">
+                  <option key={ev.id} value={ev.id} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">
                     {ev.title}
                   </option>
                 ))}
@@ -453,12 +589,12 @@ const TicketOrdersPage = () => {
               <select
                 value={timeFilter}
                 onChange={(e) => setTimeFilter(e.target.value as any)}
-                className="w-full bg-neutral-100 dark:bg-[#11150E] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white pl-9 pr-8 py-2.5 rounded-xl focus:outline-none focus:border-[#d3da0c] appearance-none text-xs font-medium"
+                className="w-full bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white pl-9 pr-8 py-2.5 rounded-xl focus:outline-none focus:border-[#d3da0c] appearance-none text-xs font-medium"
               >
-                <option value="all" className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">{t('business.ticketOrders.allTime', 'All Time')}</option>
-                <option value="month" className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">{t('business.ticketOrders.thisMonth', 'This Month')}</option>
-                <option value="week" className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">{t('business.ticketOrders.thisWeek', 'This Week')}</option>
-                <option value="today" className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">{t('business.ticketOrders.today', 'Today')}</option>
+                <option value="all" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('business.ticketOrders.allTime', 'All Time')}</option>
+                <option value="month" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('business.ticketOrders.thisMonth', 'This Month')}</option>
+                <option value="week" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('business.ticketOrders.thisWeek', 'This Week')}</option>
+                <option value="today" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('business.ticketOrders.today', 'Today')}</option>
               </select>
               <ChevronDown className="w-4 h-4 text-gray-500 dark:text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
@@ -468,12 +604,158 @@ const TicketOrdersPage = () => {
 
       {/* Orders Card List */}
       <div className="max-w-4xl mx-auto px-4 pt-3 space-y-3">
-        {loading && orders.length === 0 ? (
+        {orderTab === 'tables' ? (
+          <>
+            <div className="flex items-center justify-between gap-2 bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-3">
+              <p className="text-xs text-gray-600 dark:text-[#9AA89A]">
+                {t('business.ticketOrders.tableOrdersSubtitle', 'Review payment proof and approve or reject VIP table bookings.')}
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard/business/tables?tab=orders')}
+                className="px-3 py-1.5 rounded-lg bg-[#020b00]/5 dark:bg-[#142014] text-[#020b00] dark:text-[#D4E600] text-xs font-semibold whitespace-nowrap shrink-0"
+              >
+                {t('business.ticketOrders.managePackages', 'Manage Packages')} →
+              </button>
+            </div>
+            {tableOrdersLoading && tableOrders.length === 0 ? (
+              <div className="text-center py-20">
+                <Loader2 className="w-8 h-8 animate-spin text-[#233818] dark:text-[#d3da0c] mx-auto" />
+              </div>
+            ) : (() => {
+              const filteredTables = tableOrders.filter((o) => {
+                if (filter === 'pending' && o.status !== 'pending') return false;
+                if (filter === 'approved' && o.status !== 'approved') return false;
+                if (filter === 'used' && o.status !== 'used') return false;
+                if (eventFilter !== 'all' && o.event?.id !== eventFilter) return false;
+                const term = search.toLowerCase().trim();
+                if (!term) return true;
+                return (
+                  (o.contact_name || '').toLowerCase().includes(term) ||
+                  (o.contact_email || o.user?.email || '').toLowerCase().includes(term) ||
+                  (o.contact_phone || '').toLowerCase().includes(term) ||
+                  (o.package?.name || '').toLowerCase().includes(term) ||
+                  (o.event?.title || '').toLowerCase().includes(term)
+                );
+              });
+              if (filteredTables.length === 0) {
+                return (
+                  <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-10 text-center text-gray-600 dark:text-gray-400">
+                    <Wine className="w-12 h-12 mx-auto mb-3 text-gray-400 dark:text-gray-500" />
+                    <p className="text-base font-bold text-[#020b00] dark:text-white mb-1">
+                      {t('business.ticketOrders.noTableOrdersFound', 'No table bookings found')}
+                    </p>
+                    <p className="text-xs">
+                      {t('business.ticketOrders.noTableOrdersHint', 'VIP table bookings matching your filters will appear here.')}
+                    </p>
+                  </div>
+                );
+              }
+              return filteredTables.map((to) => {
+                const statusLower = (to.status || 'pending').toLowerCase();
+                return (
+                  <div
+                    key={`tbl-${to.id}`}
+                    className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-4 space-y-3 shadow-sm dark:shadow-none"
+                  >
+                    <div className="flex items-center justify-between gap-3 pb-3 border-b border-black/8 dark:border-white/10">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-full bg-[#EBF0DC] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/20 flex items-center justify-center text-[#020b00] dark:text-[#D4E600] font-bold text-xs shrink-0">
+                          {getInitials(to.contact_name)}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[0.9375rem] font-bold text-[#020b00] dark:text-white truncate">{to.contact_name}</p>
+                          <p className="text-xs text-gray-600 dark:text-gray-400 truncate">
+                            {to.contact_phone}{to.contact_email || to.user?.email ? ` · ${to.contact_email || to.user?.email}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`px-3 py-1 rounded-full text-[0.6875rem] font-bold shrink-0 ${
+                          statusLower === 'approved'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
+                            : statusLower === 'pending'
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30'
+                            : 'bg-red-500/15 text-red-700 dark:text-red-400'
+                        }`}
+                      >
+                        {statusLower === 'approved'
+                          ? t('business.ticketOrders.approved', 'Approved')
+                          : statusLower === 'pending'
+                          ? t('business.ticketOrders.pending', 'Pending')
+                          : to.status}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#020b00] dark:text-white truncate">
+                          {to.package?.name || 'Table Package'} · <span className="inline-flex items-center gap-1 font-medium text-xs text-gray-600 dark:text-gray-300"><Users className="w-3 h-3 inline" /> {to.guest_count} guests</span>
+                        </p>
+                        <p className="text-xs text-gray-600 dark:text-gray-400 truncate mt-0.5">
+                          {to.event?.title || t('business.ticketOrders.eventFallback', 'Event')}
+                          {to.drink_allowance != null ? ` · Drink allowance ¥${to.drink_allowance.toLocaleString()}` : ''}
+                        </p>
+                      </div>
+                      <span className="text-base font-extrabold text-[#020b00] dark:text-[#D4E600] shrink-0">
+                        ¥{to.payment_amount?.toLocaleString?.() || to.payment_amount}
+                      </span>
+                    </div>
+
+                    {to.special_requests && (
+                      <p className="text-xs text-gray-600 dark:text-[#D4DDD4] bg-neutral-50 dark:bg-[#142014] rounded-xl px-3 py-2">
+                        {to.special_requests}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      {to.payment_screenshot ? (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedScreenshot(to.payment_screenshot!)}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white text-xs font-semibold"
+                        >
+                          <Eye className="w-4 h-4 text-[#233818] dark:text-[#d3da0c]" />
+                          {t('business.tableReservations.viewPaymentProof', 'View Payment Proof')}
+                        </button>
+                      ) : <span />}
+
+                      {statusLower === 'pending' && (
+                        <div className="flex items-center gap-2 ml-auto">
+                          <button
+                            type="button"
+                            onClick={() => handleRejectTableOrder(to.id)}
+                            disabled={processingTableId === to.id}
+                            className="px-4 py-2 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-xs font-semibold hover:bg-red-500/20 disabled:opacity-50"
+                          >
+                            {t('business.tableReservations.reject', 'Reject')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleApproveTableOrder(to.id)}
+                            disabled={processingTableId === to.id}
+                            className="px-4 py-2 rounded-xl bg-[#020b00] text-[#d3da0c] dark:bg-[#d3da0c] dark:text-[#060D06] text-xs font-bold hover:opacity-90 disabled:opacity-50 flex items-center gap-1.5"
+                          >
+                            {processingTableId === to.id ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              t('business.tableReservations.approve', 'Approve')
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              });
+            })()}
+          </>
+        ) : loading && orders.length === 0 ? (
           <div className="text-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-[#233818] dark:text-[#d3da0c] mx-auto" />
           </div>
         ) : filteredOrders.length === 0 ? (
-          <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl p-10 text-center text-gray-600 dark:text-gray-400">
+          <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-10 text-center text-gray-600 dark:text-gray-400">
             <Ticket className="w-12 h-12 mx-auto mb-3 text-gray-400 dark:text-gray-500" />
             <p className="text-base font-bold text-[#020b00] dark:text-white mb-1">{t('business.ticketOrders.noOrdersFound', 'No ticket orders found')}</p>
             <p className="text-xs">{t('business.ticketOrders.noOrdersHint', 'Orders matching your filters will appear here.')}</p>
@@ -492,7 +774,7 @@ const TicketOrdersPage = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.02 }}
                 onClick={() => setDetailOrder(order)}
-                className="bg-white dark:bg-[#11150E] border border-black/10 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20 shadow-sm dark:shadow-none rounded-2xl p-4 cursor-pointer transition-all"
+                className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20 shadow-sm dark:shadow-none rounded-2xl p-4 cursor-pointer transition-all"
               >
                 {/* Top Row: Initials Avatar + Buyer Name & Email + Status Pill */}
                 <div className="flex items-center justify-between gap-3 pb-3 mb-2.5 border-b border-black/8 dark:border-white/8">
@@ -545,7 +827,7 @@ const TicketOrdersPage = () => {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 100, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-white dark:bg-[#11150E] border-t sm:border border-black/10 dark:border-white/10 rounded-t-3xl sm:rounded-2xl p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-4 shadow-2xl"
+              className="w-full max-w-md bg-white dark:bg-[#0D160D] border-t sm:border border-black/10 dark:border-white/10 rounded-t-3xl sm:rounded-2xl p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-4 shadow-2xl"
             >
               <div className="flex items-center justify-between pb-3 border-b border-black/10 dark:border-white/10">
                 <div className="flex items-center gap-3">
@@ -647,7 +929,7 @@ const TicketOrdersPage = () => {
       {/* Guest Order Modal */}
       {showGuestModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[120] p-4">
-          <div className="bg-white dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-xl">
+          <div className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold text-[#020b00] dark:text-white flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />
@@ -672,9 +954,9 @@ const TicketOrdersPage = () => {
                   }}
                   className="w-full bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#d3da0c]"
                 >
-                  <option value="" className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">{t('business.ticketOrders.selectEvent', 'Select event...')}</option>
+                  <option value="" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('business.ticketOrders.selectEvent', 'Select event...')}</option>
                   {(events.length > 0 ? events : uniqueEvents).map((ev) => (
-                    <option key={ev.id} value={ev.id} className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">
+                    <option key={ev.id} value={ev.id} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">
                       {ev.title}
                     </option>
                   ))}
@@ -719,9 +1001,9 @@ const TicketOrdersPage = () => {
                     onChange={(e) => setGuestForm({ ...guestForm, ticket_tier_id: e.target.value })}
                     className="w-full bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#d3da0c]"
                   >
-                    <option value="" className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">{t('business.ticketOrders.default', 'Default')}</option>
+                    <option value="" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('business.ticketOrders.default', 'Default')}</option>
                     {ticketTiers.map((tier) => (
-                      <option key={tier.id} value={tier.id} className="bg-white dark:bg-[#11150E] text-[#020b00] dark:text-white">
+                      <option key={tier.id} value={tier.id} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">
                         {tier.name} (¥{tier.price})
                       </option>
                     ))}
@@ -755,7 +1037,7 @@ const TicketOrdersPage = () => {
           className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[120] p-4"
           onClick={() => setSelectedScreenshot(null)}
         >
-          <div className="bg-white dark:bg-[#11150E] rounded-2xl p-4 max-w-2xl w-full border border-black/10 dark:border-white/10 shadow-2xl">
+          <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-4 max-w-2xl w-full border border-black/10 dark:border-white/10 shadow-2xl">
             <img
               src={selectedScreenshot}
               alt={t('business.ticketOrders.paymentProof', 'Payment proof')}
@@ -782,7 +1064,7 @@ const TicketOrdersPage = () => {
           className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[120] p-4"
           onClick={() => setSelectedQr(null)}
         >
-          <div className="bg-white dark:bg-[#11150E] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-white/10 shadow-2xl text-center">
+          <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-sm w-full border border-black/10 dark:border-white/10 shadow-2xl text-center">
             <img src={selectedQr} alt={t('business.ticketOrders.ticketQrAlt', 'Ticket QR')} className="w-48 h-48 mx-auto rounded-xl" />
             <div className="flex justify-center gap-3 mt-4">
               <button
@@ -803,7 +1085,7 @@ const TicketOrdersPage = () => {
           onClick={() => setSelectedOrderTickets(null)}
         >
           <div
-            className="bg-white dark:bg-[#11150E] rounded-2xl p-6 max-w-2xl w-full border border-black/10 dark:border-white/10 shadow-2xl max-h-[85dvh] overflow-y-auto"
+            className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 max-w-2xl w-full border border-black/10 dark:border-white/10 shadow-2xl max-h-[85dvh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-6">

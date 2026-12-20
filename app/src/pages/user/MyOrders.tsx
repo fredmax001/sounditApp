@@ -71,7 +71,7 @@ export default function MyOrders() {
                         <Loader2 className="w-8 h-8 text-[#020b00] dark:text-[#d3da0c] animate-spin" />
                     </div>
                 ) : filtered.length === 0 ? (
-                    <div className="text-center py-16 bg-white dark:bg-[#111111] rounded-2xl border border-black/8 dark:border-white/5 shadow-xs">
+                    <div className="text-center py-16 bg-white dark:bg-[#0D160D] rounded-2xl border border-black/8 dark:border-white/5 shadow-xs">
                         <Package className="w-12 h-12 text-gray-400 dark:text-gray-600 mx-auto mb-3" />
                         <p className="text-gray-600 dark:text-gray-400 font-medium">{t('user.myOrders.noOrdersFound', 'No orders found')}</p>
                     </div>
@@ -82,7 +82,7 @@ export default function MyOrders() {
                                 <motion.div
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
-                                    className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-4 hover:border-black/20 dark:hover:border-[#d3da0c]/20 shadow-xs dark:shadow-none transition-all"
+                                    className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-4 hover:border-black/20 dark:hover:border-[#d3da0c]/20 shadow-xs dark:shadow-none transition-all"
                                 >
                                     <div className="flex items-center justify-between mb-3">
                                         <div className="flex items-center gap-2">

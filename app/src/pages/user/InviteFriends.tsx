@@ -175,7 +175,7 @@ const InviteFriends = () => {
         )}
 
         {contacts.length > 0 && (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl overflow-hidden shadow-xs dark:shadow-none">
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl overflow-hidden shadow-xs dark:shadow-none">
             <div className="divide-y divide-black/5 dark:divide-white/5">
               {contacts.map((contact, idx) => (
                 <div key={idx} className="w-full flex items-center gap-3 px-4 py-3">
@@ -204,7 +204,7 @@ const InviteFriends = () => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl overflow-hidden shadow-xs dark:shadow-none"
+          className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl overflow-hidden shadow-xs dark:shadow-none"
         >
           <h2 className="px-4 pt-4 pb-2 text-xs font-bold text-gray-500 uppercase tracking-wider">{t('kit.invite.via')}</h2>
           <div className="divide-y divide-black/5 dark:divide-white/5">

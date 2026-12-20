@@ -28,6 +28,7 @@ import {
   ChevronDown,
   ChevronRight,
   BadgeCheck,
+  Wine,
   Lock,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -118,6 +119,13 @@ const BusinessDashboard = () => {
   const [isDeletingEvent, setIsDeletingEvent] = useState(false);
 
   const [ticketOrders, setTicketOrders] = useState<TicketOrder[]>([]);
+  const [pendingTableOrders, setPendingTableOrders] = useState<Array<{
+    id: number;
+    contact_name: string;
+    payment_amount: number;
+    package?: { name?: string | null };
+    event?: { title?: string | null };
+  }>>([]);
   const [ticketOrdersLoading, setTicketOrdersLoading] = useState(false);
   const [ticketFilter, setTicketFilter] = useState<'all' | 'pending' | 'approved' | 'rejected' | 'used'>('all');
   const [eventFilter, setEventFilter] = useState<string>('all');
@@ -319,13 +327,29 @@ const BusinessDashboard = () => {
     }
   };
 
+  const fetchPendingTableOrders = useCallback(async () => {
+    if (!session?.access_token) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/tables/business/orders?status=pending`, {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setPendingTableOrders(Array.isArray(data) ? data : []);
+      }
+    } catch {
+      // silent
+    }
+  }, [session]);
+
   useEffect(() => {
     if (session?.access_token) {
       fetchStats(session.access_token);
       fetchMyEvents();
       fetchTicketOrders();
+      fetchPendingTableOrders();
     }
-  }, [session, fetchStats, fetchMyEvents, fetchTicketOrders]);
+  }, [session, fetchStats, fetchMyEvents, fetchTicketOrders, fetchPendingTableOrders]);
 
   useEffect(() => {
     fetchTicketOrders();
@@ -609,6 +633,33 @@ const BusinessDashboard = () => {
           </div>
         </section>
 
+        {/* Pending Table Bookings Alert */}
+        {pendingTableOrders.length > 0 && (
+          <section className="rounded-2xl border border-amber-500/40 bg-amber-500/10 dark:bg-[#0D160D] dark:border-[#D4E600]/35 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/20 dark:bg-[#142014] text-amber-700 dark:text-[#D4E600] flex items-center justify-center shrink-0">
+                <Wine className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold text-[#060D06] dark:text-white">
+                  {t('business.dashboard.pendingTableBookingsTitle', '{{count}} Table Booking Awaiting Approval', {
+                    count: pendingTableOrders.length,
+                  })}
+                </p>
+                <p className="text-xs text-[#4A554A] dark:text-[#D4DDD4] truncate">
+                  {pendingTableOrders[0].contact_name} · {pendingTableOrders[0].package?.name || 'Table Package'} • ¥{pendingTableOrders[0].payment_amount?.toLocaleString?.() || pendingTableOrders[0].payment_amount}
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/dashboard/business/ticket-orders?tab=tables"
+              className="px-4 py-2 rounded-xl bg-[#060D06] text-[#D4E600] dark:bg-[#D4E600] dark:text-[#060D06] text-xs font-extrabold hover:opacity-90 transition-opacity shrink-0"
+            >
+              {t('business.dashboard.reviewTableBookingsCta', 'Review & Approve')} →
+            </Link>
+          </section>
+        )}
+
         {/* Recent Ticket Orders Section */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
@@ -666,20 +717,20 @@ const BusinessDashboard = () => {
                         ¥{order.payment_amount}
                       </span>
                       {isCheckedIn ? (
-                        <span className="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                        <span className="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-blue-500/15 text-blue-700 dark:text-blue-400 border border-blue-500/30">
                           {t('business.dashboard.checkedIn', 'Checked In')}
                         </span>
                       ) : order.status === 'approved' ? (
-                        <span className="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        <span className="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-500/30">
                           {t('business.dashboard.approved', 'Approved')}
                         </span>
                       ) : order.status === 'rejected' ? (
-                        <span className="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-red-500/20 text-red-400 border border-red-500/30">
+                        <span className="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-red-500/15 text-red-700 dark:text-red-400 border border-red-500/30">
                           {t('business.dashboard.rejected', 'Rejected')}
                         </span>
                       ) : (
                         <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                          <span className="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                          <span className="px-2.5 py-0.5 rounded-full text-[0.625rem] font-bold bg-amber-500/15 text-amber-800 dark:text-amber-400 border border-amber-500/30">
                             {t('business.dashboard.pending', 'Pending')}
                           </span>
                           {session?.access_token && (
@@ -687,7 +738,7 @@ const BusinessDashboard = () => {
                               <button
                                 onClick={() => handleApproveOrder(order.id)}
                                 disabled={processingOrderId === order.id}
-                                className="w-6 h-6 rounded-md bg-emerald-500/20 text-emerald-400 flex items-center justify-center"
+                                className="w-6 h-6 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center"
                                 title={t('business.dashboard.approve', 'Approve')}
                               >
                                 <Check className="w-3.5 h-3.5" />
@@ -695,7 +746,7 @@ const BusinessDashboard = () => {
                               <button
                                 onClick={() => handleRejectOrder(order.id)}
                                 disabled={processingOrderId === order.id}
-                                className="w-6 h-6 rounded-md bg-red-500/20 text-red-400 flex items-center justify-center"
+                                className="w-6 h-6 rounded-md bg-red-500/15 text-red-700 dark:text-red-400 flex items-center justify-center"
                                 title={t('business.dashboard.reject', 'Reject')}
                               >
                                 <X className="w-3.5 h-3.5" />
@@ -766,7 +817,7 @@ const BusinessDashboard = () => {
           <motion.div
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl p-6 w-full max-w-sm shadow-xl"
+            className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-6 w-full max-w-sm shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -812,7 +863,7 @@ const BusinessDashboard = () => {
           <motion.div
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-t-2xl md:rounded-2xl p-5 w-full max-w-lg md:mx-auto max-h-[88dvh] overflow-y-auto shadow-xl"
+            className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-[#D4E600]/20 rounded-t-2xl md:rounded-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] w-full max-w-lg md:mx-auto max-h-[88dvh] overflow-y-auto shadow-xl"
           >
             <div className="flex items-center justify-between mb-5">
               <h3 className="text-lg font-bold text-[#020b00] dark:text-white">

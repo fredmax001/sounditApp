@@ -195,7 +195,7 @@ export default function PromoterDashboard() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white dark:bg-[#111111] border border-[#233818]/30 dark:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-sm dark:shadow-none rounded-2xl p-6 mb-8"
+            className="bg-white dark:bg-[#0D160D] border border-[#233818]/30 dark:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-sm dark:shadow-none rounded-2xl p-6 mb-8"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -238,7 +238,7 @@ export default function PromoterDashboard() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.1 }}
-                className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-5"
+                className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-5"
               >
                 <div className="flex items-center gap-2 mb-2">
                   <stat.icon className={`w-4 h-4 ${stat.color}`} />
@@ -277,7 +277,7 @@ export default function PromoterDashboard() {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6"
+                className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6"
               >
                 <h3 className="text-lg font-semibold text-[#020b00] dark:text-white mb-4">{t('promoter.todaysActivity', "Today's Activity")}</h3>
                 <div className="grid grid-cols-3 gap-4">
@@ -301,7 +301,7 @@ export default function PromoterDashboard() {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6"
+              className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl p-6"
             >
               <h3 className="text-lg font-semibold text-[#020b00] dark:text-white mb-4">{t('promoter.yourActiveEvents', 'Your Active Events')}</h3>
               {events.length === 0 ? (
@@ -333,7 +333,7 @@ export default function PromoterDashboard() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl overflow-hidden"
+            className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl overflow-hidden"
           >
             {events.length === 0 ? (
               <div className="p-12 text-center">
@@ -377,7 +377,7 @@ export default function PromoterDashboard() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl overflow-hidden"
+            className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none rounded-2xl overflow-hidden"
           >
             {payouts.length === 0 ? (
               <div className="p-12 text-center">
@@ -426,7 +426,7 @@ export default function PromoterDashboard() {
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl"
+            className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl"
           >
             <h3 className="text-xl font-bold text-[#020b00] dark:text-white mb-2">{t('promoter.requestWithdrawal', 'Request Withdrawal')}</h3>
             <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">
@@ -453,9 +453,9 @@ export default function PromoterDashboard() {
                   onChange={(e) => setWithdrawMethod(e.target.value)}
                   className="w-full bg-neutral-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-xl px-4 py-3 text-[#020b00] dark:text-white focus:border-[#d3da0c] outline-none"
                 >
-                  <option value="wechat" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('promoter.methodWechat', 'WeChat Pay')}</option>
-                  <option value="alipay" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('promoter.methodAlipay', 'Alipay')}</option>
-                  <option value="bank" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('promoter.methodBank', 'Bank Transfer')}</option>
+                  <option value="wechat" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('promoter.methodWechat', 'WeChat Pay')}</option>
+                  <option value="alipay" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('promoter.methodAlipay', 'Alipay')}</option>
+                  <option value="bank" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('promoter.methodBank', 'Bank Transfer')}</option>
                 </select>
               </div>
               <div>

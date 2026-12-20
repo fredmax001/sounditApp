@@ -27,7 +27,7 @@ class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="min-h-dvh bg-neutral-50 dark:bg-[#020b00] flex items-center justify-center p-6">
-          <div className="bg-white dark:bg-[#111111] border border-red-500/30 rounded-xl p-8 max-w-md w-full text-center shadow-lg dark:shadow-none">
+          <div className="bg-white dark:bg-[#0D160D] border border-red-500/30 rounded-xl p-8 max-w-md w-full text-center shadow-lg dark:shadow-none">
             <h1 className="text-2xl font-bold text-red-600 dark:text-red-400 mb-4">Something went wrong</h1>
             <p className="text-gray-600 dark:text-gray-400 mb-6">
               We're sorry, but an unexpected error occurred. Please try refreshing the page or contact support if the problem persists.

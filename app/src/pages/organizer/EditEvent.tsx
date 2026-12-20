@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { WEB_ORIGIN } from '@/lib/appUrl';
+import EventShareQrCardModal from '@/components/EventShareQrCardModal';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://sounditent.com/api/v1';
 
@@ -59,7 +60,7 @@ const EVENT_TYPES = ['Party', 'Concert', 'Festival', 'Day Party', 'Rooftop Party
 const REFUND_POLICIES = ['Non-refundable', 'Full refund', 'Partial refund', 'Exchange only'];
 
 const SectionCard = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
-  <div className={`bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-6 shadow-xs dark:shadow-none ${className}`}>
+  <div className={`bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-6 shadow-xs dark:shadow-none ${className}`}>
     {children}
   </div>
 );
@@ -164,6 +165,7 @@ const EditEvent = () => {
   const [selectedDjs, setSelectedDjs] = useState<number[]>([]);
   const [djSearch, setDjSearch] = useState('');
   const [artists, setArtists] = useState<{ id: number; name?: string; stage_name?: string }[]>([]);
+  const [qrCardModalOpen, setQrCardModalOpen] = useState(false);
 
   // Load event data
   useEffect(() => {
@@ -812,9 +814,9 @@ const EditEvent = () => {
                   <div>
                     <Label>{t('organizer.createEvent.eventType')}</Label>
                     <Select name="eventType" value={formData.eventType} onChange={handleChange}>
-                      <option value="" className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{t('organizer.createEvent.selectType')}</option>
+                      <option value="" className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{t('organizer.createEvent.selectType')}</option>
                       {EVENT_TYPES.map(type => (
-                        <option key={type} value={type} className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{type}</option>
+                        <option key={type} value={type} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{type}</option>
                       ))}
                     </Select>
                   </div>
@@ -822,7 +824,7 @@ const EditEvent = () => {
                     <Label>{t('organizer.createEvent.refundPolicy')}</Label>
                     <Select name="refundPolicy" value={formData.refundPolicy} onChange={handleChange}>
                       {REFUND_POLICIES.map(policy => (
-                        <option key={policy} value={policy} className="bg-white dark:bg-[#111111] text-[#020b00] dark:text-white">{policy}</option>
+                        <option key={policy} value={policy} className="bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white">{policy}</option>
                       ))}
                     </Select>
                   </div>
@@ -1531,7 +1533,7 @@ const EditEvent = () => {
             </SectionCard>
 
             {/* Mobile / Bottom Save Actions */}
-            <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#111111] p-4 flex items-center gap-3">
+            <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#0D160D] p-4 flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => navigate('/dashboard/business/events')}
@@ -1566,7 +1568,7 @@ const EditEvent = () => {
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl"
+            className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl"
           >
             <div className="text-center mb-6">
               <div className="w-16 h-16 bg-[#d3da0c]/20 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -1632,16 +1634,14 @@ const EditEvent = () => {
 
             {/* Actions */}
             <div className="space-y-3">
-              {currentEvent.qr_code && (
-                <a
-                  href={currentEvent.qr_code}
-                  download={`event-${currentEvent.id}-qr.png`}
-                  className="w-full py-3 bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors flex items-center justify-center gap-2 font-medium"
-                >
-                  <QrCode className="w-4 h-4" />
-                  {t('organizer.createEvent.downloadQrCode')}
-                </a>
-              )}
+              <button
+                type="button"
+                onClick={() => setQrCardModalOpen(true)}
+                className="w-full py-3 bg-[#D4E600] text-[#060D06] rounded-xl hover:opacity-90 transition-opacity flex items-center justify-center gap-2 font-bold"
+              >
+                <QrCode className="w-4 h-4" />
+                {t('organizer.createEvent.downloadQrCard', 'Download QR Card')}
+              </button>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => {
@@ -1669,6 +1669,12 @@ const EditEvent = () => {
           </motion.div>
         </div>
       )}
+
+      <EventShareQrCardModal
+        isOpen={qrCardModalOpen}
+        onClose={() => setQrCardModalOpen(false)}
+        event={currentEvent}
+      />
     </div>
   );
 };

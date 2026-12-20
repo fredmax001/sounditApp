@@ -593,7 +593,7 @@ export default function Subscriptions() {
                     key={plan.type}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className={`bg-white dark:bg-[#141414] border rounded-2xl p-6 relative flex flex-col justify-between shadow-sm dark:shadow-none ${
+                    className={`bg-white dark:bg-[#0D160D] border rounded-2xl p-6 relative flex flex-col justify-between shadow-sm dark:shadow-none ${
                       isCurrent ? 'border-[#233818] dark:border-[#d3da0c] shadow-lg shadow-[#d3da0c]/10' : 'border-black/10 dark:border-white/10'
                     }`}
                   >
@@ -674,7 +674,7 @@ export default function Subscriptions() {
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.95, opacity: 0 }}
                   onClick={(e) => e.stopPropagation()}
-                  className="bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-2xl p-6 max-w-md w-full max-h-[88dvh] overflow-y-auto shadow-2xl"
+                  className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-2xl p-6 max-w-md w-full max-h-[88dvh] overflow-y-auto shadow-2xl"
                 >
                   <div className="flex items-center gap-3 mb-4 text-amber-600 dark:text-amber-400">
                     <AlertTriangle className="w-6 h-6 shrink-0" />
@@ -748,7 +748,7 @@ export default function Subscriptions() {
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.95, opacity: 0 }}
                   onClick={(e) => e.stopPropagation()}
-                  className="bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-2xl p-6 max-w-md w-full max-h-[88dvh] overflow-y-auto shadow-2xl"
+                  className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-2xl p-6 max-w-md w-full max-h-[88dvh] overflow-y-auto shadow-2xl"
                 >
                   {paymentStep === 'pay' ? (
                     <>
@@ -891,7 +891,7 @@ export default function Subscriptions() {
                   initial={{ scale: 0.95, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.95, opacity: 0 }}
-                  className="bg-white dark:bg-[#141414] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl"
+                  className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl"
                 >
                   <div className="w-16 h-16 bg-[#d3da0c]/20 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Smartphone className="w-8 h-8 text-[#233818] dark:text-[#d3da0c]" />

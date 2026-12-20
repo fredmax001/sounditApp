@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { WEB_ORIGIN } from '@/lib/appUrl';
 import BroadcastAnnouncementModal from '@/components/BroadcastAnnouncementModal';
+import EventShareQrCardModal from '@/components/EventShareQrCardModal';
 import { API_BASE_URL } from '@/config/api';
 
 const getStatusBadgeClass = (status: string) => {
@@ -220,7 +221,7 @@ const ManageEvents = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t('organizer.manageEvents.searchPlaceholder', 'Search events by title or venue...')}
-                className="w-full bg-neutral-100 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-xl pl-10 pr-9 py-2.5 text-sm text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
+                className="w-full bg-neutral-100 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-xl pl-10 pr-9 py-2.5 text-sm text-[#020b00] dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#d3da0c]"
                 autoFocus
               />
               {searchQuery && (
@@ -253,7 +254,7 @@ const ManageEvents = () => {
                 className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 ${
                   active
                     ? 'bg-[#d3da0c] text-black shadow-[0_0_12px_rgba(211,218,12,0.3)]'
-                    : 'bg-neutral-100 dark:bg-[#11150E] text-gray-700 dark:text-gray-300 border border-black/10 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20'
+                    : 'bg-neutral-100 dark:bg-[#0D160D] text-gray-700 dark:text-gray-300 border border-black/10 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20'
                 }`}
               >
                 {pill.label}
@@ -316,7 +317,7 @@ const ManageEvents = () => {
             className={`px-5 py-2 rounded-full text-xs font-bold transition-all ${
               filterPill === pill.id
                 ? 'bg-[#d3da0c] text-black'
-                : 'bg-neutral-100 dark:bg-[#11150E] text-gray-700 dark:text-gray-300 border border-black/10 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20'
+                : 'bg-neutral-100 dark:bg-[#0D160D] text-gray-700 dark:text-gray-300 border border-black/10 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20'
             }`}
           >
             {pill.label}
@@ -332,7 +333,7 @@ const ManageEvents = () => {
             <p className="text-gray-600 dark:text-gray-400 text-sm">{t('organizer.manageEvents.loadingEvents', 'Loading events...')}</p>
           </div>
         ) : displayedEvents.length === 0 ? (
-          <div className="bg-neutral-50 dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl p-8 text-center my-4">
+          <div className="bg-neutral-50 dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl p-8 text-center my-4">
             <Calendar className="w-12 h-12 text-gray-400 dark:text-gray-500 mx-auto mb-3" />
             <p className="text-[#020b00] dark:text-white font-bold text-base mb-1">{t('organizer.manageEvents.noEventsFound', 'No events found')}</p>
             <p className="text-gray-600 dark:text-gray-400 text-xs mb-5">
@@ -369,7 +370,7 @@ const ManageEvents = () => {
                 key={event.id}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-white dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden flex shadow-sm dark:shadow-lg"
+                className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl overflow-hidden flex shadow-sm dark:shadow-lg"
               >
                 {/* Left Flyer Image */}
                 <div
@@ -460,7 +461,7 @@ const ManageEvents = () => {
 
       {/* Desktop Table */}
       <div className="hidden lg:block px-8">
-        <div className="bg-white dark:bg-[#11150E] rounded-2xl border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none overflow-hidden">
+        <div className="bg-white dark:bg-[#0D160D] rounded-2xl border border-black/10 dark:border-white/10 shadow-sm dark:shadow-none overflow-hidden">
           <table className="w-full">
             <thead className="bg-black/[0.03] dark:bg-white/5 border-b border-black/10 dark:border-white/5">
               <tr>
@@ -510,6 +511,15 @@ const ManageEvents = () => {
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-end gap-2">
                       <button
+                        onClick={() => {
+                          setQrModalEvent(event);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#EBF0DC] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/25 text-xs text-[#233818] dark:text-[#D4E600] font-semibold flex items-center gap-1.5"
+                      >
+                        <QrCode className="w-3.5 h-3.5" />
+                        {t('organizer.manageEvents.qrCardBtn', 'QR Card')}
+                      </button>
+                      <button
                         onClick={() => setActionMenuEvent(event)}
                         className="px-3 py-1.5 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-xs text-[#020b00] dark:text-white font-medium"
                       >
@@ -536,7 +546,7 @@ const ManageEvents = () => {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 100, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-white dark:bg-[#11150E] border-t sm:border border-black/10 dark:border-white/10 rounded-t-3xl sm:rounded-2xl p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-2 shadow-2xl"
+              className="w-full max-w-md bg-white dark:bg-[#0D160D] border-t sm:border border-black/10 dark:border-white/10 rounded-t-3xl sm:rounded-2xl p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-2 shadow-2xl"
             >
               <div className="flex items-center justify-between pb-3 border-b border-black/10 dark:border-white/10">
                 <div>
@@ -618,6 +628,17 @@ const ManageEvents = () => {
                   </button>
                 )}
                 <button
+                  onClick={() => {
+                    const ev = actionMenuEvent;
+                    setActionMenuEvent(null);
+                    setQrModalEvent(ev);
+                  }}
+                  className="flex items-center gap-2.5 p-3 rounded-xl bg-[#EBF0DC] dark:bg-[#142014] border border-black/10 dark:border-[#D4E600]/25 text-[#233818] dark:text-[#D4E600] font-semibold text-xs"
+                >
+                  <QrCode className="w-4 h-4" />
+                  <span>{t('organizer.createEvent.downloadQrCard', 'Download QR Card')}</span>
+                </button>
+                <button
                   onClick={() => handleToggleTicketSales(actionMenuEvent)}
                   className="flex items-center gap-2.5 p-3 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white font-medium text-xs"
                 >
@@ -662,42 +683,12 @@ const ManageEvents = () => {
         )}
       </AnimatePresence>
 
-      {/* QR Code Modal */}
-      {qrModalEvent && (
-        <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
-          onClick={() => setQrModalEvent(null)}
-        >
-          <div
-            className="bg-white dark:bg-[#11150E] border border-black/10 dark:border-white/10 rounded-2xl p-6 max-w-sm w-full shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-[#020b00] dark:text-white font-semibold">{qrModalEvent.title}</h3>
-              <button
-                onClick={() => setQrModalEvent(null)}
-                className="p-1 text-gray-500 dark:text-gray-400 hover:text-[#020b00] dark:hover:text-white transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="flex flex-col items-center gap-4">
-              <div className="bg-white border border-black/10 rounded-xl p-4">
-                <img src={qrModalEvent.qr_code} alt={t('organizer.manageEvents.eventQrAlt', 'Event QR')} className="w-48 h-48" />
-              </div>
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(qrModalEvent.share_url || `${WEB_ORIGIN}/events/${qrModalEvent.id}`);
-                  toast.success(t('organizer.manageEvents.linkCopied', 'Link copied'));
-                }}
-                className="w-full py-3 bg-[#d3da0c] text-black rounded-xl font-bold"
-              >
-                {t('organizer.manageEvents.copyEventLink', 'Copy Event Link')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Branded Event Shareable QR Card Modal */}
+      <EventShareQrCardModal
+        isOpen={!!qrModalEvent}
+        onClose={() => setQrModalEvent(null)}
+        event={qrModalEvent}
+      />
 
       {/* Broadcast Announcement Modal */}
       <BroadcastAnnouncementModal

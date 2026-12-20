@@ -1524,17 +1524,77 @@ def get_user_tickets(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Get all tickets for the current user"""
+    """Get all tickets for the current user (regular ticket orders and VIP table booking tickets)."""
     from sqlalchemy.orm import joinedload
-    
+    from models import TableOrder
+
     tickets = db.query(Ticket).filter(
-        Ticket.user_id == current_user.id
+        Ticket.user_id == current_user.id,
+        Ticket.status != "cancelled",
     ).options(
+        joinedload(Ticket.event),
         joinedload(Ticket.ticket_tier).joinedload(TicketTier.event),
-        joinedload(Ticket.order)
+        joinedload(Ticket.order),
     ).order_by(Ticket.created_at.desc()).all()
-    
-    return tickets
+
+    table_order_ids = list({t.table_order_id for t in tickets if t.table_order_id})
+    table_orders_map = {}
+    if table_order_ids:
+        table_orders = db.query(TableOrder).options(
+            joinedload(TableOrder.table_package),
+            joinedload(TableOrder.event),
+        ).filter(TableOrder.id.in_(table_order_ids)).all()
+        table_orders_map = {to.id: to for to in table_orders}
+
+    serialized = []
+    for t in tickets:
+        table_order = table_orders_map.get(t.table_order_id) if t.table_order_id else None
+        ev = t.event or (t.ticket_tier.event if t.ticket_tier else None) or (table_order.event if table_order else None)
+        tier_info = None
+        if t.ticket_tier:
+            tier_info = {
+                "id": t.ticket_tier.id,
+                "name": t.ticket_tier.name,
+                "price": t.ticket_tier.price,
+            }
+        elif table_order and table_order.table_package:
+            pkg = table_order.table_package
+            tier_info = {
+                "id": None,
+                "name": f"{pkg.name} · VIP Table",
+                "price": pkg.price,
+            }
+
+        serialized.append({
+            "id": t.id,
+            "order_id": t.order_id,
+            "ticket_order_id": t.ticket_order_id,
+            "table_order_id": t.table_order_id,
+            "user_id": t.user_id,
+            "ticket_tier_id": t.ticket_tier_id,
+            "event_id": t.event_id or (ev.id if ev else None),
+            "ticket_number": t.ticket_number,
+            "qr_token": t.qr_token,
+            "qr_code": t.qr_code,
+            "attendee_name": getattr(t, "attendee_name", None),
+            "attendee_email": getattr(t, "attendee_email", None),
+            "status": t.status,
+            "is_used": bool(t.is_used),
+            "used_at": t.used_at.isoformat() if t.used_at else None,
+            "created_at": t.created_at.isoformat() if t.created_at else None,
+            "event": {
+                "id": ev.id,
+                "title": ev.title,
+                "start_date": ev.start_date.isoformat() if ev.start_date else None,
+                "end_date": ev.end_date.isoformat() if ev.end_date else None,
+                "flyer_image": ev.flyer_image,
+                "city": ev.city.value if hasattr(ev.city, "value") else ev.city,
+                "address": ev.address,
+            } if ev else None,
+            "ticket_tier": tier_info,
+        })
+
+    return serialized
 
 
 @router.get("/tickets/{ticket_number}")

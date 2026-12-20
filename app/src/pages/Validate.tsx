@@ -154,7 +154,7 @@ const ValidatePage = () => {
                     className="w-full max-w-md"
                 >
                     {result.valid ? (
-                        <div className="bg-white dark:bg-[#111111] rounded-2xl p-8 border border-green-500/30 dark:border-green-400/20 shadow-sm dark:shadow-none">
+                        <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-8 border border-green-500/30 dark:border-green-400/20 shadow-sm dark:shadow-none">
                             <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-500" />
                             </div>
@@ -194,7 +194,7 @@ const ValidatePage = () => {
                             </button>
                         </div>
                     ) : (
-                        <div className="bg-white dark:bg-[#111111] rounded-2xl p-8 border border-red-500/30 dark:border-red-400/20 shadow-sm dark:shadow-none">
+                        <div className="bg-white dark:bg-[#0D160D] rounded-2xl p-8 border border-red-500/30 dark:border-red-400/20 shadow-sm dark:shadow-none">
                             <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <AlertCircle className="w-8 h-8 text-red-600 dark:text-red-500" />
                             </div>

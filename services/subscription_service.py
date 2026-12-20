@@ -59,31 +59,6 @@ class SubscriptionService:
         if not user:
             return {"has_active_subscription": False}
         
-        # Verified users (admin-verified or premium badge) get unlimited premium access without subscription
-        if user.verification_badge:
-            return {
-                "has_active_subscription": True,
-                "plan_type": SubscriptionPlan.PREMIUM.value,
-                "role": user.role.value,
-                "days_remaining": 9999,
-                "features": {
-                    "event_limit": None,
-                    "featured_listing": True,
-                    "analytics_access": True,
-                    "priority_support": True,
-                    "verified_badge": True,
-                    "homepage_spotlight": True,
-                    "table_reservations": True,
-                    "event_booths": True,
-                    "can_receive_deposits": True,
-                    "features": ["unlimited_events", "verified_badge", "analytics", "priority_support", "community_posts", "table_reservations", "payouts", "event_booths", "can_receive_deposits"],
-                },
-                "can_access_features": True,
-                "is_verified_premium": True,
-                "is_trial": False,
-                "is_trial_expired": False,
-            }
-        
         active_sub = SubscriptionService.get_active_subscription(db, user_id)
         
         # Check if user ever had a trial

@@ -681,7 +681,7 @@ const MobileHeader = ({ hideBar = false }: { hideBar?: boolean }) => {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="bottom-sheet-content bg-white dark:bg-[#111111] text-[#020b00] dark:text-white border-t border-black/8 dark:border-[#D4E600]/[0.14]"
+              className="bottom-sheet-content bg-white dark:bg-[#0D160D] text-[#020b00] dark:text-white border-t border-black/8 dark:border-[#D4E600]/[0.14]"
             >
               <div className="bottom-sheet-handle bg-black/20 dark:bg-white/20" />
               <div className="flex items-center justify-between mb-4">

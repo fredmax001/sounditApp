@@ -65,7 +65,7 @@ export default function ProductDraftCard({ draft, onUpdated }: ProductDraftCardP
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-[#111111] border border-purple-400/30 rounded-xl p-4 space-y-3"
+      className="bg-[#0D160D] border border-purple-400/30 rounded-xl p-4 space-y-3"
     >
       <div className="flex items-center justify-between">
         <h4 className="text-white font-semibold flex items-center gap-2">

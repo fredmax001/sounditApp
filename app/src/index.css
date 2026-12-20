@@ -128,6 +128,16 @@ html.light {
   canvas {
     max-width: 100%;
   }
+  :where(input[type="checkbox"], input[type="radio"]) {
+    accent-color: #D4E600;
+  }
+  .app-shell-main,
+  .app-shell-main > *,
+  .app-page-outlet,
+  .app-page-outlet > * {
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 
 /* WCAG 2.2 AA Keyboard Navigation & Focus Visibility */
@@ -1495,32 +1505,6 @@ img, video, svg {
 }
 
 /* ============================================
-   Admin Typography — Uniform Single Text Weight
-   ============================================ */
-.admin-shell,
-.admin-shell *,
-.admin-shell h1,
-.admin-shell h2,
-.admin-shell h3,
-.admin-shell h4,
-.admin-shell h5,
-.admin-shell h6,
-.admin-shell p,
-.admin-shell span,
-.admin-shell a,
-.admin-shell button,
-.admin-shell label,
-.admin-shell input,
-.admin-shell select,
-.admin-shell textarea,
-.admin-shell th,
-.admin-shell td,
-.admin-shell strong,
-.admin-shell b {
-  font-weight: 400 !important;
-}
-
-/* ============================================
    Admin Mobile Shell (iOS & Android)
    ============================================ */
 @media (max-width: 1023px) {
@@ -1544,5 +1528,15 @@ img, video, svg {
   .admin-shell main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   .admin-shell main select {
     min-height: 2.625rem;
+  }
+}
+
+
+/* Global Mobile Anti-Zoom Input Guard */
+@media (max-width: 1023px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 }

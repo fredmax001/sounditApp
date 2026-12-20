@@ -64,7 +64,7 @@ import PullToRefreshManager, { SKIP_SPLASH_ONCE_KEY } from './components/PullToR
 import LiveNotificationBridge from './components/notifications/LiveNotificationBridge';
 import UploadProgressHUD from './components/notifications/UploadProgressHUD';
 import NativeProductTour from './components/onboarding/NativeProductTour';
-import { isNativeMobileApp } from './lib/platform';
+import { isNativeMobileApp, isPWAInstalled } from './lib/platform';
 import { useTranslation } from 'react-i18next';
 
 // ── Lazy-loaded pages (code-split by route) ──
@@ -195,6 +195,15 @@ const PageLoader = () => {
 
 const isNativeApp = () => isNativeMobileApp();
 
+const shouldShowAppSplash = () => {
+  if (isNativeMobileApp() || isPWAInstalled()) return true;
+  if (typeof window !== 'undefined') {
+    const splashParam = new URLSearchParams(window.location.search).get('splash');
+    if (splashParam === '1' || splashParam === 'true') return true;
+  }
+  return false;
+};
+
 // Root route handler:
 // Onboarding is exclusively for native mobile apps (iOS & Android).
 // Web, Mobile Web, and PWA land directly on Home with zero onboarding changes.
@@ -243,7 +252,7 @@ const AdminSessionIsolationGuard = () => {
 
 function App() {
   const { t } = useTranslation();
-  const isApp = isNativeApp();
+  const showSplashOnBoot = shouldShowAppSplash();
   const [isLoading, setIsLoading] = useState(() => {
     try {
       if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SKIP_SPLASH_ONCE_KEY) === '1') {
@@ -253,7 +262,7 @@ function App() {
     } catch {
       // Ignore storage access errors in restricted contexts
     }
-    return isApp;
+    return showSplashOnBoot;
   });
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [introScreen, setIntroScreen] = useState<{ enabled?: boolean; logo_url?: string; title?: string; tagline?: string } | null>(null);
@@ -371,8 +380,8 @@ function App() {
   return (
     <ErrorBoundary>
     <MobileViewportManager />
-    {/* Native splash screen renders as an overlay while Router mounts and prefetches Home data in parallel */}
-    {isLoading && isNativeApp() && (
+    {/* App splash screen renders on native iOS/Android, installed PWA, or ?splash=1 preview while Router mounts */}
+    {isLoading && showSplashOnBoot && (
       <LoadingScreen settings={introScreen} onFinish={handleLoadingFinish} />
     )}
     <Router>

@@ -240,7 +240,7 @@ export default function CommunityDashboard({
       </div>
 
       {/* Posts */}
-      <div className="bg-white dark:bg-[#111111] rounded-xl border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none overflow-hidden">
+      <div className="bg-white dark:bg-[#0D160D] rounded-xl border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none overflow-hidden">
         <div className="p-3 sm:p-4 border-b border-black/8 dark:border-white/5">
           <h3 className="text-base sm:text-lg font-semibold text-[#020b00] dark:text-white">
             {t('dashboard.community.posts')}
@@ -400,7 +400,7 @@ export default function CommunityDashboard({
           setIsModalOpen(open);
         }}
       >
-        <DialogContent className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white max-w-lg shadow-2xl">
+        <DialogContent className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 text-[#020b00] dark:text-white max-w-lg shadow-2xl">
           <DialogHeader>
             <DialogTitle className="text-[#020b00] dark:text-white">
               {editingPost
@@ -578,7 +578,7 @@ function MetricCard({
   value: number;
 }) {
   return (
-    <div className="bg-white dark:bg-[#111111] rounded-xl p-3 sm:p-5 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
+    <div className="bg-white dark:bg-[#0D160D] rounded-xl p-3 sm:p-5 border border-black/8 dark:border-white/5 shadow-xs dark:shadow-none">
       <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
         <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-[#020b00] dark:text-[#d3da0c]" />
         <span className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm">{label}</span>

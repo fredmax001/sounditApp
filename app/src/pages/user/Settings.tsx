@@ -88,7 +88,7 @@ const Settings = () => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           onClick={() => navigate('/profile')}
-          className="w-full flex items-center gap-4 bg-neutral-50 dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-4 text-left active:border-[#233818]/25 dark:border-[#D4E600]/30 transition-colors mb-4 shadow-xs"
+          className="w-full flex items-center gap-4 bg-neutral-50 dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-4 text-left active:border-[#233818]/25 dark:border-[#D4E600]/30 transition-colors mb-4 shadow-xs"
         >
           <div className="w-14 h-14 rounded-full overflow-hidden ring-2 ring-[#d3da0c]/60 bg-black/5 dark:bg-white/5 shrink-0">
             {profile?.avatar_url ? (
@@ -118,7 +118,7 @@ const Settings = () => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
-          className="bg-neutral-50 dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl overflow-hidden mb-4 shadow-xs"
+          className="bg-neutral-50 dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl overflow-hidden mb-4 shadow-xs"
         >
           {menuItems.map((item, index) => {
             const Icon = item.icon;
@@ -190,7 +190,7 @@ const Settings = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
           onClick={() => setShowLogoutConfirm(true)}
-          className="w-full flex items-center justify-center gap-2 py-4 min-h-[48px] rounded-2xl bg-neutral-50 dark:bg-[#111111] border border-red-500/15 text-red-500 dark:text-red-400 font-medium text-sm hover:bg-red-500/5 transition-colors shadow-xs"
+          className="w-full flex items-center justify-center gap-2 py-4 min-h-[48px] rounded-2xl bg-neutral-50 dark:bg-[#0D160D] border border-red-500/15 text-red-500 dark:text-red-400 font-medium text-sm hover:bg-red-500/5 transition-colors shadow-xs"
         >
           <LogOut className="w-5 h-5" />
           {t('kit.settingsMenu.logOut')}
@@ -227,7 +227,7 @@ const Settings = () => {
               initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.92, opacity: 0 }}
-              className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-6 w-full max-w-sm text-[#020b00] dark:text-white shadow-2xl"
+              className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-6 w-full max-w-sm text-[#020b00] dark:text-white shadow-2xl"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-3">

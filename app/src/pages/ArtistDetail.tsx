@@ -276,10 +276,10 @@ const BookingModal = ({
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="bg-white dark:bg-[#111111] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto text-[#020b00] dark:text-white shadow-2xl"
+          className="bg-white dark:bg-[#0D160D] border border-black/10 dark:border-white/10 rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto text-[#020b00] dark:text-white shadow-2xl"
         >
           {/* Header */}
-          <div className="sticky top-0 bg-white dark:bg-[#111111] border-b border-black/10 dark:border-white/10 p-6 flex items-center justify-between z-10">
+          <div className="sticky top-0 bg-white dark:bg-[#0D160D] border-b border-black/10 dark:border-white/10 p-6 flex items-center justify-between z-10">
             <div>
               <h2 className="text-2xl font-bold text-[#020b00] dark:text-white">{t('artistDetail.book')} {artist.stage_name}</h2>
               <p className="text-gray-600 dark:text-gray-400 text-sm">{t('artistDetail.bookingSubtitle')}</p>
@@ -610,7 +610,7 @@ const BookingModal = ({
           </div>
 
           {/* Footer */}
-          <div className="sticky bottom-0 bg-white dark:bg-[#111111] border-t border-black/10 dark:border-white/10 p-6 flex justify-between z-10">
+          <div className="sticky bottom-0 bg-white dark:bg-[#0D160D] border-t border-black/10 dark:border-white/10 p-6 flex justify-between z-10">
             {showPaymentStep ? (
               <>
                 <button
@@ -706,7 +706,7 @@ const MusicPlayer = ({ tracks }: { tracks: Track[] }) => {
 
   if (!tracks || tracks.length === 0) {
     return (
-      <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-8 text-center shadow-xs dark:shadow-none">
+      <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-8 text-center shadow-xs dark:shadow-none">
         <Music className="w-12 h-12 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
         <p className="text-gray-600 dark:text-gray-400">{t('artistDetail.noTracks')} {t('artistDetail.available')}</p>
       </div>
@@ -714,7 +714,7 @@ const MusicPlayer = ({ tracks }: { tracks: Track[] }) => {
   }
 
   return (
-    <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
+    <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
       <h3 className="text-xl font-bold text-[#020b00] dark:text-white mb-6">{t('artistDetail.musicPreview')}</h3>
       <div className="space-y-3">
         {tracks.map((track) => (
@@ -768,7 +768,7 @@ const AvailabilityCalendar = ({ availability }: { availability: Availability[] }
   };
 
   return (
-    <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
+    <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-xl font-bold text-[#020b00] dark:text-white">{t('artistDetail.availability')}</h3>
         <div className="flex items-center gap-4 text-sm">
@@ -1035,7 +1035,7 @@ const ArtistDetail = () => {
   return (
     <div className="min-h-dvh pt-20 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-24 bg-[#F4F6F0] dark:bg-[#060D06] text-[#020b00] dark:text-white transition-colors duration-200">
       {/* Hero Section */}
-      <div className="relative h-[400px] md:h-[500px] overflow-hidden bg-neutral-900 dark:bg-[#141414]">
+      <div className="relative h-[400px] md:h-[500px] overflow-hidden bg-neutral-900 dark:bg-[#0D160D]">
         <img
           src={artist.background_url || artist.avatar_url || '/default-avatar.png'}
           alt={artist.stage_name}
@@ -1235,7 +1235,7 @@ const ArtistDetail = () => {
                 className="space-y-8"
               >
                 {/* Bio Section */}
-                <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
+                <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
                   <h3 className="text-xl font-bold text-[#020b00] dark:text-white mb-4">{t('artistDetail.about')}</h3>
                   <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-6">
                     {artist.bio || t('artistDetail.noBio')}
@@ -1260,7 +1260,7 @@ const ArtistDetail = () => {
                 </div>
 
                 {/* Booking Details */}
-                <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
+                <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
                   <h3 className="text-xl font-bold text-[#020b00] dark:text-white mb-4">{t('artistDetail.bookingDetails')}</h3>
                   <div className="grid md:grid-cols-2 gap-4">
                     {artist.starting_price && (
@@ -1305,7 +1305,7 @@ const ArtistDetail = () => {
 
                 {/* Social Media Icons */}
                 {(artist.instagram || artist.twitter || artist.tiktok || artist.wechat_id || artist.website) && (
-                  <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
+                  <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
                     <h3 className="text-xl font-bold text-[#020b00] dark:text-white mb-4">{t('artistDetail.socialMedia') || 'Social Media'}</h3>
                     <div className="flex flex-wrap gap-3">
                       {artist.instagram && (
@@ -1369,7 +1369,7 @@ const ArtistDetail = () => {
                 )}
 
                 {artist.portfolio_media?.length ? (
-                  <section className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/10 rounded-2xl p-5 lg:p-6">
+                  <section className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/10 rounded-2xl p-5 lg:p-6">
                     <h3 className="text-xl font-bold text-[#020b00] dark:text-white mb-4">{artist.artist_type === 'Photographer' ? 'Photography Portfolio' : 'Featured Work'}</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {artist.portfolio_media.map(item => <article key={item.id} className="rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-neutral-50 dark:bg-black/30">
@@ -1381,7 +1381,7 @@ const ArtistDetail = () => {
 
                 {/* Streaming & Music Links */}
                 {(artist.spotify_url || artist.apple_music_url || artist.soundcloud_url || artist.youtube_url || artist.audiomack_url || artist.hearthis_url || (artist.music_links && artist.music_links.length > 0)) && (
-                  <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
+                  <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
                     <h3 className="text-xl font-bold text-[#020b00] dark:text-white mb-4">{t('artistDetail.musicLinks') || 'Music & Streaming'}</h3>
                     <div className="flex flex-wrap gap-3">
                       {artist.spotify_url && (
@@ -1483,7 +1483,7 @@ const ArtistDetail = () => {
                 className="space-y-6"
               >
                 {/* Rating Summary */}
-                <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
+                <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
                   <div className="flex items-center gap-8">
                     <div className="text-center">
                       <p className="text-5xl font-bold text-[#020b00] dark:text-white">{artist.rating?.toFixed(1) || '0.0'}</p>
@@ -1522,7 +1522,7 @@ const ArtistDetail = () => {
 
                 {/* Write a Review */}
                 {completedBookingWithArtist && !hasAlreadyReviewed && !showReviewForm && (
-                  <div className="bg-neutral-50 dark:bg-[#111111] rounded-2xl p-6 border border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none">
+                  <div className="bg-neutral-50 dark:bg-[#0D160D] rounded-2xl p-6 border border-[#233818]/25 dark:border-[#D4E600]/30 shadow-xs dark:shadow-none">
                     <p className="text-[#020b00] dark:text-white font-medium mb-2">{t('artistDetail.leaveReview') || 'You booked this artist'}</p>
                     <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">{t('artistDetail.shareExperience') || 'Share your experience by leaving a review.'}</p>
                     <button
@@ -1538,7 +1538,7 @@ const ArtistDetail = () => {
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white dark:bg-[#111111] rounded-2xl p-6 border border-black/10 dark:border-white/10 shadow-xs dark:shadow-none"
+                    className="bg-white dark:bg-[#0D160D] rounded-2xl p-6 border border-black/10 dark:border-white/10 shadow-xs dark:shadow-none"
                   >
                     <h3 className="text-lg font-bold text-[#020b00] dark:text-white mb-4">{t('artistDetail.writeReview') || 'Write a Review'}</h3>
                     <div className="flex items-center gap-2 mb-4">
@@ -1587,7 +1587,7 @@ const ArtistDetail = () => {
                 {/* Reviews List */}
                 <div className="space-y-4">
                   {reviews.map((review) => (
-                    <div key={review.id} className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
+                    <div key={review.id} className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
                       <div className="flex items-start justify-between mb-4">
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-full bg-[#d3da0c] flex items-center justify-center text-black font-bold">
@@ -1632,7 +1632,7 @@ const ArtistDetail = () => {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none"
+                className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none"
               >
                 <h3 className="text-xl font-bold text-[#020b00] dark:text-white mb-4">{t('artistDetail.photoVideoGallery')}</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -1656,7 +1656,7 @@ const ArtistDetail = () => {
             <AvailabilityCalendar availability={availability} />
 
             {/* Quick Info Card */}
-            <div className="bg-white dark:bg-[#111111] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
+            <div className="bg-white dark:bg-[#0D160D] border border-black/8 dark:border-white/5 rounded-2xl p-6 shadow-xs dark:shadow-none">
               <h3 className="text-lg font-bold text-[#020b00] dark:text-white mb-4">{t('artistDetail.quickInfo')}</h3>
               <div className="space-y-4">
                 {artist.languages && (

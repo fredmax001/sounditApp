@@ -59,7 +59,7 @@ const Careers = () => {
   ];
 
   return (
-    <div className="min-h-dvh w-full max-w-full min-w-0 overflow-x-clip bg-gradient-to-b from-white to-neutral-50 dark:from-[#020b00] dark:to-[#111111] text-[#020b00] dark:text-white">
+    <div className="min-h-dvh w-full max-w-full min-w-0 overflow-x-clip bg-gradient-to-b from-white to-neutral-50 dark:from-[#020b00] dark:to-[#0D160D] text-[#020b00] dark:text-white">
       {/* Hero Section */}
       <section className="relative py-20 overflow-hidden">
         <div className="absolute inset-0 flex items-center justify-center opacity-20 pointer-events-none">
@@ -116,28 +116,28 @@ const Careers = () => {
               viewport={{ once: true }}
               className="grid grid-cols-1 sm:grid-cols-2 gap-4"
             >
-              <Card className="bg-white dark:bg-[#111111] border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
+              <Card className="bg-white dark:bg-[#0D160D] border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
                 <CardContent className="p-6">
                   <Rocket className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] mb-3" />
                   <h3 className="text-[#020b00] dark:text-white font-semibold mb-1">{t('careers.perkInnovation', 'Innovation')}</h3>
                   <p className="text-sm text-gray-600 dark:text-gray-400">{t('careers.perkInnovationDesc', 'Shape the future of events and entertainment.')}</p>
                 </CardContent>
               </Card>
-              <Card className="bg-white dark:bg-[#111111] border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
+              <Card className="bg-white dark:bg-[#0D160D] border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
                 <CardContent className="p-6">
                   <Globe className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] mb-3" />
                   <h3 className="text-[#020b00] dark:text-white font-semibold mb-1">{t('careers.perkGlobal', 'Global Reach')}</h3>
                   <p className="text-sm text-gray-600 dark:text-gray-400">{t('careers.perkGlobalDesc', 'Work on products used across continents.')}</p>
                 </CardContent>
               </Card>
-              <Card className="bg-white dark:bg-[#111111] border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
+              <Card className="bg-white dark:bg-[#0D160D] border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
                 <CardContent className="p-6">
                   <Heart className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] mb-3" />
                   <h3 className="text-[#020b00] dark:text-white font-semibold mb-1">{t('careers.perkCommunity', 'Community')}</h3>
                   <p className="text-sm text-gray-600 dark:text-gray-400">{t('careers.perkCommunityDesc', 'Be part of a passionate, people-first team.')}</p>
                 </CardContent>
               </Card>
-              <Card className="bg-white dark:bg-[#111111] border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
+              <Card className="bg-white dark:bg-[#0D160D] border-black/10 dark:border-white/10 shadow-sm dark:shadow-none">
                 <CardContent className="p-6">
                   <Zap className="w-8 h-8 text-[#233818] dark:text-[#d3da0c] mb-3" />
                   <h3 className="text-[#020b00] dark:text-white font-semibold mb-1">{t('careers.perkGrowth', 'Growth')}</h3>
@@ -175,7 +175,7 @@ const Careers = () => {
           >
             {values.map((value) => (
               <motion.div key={value.title} variants={itemVariants}>
-                <Card className="bg-white dark:bg-[#111111] border-black/10 dark:border-white/10 hover:border-[#d3da0c]/40 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-sm dark:shadow-none transition-all h-full">
+                <Card className="bg-white dark:bg-[#0D160D] border-black/10 dark:border-white/10 hover:border-[#d3da0c]/40 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-sm dark:shadow-none transition-all h-full">
                   <CardContent className="p-6">
                     <value.icon className="w-10 h-10 text-[#233818] dark:text-[#d3da0c] mb-4" />
                     <h3 className="text-lg font-semibold text-[#020b00] dark:text-white mb-2">{value.title}</h3>
@@ -214,7 +214,7 @@ const Careers = () => {
           >
             {opportunities.map((role) => (
               <motion.div key={role.title} variants={itemVariants}>
-                <Card className="bg-white dark:bg-[#111111] border-black/10 dark:border-white/10 hover:border-[#d3da0c]/40 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-sm dark:shadow-none transition-all cursor-pointer group">
+                <Card className="bg-white dark:bg-[#0D160D] border-black/10 dark:border-white/10 hover:border-[#d3da0c]/40 dark:hover:border-[#233818]/25 dark:border-[#D4E600]/30 shadow-sm dark:shadow-none transition-all cursor-pointer group">
                   <CardContent className="p-5 flex items-center gap-4">
                     <div className="w-10 h-10 rounded-lg bg-[#d3da0c]/15 dark:bg-[#d3da0c]/10 flex items-center justify-center">
                       <role.icon className="w-5 h-5 text-[#233818] dark:text-[#d3da0c]" />

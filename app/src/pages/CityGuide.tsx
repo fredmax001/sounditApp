@@ -657,8 +657,7 @@ const CityGuide = () => {
                   whileTap={{ scale: 0.97 }}
                   onClick={() => {
                     if (item.type === 'artist') navigate(`/artists/${targetSlug}`);
-                    else if (item.type === 'vendor') navigate(`/vendors/${targetSlug}`);
-                    else if (item.type === 'business') navigate(`/profiles/${targetSlug}`);
+                    else if (item.type === 'business' || item.type === 'vendor') navigate(`/profiles/${targetSlug}`);
                     else if (item.type === 'event') navigate(`/events/${targetSlug}`);
                     else {
                       if (item.type === 'venue') {
@@ -787,8 +786,6 @@ const CityGuide = () => {
                   const targetPath =
                     item.type === 'artist'
                       ? `/artists/${targetSlug}`
-                      : item.type === 'vendor'
-                      ? `/vendors/${targetSlug}`
                       : `/profiles/${targetSlug}`;
 
                   const cardUser = {

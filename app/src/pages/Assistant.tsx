@@ -23,12 +23,12 @@ export default function AssistantPage() {
             : ' Sign in to use the assistant.'}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
-          <div className="bg-[#111111] border border-white/10 rounded-xl p-5">
+          <div className="bg-[#0D160D] border border-white/10 rounded-xl p-5">
             <Bot className="w-6 h-6 text-[#d3da0c] mb-3" />
             <h3 className="text-white font-semibold mb-1">Ask Anything</h3>
             <p className="text-gray-500 text-sm">Get help with events, tickets, vendors, and platform navigation.</p>
           </div>
-          <div className="bg-[#111111] border border-white/10 rounded-xl p-5">
+          <div className="bg-[#0D160D] border border-white/10 rounded-xl p-5">
             <h3 className="text-white font-semibold mb-1">Create Drafts</h3>
             <p className="text-gray-500 text-sm">Upload flyers or menus to generate event and product drafts.</p>
           </div>
